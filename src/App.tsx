@@ -164,30 +164,29 @@ function Portfolio() {
     [caseOpen, setCaseOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     { reduced } = useMotionPreference();
-  // Load 3D Moriveda monitor scripts immediately under the loader curtain so nothing loads after entering the landing page
   useEffect(() => {
-    let cancelled = false;
-    if (document.querySelector(`script[src="${asset("monitor/model.js")}"]`)) {
-      completePrewarmTask("monitor");
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = asset("monitor/model.js");
-    script.async = true;
-    script.onload = () => {
-      if (cancelled) return;
+    const modelSrc = asset("monitor/model.js");
+    const turnSrc = asset("monitor/turn.js?v=2");
+    const loadTurn = () => {
+      if (document.querySelector(`script[src="${turnSrc}"]`)) return;
       const controls = document.createElement("script");
-      controls.src = asset("monitor/turn.js");
+      controls.src = turnSrc;
       controls.async = true;
       controls.onload = () => completePrewarmTask("monitor");
       controls.onerror = () => completePrewarmTask("monitor");
       document.body.append(controls);
     };
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      loadTurn();
+      return;
+    }
+    if (document.querySelector(`script[src="${modelSrc}"]`)) return;
+    const script = document.createElement("script");
+    script.src = modelSrc;
+    script.async = true;
+    script.onload = loadTurn;
     script.onerror = () => completePrewarmTask("monitor");
     document.body.append(script);
-    return () => {
-      cancelled = true;
-    };
   }, []);
   useEffect(() => {
     const fragment = window.location.hash.slice(1);

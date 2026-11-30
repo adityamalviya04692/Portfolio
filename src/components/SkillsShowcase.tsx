@@ -2398,6 +2398,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const arcStage = arcStageRef.current;
     if (!section || !monoCanvas || !colorCanvas || !waveCanvas || !arcStage) return;
 
+    const compact = window.matchMedia("(pointer: coarse)").matches;
     const pan = monoCanvas.closest<HTMLDivElement>(".skills-city-pan");
     const centerMap = () => { if (pan) pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2; };
     const mapSize = new ResizeObserver(centerMap);
@@ -2429,8 +2430,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       });
     });
 
-    // 48-Band Depth-Sliced Occlusion Cache (ground + 48 fine transparent vertical building slices)
-    const DEPTH_BANDS = 48;
+    // Touch devices use one depth-sorted layer and reuse each painted city during scroll.
+    const DEPTH_BANDS = compact ? 1 : 48;
     const depthToBand = (d: number) => Math.max(0, Math.min(DEPTH_BANDS - 1, Math.floor(((d + 20) / 40) * DEPTH_BANDS)));
     const createLayers = () => ({
       ground: document.createElement("canvas"),
@@ -2448,11 +2449,11 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let cLogoVer = -1;
     let prevRenderedDark: boolean | null = null;
     let landmarks: LandmarkAtlas | undefined;
-    let landmarksSettled = false;
-    let landmarksFailed = false;
+    let landmarksSettled = compact;
+    let landmarksFailed = compact;
     const landmarkRequest = new AbortController();
-    // Eagerly load 3D WebGL landmarks right away under the loading curtain so the city bakes once cleanly
-    (() => {
+    // Warm the desktop landmark atlas under the loading curtain.
+    if (!compact) (() => {
       const { signal } = landmarkRequest;
       updatePrewarmTask("city", 0.08);
       import("./skills-city/landmarkCache").then(async ({ createLandmarkCache }) => {
@@ -2778,6 +2779,15 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
       // 1. Ground, roads, crosswalks, canal & building shadows
       ctx.drawImage(groundCanvas, 0, 0, W, H);
+      if (compact) {
+        drawCanalBridges(ctx, iso, tile, isColor, isDark);
+        const slice = sliceCanvases[0];
+        if (slice.height) {
+          const pixelHeight = H / groundCanvas.height;
+          ctx.drawImage(slice, 0, sliceTop.get(slice)! * pixelHeight, W, slice.height * pixelHeight);
+        }
+        return;
+      }
 
       // 2. Canal boats glide directly on water underneath the 4 bridges
       for (const b of BOATS) {
@@ -3251,7 +3261,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let bakeStepsDone = 0;
     const EST_BAKE_STEPS = 2 * (DEPTH_BANDS + STRUCTURES.length + LAMPS.length + 18);
     const stepBaking = (budgetMs: number, allowAlternateTheme = false) => {
-      const dpr = Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+      const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
       const W = monoCanvas.clientWidth;
       const H = monoCanvas.clientHeight;
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -3336,7 +3346,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         const activeDark = document.documentElement.getAttribute("data-theme") === "dark";
         const activeReady = activeDark ? Boolean(cityCaches.dark) : Boolean(cityCaches.light);
         const budget = introPhaseRef.current === "loading" ? 5 : activeReady ? 2 : 4;
-        const stillNeedsWork = stepBaking(budget, true);
+        const stillNeedsWork = stepBaking(budget, !compact);
         if (stillNeedsWork) {
           prebakeRaf = requestAnimationFrame(pump);
         }
@@ -3351,8 +3361,9 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
     window.addEventListener("portfolio-theme", onThemeChange);
 
+    let paintedCity: CityCachePair | undefined;
     const render = (now: number) => {
-      const dt = Math.min(48, now - lastFrame);
+      const dt = Math.max(0, Math.min(48, now - lastFrame));
       lastFrame = now;
 
       const rect = section.getBoundingClientRect();
@@ -3360,7 +3371,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       smoothScrollVel += (rawScrollVel - smoothScrollVel) * 0.12;
       rawScrollVel *= 0.86;
 
-      const total = rect.height - window.innerHeight;
+      const total = rect.height - (section.firstElementChild?.clientHeight ?? window.innerHeight);
       const targetP = total > 0 ? clamp(-rect.top / total) : 0;
       smoothP += (targetP - smoothP) * 0.14;
 
@@ -3371,14 +3382,14 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       const irisP = clamp((smoothP - 0.03) / 0.36);
 
       if (fadeOutCity < 0.98) {
-        const dpr = Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+        const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
         const W = monoCanvas.clientWidth;
         const H = monoCanvas.clientHeight;
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
         if (W > 0 && H > 0) {
           const targetCache = isDark ? cityCaches.dark : cityCaches.light;
-          if (!targetCache) stepBaking(6, false);
+          if (!targetCache && !compact) stepBaking(6, false);
           const activeCache = (isDark ? cityCaches.dark : cityCaches.light) ?? (isDark ? cityCaches.light : cityCaches.dark);
           const renderDark = activeCache === cityCaches.dark;
           if (prevRenderedDark !== null && prevRenderedDark !== renderDark && cityWrapRef.current) {
@@ -3386,77 +3397,88 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
           }
           prevRenderedDark = renderDark;
           if (activeCache && rect.top < window.innerHeight + 32 && rect.bottom > -32) {
-            const fullyColored = irisP >= 0.995;
-            if (!fullyColored) {
-              const mCtx = monoCanvas.getContext("2d")!;
-              mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-              mCtx.globalCompositeOperation = "source-over";
-              drawDepthSortedScene(mCtx, activeCache.mono.ground, activeCache.mono.slices, W, H, false, renderDark, now);
-            }
-
-            const cCtx = colorCanvas.getContext("2d")!;
-            cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            cCtx.globalCompositeOperation = "source-over";
-
-            if (fullyColored) {
-              // 100% revealed: draw full color scene directly without expensive destination-in pass
-              drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
-              if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
-                waveCanvas.width = W * dpr;
-                waveCanvas.height = H * dpr;
+            if (compact) {
+              if (activeCache !== paintedCity) {
+                for (const [canvas, cache] of [[monoCanvas, activeCache.mono], [colorCanvas, activeCache.color]] as const) {
+                  const ctx = canvas.getContext("2d")!;
+                  drawDepthSortedScene(ctx, cache.ground, cache.slices, W, H, canvas === colorCanvas, renderDark, now);
+                }
+                paintedCity = activeCache;
               }
-              const wCtx = waveCanvas.getContext("2d")!;
-              wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-              wCtx.clearRect(0, 0, W, H);
-            } else if (irisP >= 0.015) {
-              // Expanding iris reveal: clip BEFORE drawing color scene (eliminates full-canvas destination-in readback)
-              const { iso } = getIso(W, H);
-              const outerR = Math.max(0.5, irisP * 26.5);
-              const outerPts = buildFluidWaveRing(iso, outerR, now);
-              cCtx.clearRect(0, 0, W, H);
-              cCtx.save();
-              cCtx.beginPath();
-              traceSmoothCurve(cCtx, outerPts, false);
-              cCtx.clip();
-              drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
-              cCtx.restore();
-
-              if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
-                waveCanvas.width = W * dpr;
-                waveCanvas.height = H * dpr;
-              }
-              const wCtx = waveCanvas.getContext("2d")!;
-              wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-              wCtx.clearRect(0, 0, W, H);
-              const fadeOut = 1 - Math.max(0, (irisP - 0.84) / 0.16);
-              if (fadeOut > 0.01) {
-                wCtx.save();
-                wCtx.beginPath();
-                traceSmoothCurve(wCtx, outerPts, false);
-                wCtx.lineCap = "round";
-                wCtx.lineJoin = "round";
-                wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.14 * fadeOut).toFixed(3)})`;
-                wCtx.lineWidth = 40;
-                wCtx.stroke();
-                wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.26 * fadeOut).toFixed(3)})`;
-                wCtx.lineWidth = 18;
-                wCtx.stroke();
-                wCtx.strokeStyle = renderDark
-                  ? `rgba(142, 180, 245, ${(0.38 * fadeOut).toFixed(3)})`
-                  : `rgba(255, 250, 240, ${(0.54 * fadeOut).toFixed(3)})`;
-                wCtx.lineWidth = 7;
-                wCtx.stroke();
-                wCtx.restore();
-              }
+              colorCanvas.style.opacity = irisP.toFixed(3);
             } else {
-              drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
-              applyFluidColorWave(W, H, dpr, renderDark, now, irisP);
+              const fullyColored = irisP >= 0.995;
+              if (!fullyColored) {
+                const mCtx = monoCanvas.getContext("2d")!;
+                mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                mCtx.globalCompositeOperation = "source-over";
+                drawDepthSortedScene(mCtx, activeCache.mono.ground, activeCache.mono.slices, W, H, false, renderDark, now);
+              }
+
+              const cCtx = colorCanvas.getContext("2d")!;
+              cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              cCtx.globalCompositeOperation = "source-over";
+
+              if (fullyColored) {
+                // 100% revealed: draw full color scene directly without expensive destination-in pass
+                drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+                if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
+                  waveCanvas.width = W * dpr;
+                  waveCanvas.height = H * dpr;
+                }
+                const wCtx = waveCanvas.getContext("2d")!;
+                wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                wCtx.clearRect(0, 0, W, H);
+              } else if (irisP >= 0.015) {
+                // Expanding iris reveal: clip BEFORE drawing color scene (eliminates full-canvas destination-in readback)
+                const { iso } = getIso(W, H);
+                const outerR = Math.max(0.5, irisP * 26.5);
+                const outerPts = buildFluidWaveRing(iso, outerR, now);
+                cCtx.clearRect(0, 0, W, H);
+                cCtx.save();
+                cCtx.beginPath();
+                traceSmoothCurve(cCtx, outerPts, false);
+                cCtx.clip();
+                drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+                cCtx.restore();
+
+                if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
+                  waveCanvas.width = W * dpr;
+                  waveCanvas.height = H * dpr;
+                }
+                const wCtx = waveCanvas.getContext("2d")!;
+                wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                wCtx.clearRect(0, 0, W, H);
+                const fadeOut = 1 - Math.max(0, (irisP - 0.84) / 0.16);
+                if (fadeOut > 0.01) {
+                  wCtx.save();
+                  wCtx.beginPath();
+                  traceSmoothCurve(wCtx, outerPts, false);
+                  wCtx.lineCap = "round";
+                  wCtx.lineJoin = "round";
+                  wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.14 * fadeOut).toFixed(3)})`;
+                  wCtx.lineWidth = 40;
+                  wCtx.stroke();
+                  wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.26 * fadeOut).toFixed(3)})`;
+                  wCtx.lineWidth = 18;
+                  wCtx.stroke();
+                  wCtx.strokeStyle = renderDark
+                    ? `rgba(142, 180, 245, ${(0.38 * fadeOut).toFixed(3)})`
+                    : `rgba(255, 250, 240, ${(0.54 * fadeOut).toFixed(3)})`;
+                  wCtx.lineWidth = 7;
+                  wCtx.stroke();
+                  wCtx.restore();
+                }
+              } else {
+                drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+                applyFluidColorWave(W, H, dpr, renderDark, now, irisP);
+              }
             }
           }
         }
       }
 
-      if (cityWrapRef.current) {
+      if (!compact && cityWrapRef.current) {
         const scale = 1 + irisP * 0.065;
         cityWrapRef.current.style.transform = `translate3d(${(-smoothMX * 14).toFixed(1)}px, ${(-smoothMY * 10).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       }
@@ -3503,6 +3525,11 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         if (u < 0) u += 1;
         const norm = (u - 0.5) * 2;
         const x = W * 0.5 + norm * (span * 0.5);
+        if (compact) {
+          const visibility = x < -100 || x > W + 100 ? "hidden" : "visible";
+          if (n.el.style.visibility !== visibility) n.el.style.visibility = visibility;
+          if (visibility === "hidden") continue;
+        }
         const y = n.row.yOffset + (1 - norm * norm) * n.row.curve;
         const dyDx = (-2 * norm * n.row.curve) / (span * 0.5);
         const deg = Math.atan(dyDx) * (180 / Math.PI) * 0.78;
