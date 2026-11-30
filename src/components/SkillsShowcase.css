@@ -762,3 +762,20 @@ html[data-theme="dark"] .skills-cat-option:hover {
   position: relative;
   padding-block: 88px 48px;
 }
+
+/* The original city artwork is rasterized once for touch devices. */
+@media (pointer: coarse) {
+  .skills-city-canvas {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+  }
+  .skills-city-mono { background-image: url("/assets/mobile-city/city-light-mono.webp"); }
+  .skills-city-color {
+    background-image: url("/assets/mobile-city/city-light-color.webp");
+    opacity: 0;
+  }
+  html[data-theme="dark"] .skills-city-mono { background-image: url("/assets/mobile-city/city-dark-mono.webp"); }
+  html[data-theme="dark"] .skills-city-color { background-image: url("/assets/mobile-city/city-dark-color.webp"); }
+  .skills-city-wave { display: none; }
+  .skills-arc-item { will-change: auto; }
+}

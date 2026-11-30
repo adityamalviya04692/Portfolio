@@ -7,7 +7,6 @@ const cursorEl = overlay?.querySelector('.monitor-cursor');
 const rippleEl = overlay?.querySelector('.monitor-click-ripple');
 const sheenEl = overlay?.querySelector('.monitor-screen-sheen');
 const compact = matchMedia('(pointer: coarse)').matches;
-const frameStep = compact ? 5 : 1;
 const sticky = scene.querySelector('.monitor-sticky');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = value => Math.min(1, Math.max(0, value));
@@ -29,6 +28,11 @@ let nearMonitor = false;
 function measure(event) {
   if (!nearMonitor) return;
   if (event?.type === "resize" || event?.type === "monitorinvalidate") lastPose = "";
+  if (compact) {
+    target = position = 1;
+    requestPaint();
+    return;
+  }
   const travel = scene.offsetHeight - sticky.offsetHeight;
   const lead = sticky.offsetHeight * 0.72;
   const progress = clamp((lead - scene.getBoundingClientRect().top) / Math.max(1, travel + lead));
@@ -240,7 +244,7 @@ function paint(now) {
   const message = entrance < 1 ? 'Scroll to reveal ↓' : 'Scroll to turn ↓';
   if (hint.textContent !== message) hint.textContent = message;
   const angle = smooth(clamp((position - .42) / .48));
-  const index = Math.round(angle * 100 / frameStep) * frameStep;
+  const index = Math.round(angle * 100);
   if (drawMonitor) {
     const pose = angle + '/' + proximity + '/' + slide;
     if (pose !== lastPose) {
@@ -263,8 +267,8 @@ function paint(now) {
     monitor.alt = isFront ? 'Moriveda storefront on the monitor' : index < 50 ? 'Silver monitor viewed from the rear' : 'Monitor turning toward the viewer';
   }
   const direction = target >= position ? 1 : -1;
-  for (let step = 1; step <= (compact ? 1 : 4); step++) {
-    load(Math.min(100, Math.max(0, index + direction * step * frameStep)));
+  for (let step = 1; !compact && step <= 4; step++) {
+    load(Math.min(100, Math.max(0, index + direction * step)));
   }
   if (target !== position) requestPaint();
 }
@@ -281,7 +285,7 @@ const monitorVisibility = new IntersectionObserver(([entry]) => {
   }
 }, { rootMargin: '240px' });
 monitorVisibility.observe(scene);
-addEventListener('scroll', measure, {passive:true});
+if (!compact) addEventListener('scroll', measure, {passive:true});
 addEventListener('resize', () => { measure(); if (demoActive) placeCursor(curX, curY); });
 addEventListener('monitorinvalidate', measure);
 reduced.addEventListener('change', measure);

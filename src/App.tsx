@@ -166,7 +166,7 @@ function Portfolio() {
     { reduced } = useMotionPreference();
   useEffect(() => {
     const modelSrc = asset("monitor/model.js");
-    const turnSrc = asset("monitor/turn.js?v=2");
+    const turnSrc = asset("monitor/turn.js?v=3");
     const loadTurn = () => {
       if (document.querySelector(`script[src="${turnSrc}"]`)) return;
       const controls = document.createElement("script");
