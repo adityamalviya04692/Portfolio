@@ -434,6 +434,7 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
 
   // Section-aligned liquid-pipe progress + bold shallow-water wave physics that settle calm when idle
   useEffect(() => {
+    const wingsVisible = window.matchMedia("(min-width: 961px)");
     const measureLinkSpans = (wingEl: HTMLDivElement | null, count: number): Array<[number, number]> => {
       const fallback: Array<[number, number]> = Array.from({ length: count }, (_, i) => [i / count, (i + 1) / count]);
       if (!wingEl) return fallback;
@@ -747,6 +748,7 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
     };
 
     const onScrollLiquid = () => {
+      if (!wingsVisible.matches) return;
       if (!rafId) {
         lastTime = performance.now();
         rafId = requestAnimationFrame(tick);
@@ -780,6 +782,10 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
     window.addEventListener("load", onLayoutChange, { passive: true });
 
     const tick = (now: number) => {
+      if (!wingsVisible.matches) {
+        rafId = 0;
+        return;
+      }
       const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
 
