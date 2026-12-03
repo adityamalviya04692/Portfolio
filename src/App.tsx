@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -27,6 +27,10 @@ import SkillsPanel from "./components/SkillsPanel";
 import SkillsShowcase from "./components/SkillsShowcase";
 import "./components/SkillsShowcase.css";
 import ProjectGallery from "./components/ProjectGallery";
+import LinkedInPostsPage from "./components/LinkedInPostsPage";
+import FreelanceSavviaDraft from "./components/FreelanceSavviaDraft";
+import FreelanceMonitorStage from "./components/FreelanceMonitorStage";
+import "./components/FreelanceSavviaDraft.css";
 import { completePrewarmTask } from "./components/PrewarmManager";
 import ScrollPinnedStats from "./components/ScrollPinnedStats";
 import LiquidSectionWave from "./components/LiquidSectionWave";
@@ -137,7 +141,138 @@ function SkillsSection() {
   );
 }
 
+function isLinkedInHash(hash: string): boolean {
+  const clean = hash.split("?")[0].toLowerCase();
+  return (
+    clean === "#/content" ||
+    clean === "#/linkedin" ||
+    clean === "#linkedin" ||
+    clean === "#/posts"
+  );
+}
+
+const cleanBaseUrl = () => window.location.pathname + window.location.search;
+
 function Portfolio() {
+  const [currentPage, setCurrentPage] = useState<"home" | "linkedin">(() =>
+    isLinkedInHash(window.location.hash) ? "linkedin" : "home",
+  );
+  const [contentMounted, setContentMounted] = useState(() =>
+    isLinkedInHash(window.location.hash),
+  );
+  const [transitionPhase, setTransitionPhase] = useState<"idle" | "to-content" | "to-home">("idle");
+  const homeScrollRef = useRef(0);
+  const contentScrollRef = useRef(0);
+  const pendingSectionRef = useRef<string | null>(null);
+
+  // Strip redundant #home hash on initial load so home always uses the clean base URL
+  useEffect(() => {
+    if (window.location.hash.toLowerCase() === "#home") {
+      window.history.replaceState(null, "", cleanBaseUrl());
+    }
+  }, []);
+
+  const navigatePage = (page: "home" | "linkedin", sectionId?: string) => {
+    if (page === "linkedin") {
+      if (currentPage !== "linkedin") {
+        homeScrollRef.current = window.scrollY;
+        setContentMounted(true);
+        setTransitionPhase("to-content");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+      const nextHash = sectionId
+        ? `#/content?post=${encodeURIComponent(sectionId)}`
+        : "#/content";
+      setCurrentPage("linkedin");
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+    const wasOnContent = currentPage !== "home";
+    if (wasOnContent) {
+      contentScrollRef.current = window.scrollY;
+      setTransitionPhase("to-home");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    const targetId = sectionId || "home";
+    pendingSectionRef.current = targetId;
+    setCurrentPage("home");
+    if (targetId === "home") {
+      if (window.location.hash) {
+        if (wasOnContent) {
+          window.history.pushState(null, "", cleanBaseUrl());
+        } else {
+          window.history.replaceState(null, "", cleanBaseUrl());
+        }
+      }
+      if (!wasOnContent) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } else {
+      const nextHash = `#${targetId}`;
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onRouteChange = () => {
+      if (window.location.hash.toLowerCase() === "#home") {
+        window.history.replaceState(null, "", cleanBaseUrl());
+      }
+      const nextPage = isLinkedInHash(window.location.hash) ? "linkedin" : "home";
+      setCurrentPage((prev) => {
+        if (prev !== nextPage) {
+          if (nextPage === "linkedin") {
+            homeScrollRef.current = window.scrollY;
+            setContentMounted(true);
+            setTransitionPhase("to-content");
+          } else {
+            contentScrollRef.current = window.scrollY;
+            setTransitionPhase("to-home");
+          }
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
+        return nextPage;
+      });
+    };
+    window.addEventListener("hashchange", onRouteChange);
+    window.addEventListener("popstate", onRouteChange);
+    return () => {
+      window.removeEventListener("hashchange", onRouteChange);
+      window.removeEventListener("popstate", onRouteChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (currentPage === "linkedin") {
+      completePrewarmTask("desk");
+      completePrewarmTask("monitor");
+      completePrewarmTask("city");
+    }
+  }, [currentPage]);
+
+  // Cleanly finalize the 3-beat macOS desktop switch on the exact 760ms beat (zero continuity gap)
+  useEffect(() => {
+    if (transitionPhase === "idle") return;
+    const timer = window.setTimeout(() => {
+      const returningHome = transitionPhase === "to-home";
+      setTransitionPhase("idle");
+      if (returningHome) {
+        setContentMounted(false);
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new Event("monitorinvalidate"));
+          window.dispatchEvent(new Event("resize"));
+        });
+      }
+    }, 765);
+    return () => window.clearTimeout(timer);
+  }, [transitionPhase]);
+
   const [activeVideo, setActiveVideo] = useState({ id: "", request: 0, explore: false });
   const videoTrigger = useRef<HTMLElement | null>(null);
   const playProject = (id: string, trigger?: HTMLElement) => {
@@ -164,37 +299,23 @@ function Portfolio() {
     [caseOpen, setCaseOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     { reduced } = useMotionPreference();
-  // Load 3D Moriveda monitor scripts immediately under the loader curtain so nothing loads after entering the landing page
+  // FreelanceMonitorStage renders natively in React/WebGL without legacy 3D turn scripts
   useEffect(() => {
-    let cancelled = false;
-    if (document.querySelector(`script[src="${asset("monitor/model.js")}"]`)) {
-      completePrewarmTask("monitor");
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = asset("monitor/model.js");
-    script.async = true;
-    script.onload = () => {
-      if (cancelled) return;
-      const controls = document.createElement("script");
-      controls.src = asset("monitor/turn.js");
-      controls.async = true;
-      controls.onload = () => completePrewarmTask("monitor");
-      controls.onerror = () => completePrewarmTask("monitor");
-      document.body.append(controls);
-    };
-    script.onerror = () => completePrewarmTask("monitor");
-    document.body.append(script);
-    return () => {
-      cancelled = true;
-    };
+    completePrewarmTask("monitor");
   }, []);
   useEffect(() => {
-    const fragment = window.location.hash.slice(1);
+    if (currentPage !== "home") return;
+    const pending = pendingSectionRef.current;
+    pendingSectionRef.current = null;
+    const fragment = pending || window.location.hash.slice(1);
     const target = document.getElementById(fragment === "profile" ? "about" : fragment);
-    const frame = requestAnimationFrame(() =>
-      target?.scrollIntoView({ behavior: "instant", block: "start" }),
-    );
+    const frame = requestAnimationFrame(() => {
+      if (target && fragment !== "home") {
+        target.scrollIntoView({ behavior: "instant", block: "start" });
+      } else if (pending === "home") {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    });
     const sections = [
       ...document.querySelectorAll<HTMLElement>("main section[id]"),
     ];
@@ -245,7 +366,7 @@ function Portfolio() {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(scheduled);
     };
-  }, []);
+  }, [currentPage]);
 
   useEffect(() => {
     if (caseOpen) {
@@ -276,8 +397,32 @@ function Portfolio() {
       <DeltaNavbar
         active={active === "skills" || active === "education" ? "about" : active}
         email={email}
-        onBlue={["about", "education", "experience", "contact"].includes(active)}
+        onBlue={currentPage === "home" && ["about", "education", "experience", "contact"].includes(active)}
+        currentPage={currentPage}
+        onNavigatePage={navigatePage}
       />
+      <div className={`spaces-stage ${transitionPhase !== "idle" ? "is-transitioning" : ""}`}>
+        {/* Main Portfolio Space — macOS 3-finger pull-back, horizontal desktop glide, then zoom forward */}
+        <div
+          className={`spaces-pane spaces-home ${transitionPhase !== "idle" ? "is-sliding" : ""} ${transitionPhase === "to-content" ? "anim-exit-left" : transitionPhase === "to-home" ? "anim-enter-from-left" : ""} ${currentPage === "linkedin" && transitionPhase === "idle" ? "is-parked" : ""}`}
+          style={
+            transitionPhase === "to-content"
+              ? ({
+                  position: "fixed",
+                  top: -homeScrollRef.current,
+                  left: 0,
+                  width: "100vw",
+                  zIndex: 4,
+                  pointerEvents: "none",
+                  transformOrigin: `50% calc(${homeScrollRef.current}px + 50vh)`,
+                  "--clip-top": `${homeScrollRef.current}px`,
+                } as CSSProperties)
+              : transitionPhase === "to-home"
+                ? { transformOrigin: "50% 50vh" }
+                : undefined
+          }
+          aria-hidden={currentPage === "linkedin"}
+        >
       <main>
         {/* Top overscroll blue liquid reservoir: sits strictly above y = 0 with zero gap so pulling past the top reveals seamless blue */}
         <div className="top-overscroll-liquid" aria-hidden="true">
@@ -475,98 +620,94 @@ function Portfolio() {
             </Reveal>
           </div>
         </section>
-        <section id="freelance" className="projects freelance-section">
+        <section id="freelance" className="projects freelance-section integrated-freelance">
           <SectionWatermarkCards section="freelance" tone="light" />
-          <div className="monitor-scene" data-reduced={reduced}>
-            <div className="monitor-sticky">
-              <div className="monitor-heading section-heading"><div><VaultSticker text="INDEPENDENT WORK" /><h2><RippleWords text="Built end to end" suffix={<span className="orange">.</span>} /></h2></div><p>One brand. Every layer.<br/>From idea to a live storefront.</p></div>
-              <div className="monitor-stage">
-                <img className="monitor-poster" loading="eager" decoding="async" src={asset("monitor/turn/0.webp")} alt="Moriveda storefront monitor"/>
-                <div className="monitor-screen-overlay" id="screen-mouse-layer" role="button" tabIndex={0} aria-label="Interactive Moriveda storefront preview — click to switch pages">
-                  <div className="monitor-screen-sheen" aria-hidden="true" />
-                  <div className="monitor-click-ripple" aria-hidden="true" />
-                  <div className="monitor-cursor" data-shape="arrow" aria-hidden="true">
-                    {/* Authentic macOS black pointer arrow with crisp white outline */}
-                    <svg className="monitor-cursor-arrow" viewBox="0 0 28 28" width="24" height="24" fill="none">
-                      <path
-                        d="M5.2 2.4L5.2 21.8L9.9 17.3L13.1 24.4L16.2 23.0L13.0 16.0L19.4 16.0L5.2 2.4Z"
-                        fill="#111111"
-                        stroke="#FFFFFF"
-                        strokeWidth="1.65"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    {/* Authentic macOS pointing hand cursor when hovering clickable button */}
-                    <svg className="monitor-cursor-hand" viewBox="0 0 28 28" width="24" height="24" fill="none">
-                      <path
-                        d="M11.6 3.6C11.6 2.6 12.4 1.9 13.3 1.9C14.2 1.9 15.0 2.6 15.0 3.6V11.2C15.5 10.6 16.3 10.4 17.0 10.7C17.6 10.9 18.0 11.4 18.2 11.9C18.8 11.5 19.6 11.4 20.3 11.8C20.9 12.1 21.3 12.7 21.4 13.3C22.1 13.1 22.9 13.4 23.4 14.0C23.8 14.5 23.9 15.1 23.9 15.8L23.5 19.8C23.2 22.5 21.1 24.7 18.3 24.7H13.4C11.3 24.7 9.4 23.6 8.3 21.8L5.3 16.8C4.8 16.0 5.0 14.9 5.8 14.4C6.6 13.9 7.7 14.1 8.3 14.9L11.6 18.4V3.6Z"
-                        fill="#FFFFFF"
-                        stroke="#111111"
-                        strokeWidth="1.5"
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                      />
-                      <path d="M15.0 11.6V15.4M18.2 12.2V15.8M21.3 13.6V16.2" stroke="#111111" strokeWidth="1.2" strokeLinecap="round" />
-                    </svg>
-                  </div>
+          <FreelanceMonitorStage
+            reduced={reduced}
+            header={
+              <div className="integrated-freelance-heading section-heading">
+                <div>
+                  <VaultSticker text="INDEPENDENT WORK" />
+                  <h2>
+                    <RippleWords text="Built end to end" suffix={<span className="orange">.</span>} />
+                  </h2>
                 </div>
+                <p>
+                  One brand. Every layer.
+                  <br />
+                  From idea to a live storefront.
+                </p>
               </div>
-              <div className="monitor-caption"><small id="hint">Scroll to reveal ↓</small></div>
-            </div>
-          </div>
-          <div className="section-wrap"><Reveal><article className="freelance-feature">
-                <div className="freelance-copy">
-                  <div>
-                    <div className="project-meta">
-                      <span>SOLO FULL-STACK BUILD · MAY–JUN 2026</span>
-                    </div>
-                    <MorivedaTypewriter reduced={reduced} />
-                    <p>
-                      A pan-India D2C commerce platform, built freelance for a
-                      friend's wellness brand. I owned research, design, code,
-                      integrations, infrastructure, and launch.
-                    </p>
-                    <div className="tags">
-                      {moriveda.stack.map((t) => (
-                        <span key={t}>{t}</span>
-                      ))}
-                    </div>
-                    <div className="project-actions">
-                      <button
-                        className="button case-study-button"
-                        onClick={() => setCaseOpen(true)}
-                      >
-                        Behind the build <ArrowUpRight size={17} />
-                      </button>
-                      <a
-                        className="text-link"
-                        href={moriveda.link}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Visit moriveda.in <ArrowUpRight size={17} />
-                      </a>
+            }
+          />
+          <div className="integrated-freelance-studio-band">
+            <div className="studio-bookcase-shell">
+              <div className="bookcase-interior">
+                <div className="bookcase-row-unified">
+                  <div className="shelf-story-split">
+                    <article className="shelf-story-bay">
+                      <div className="project-meta">
+                        <span>SOLO FULL-STACK BUILD · MAY–JUN 2026</span>
+                      </div>
+                      <MorivedaTypewriter reduced={reduced} />
+                      <p>
+                        A pan-India D2C commerce platform, built freelance for a
+                        friend&apos;s wellness brand. I owned research, design, code,
+                        integrations, infrastructure, and launch.
+                      </p>
+                      <div className="project-actions">
+                        <button
+                          className="button case-study-button"
+                          onClick={() => setCaseOpen(true)}
+                        >
+                          Behind the build <ArrowUpRight size={17} />
+                        </button>
+                        <a
+                          className="text-link"
+                          href={moriveda.link}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Visit moriveda.in <ArrowUpRight size={17} />
+                        </a>
+                      </div>
+                    </article>
+
+                    <div className="shelf-tech-bay shelf-tech-inline">
+                      <span className="shelf-label">ARCHITECTURE &amp; STACK</span>
+                      <div className="tags">
+                        {moriveda.stack.map((t) => (
+                          <span key={t}>{t}</span>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                  <div className="freelance-metrics">
-                    <div>
+
+                  <div className="bookcase-v-divider" aria-hidden="true" />
+
+                  <div className="shelf-metrics-col">
+                    <div className="shelf-metric-cell">
                       <strong>
                         <Counter value="21" /> days
                       </strong>
                       <span>Concept to public launch</span>
                     </div>
-                    <div>
+                    <div className="bookcase-plank" aria-hidden="true" />
+                    <div className="shelf-metric-cell">
                       <strong>17 Jun 2026</strong>
                       <span>First paid order · launch day</span>
                     </div>
-                    <div>
+                    <div className="bookcase-plank" aria-hidden="true" />
+                    <div className="shelf-metric-cell">
                       <strong>100% solo</strong>
-                      <span>Engineer, designer & integrator</span>
+                      <span>Engineer, designer &amp; integrator</span>
                     </div>
                   </div>
                 </div>
-              </article>
-            </Reveal>
+
+                <div className="bookcase-plank" aria-hidden="true" />
+              </div>
+            </div>
           </div>
         </section>
         <LiquidSectionWave edge="top" seed={5.2} />
@@ -591,6 +732,7 @@ function Portfolio() {
                   {copied ? <Check size={14} /> : <Copy size={14} />}{" "}
                   {copied ? "Email copied" : "Copy email"}
                 </button>
+
                 <span className="sr-only" role="status">
                   {copied ? "Email address copied to clipboard" : ""}
                 </span>
@@ -634,11 +776,48 @@ function Portfolio() {
               </svg>
             </div>
           </div>
-          <a href="#home" className="back-top">
+          <a
+            href={import.meta.env.BASE_URL}
+            className="back-top"
+            onClick={(e) => {
+              e.preventDefault();
+              if (window.location.hash) {
+                window.history.replaceState(null, "", cleanBaseUrl());
+              }
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
             BACK TO TOP ↑
           </a>
         </section>
       </main>
+        </div>
+        {/* Content Desktop Space — macOS 3-finger pull-back, horizontal desktop glide, then zoom forward */}
+        {contentMounted && (
+          <div
+            key="content-space"
+            className={`spaces-pane spaces-content ${transitionPhase !== "idle" ? "is-sliding" : ""} ${transitionPhase === "to-content" ? "anim-enter-from-right" : transitionPhase === "to-home" ? "anim-exit-right" : ""}`}
+            style={
+              transitionPhase === "to-home"
+                ? ({
+                    position: "fixed",
+                    top: -contentScrollRef.current,
+                    left: 0,
+                    width: "100vw",
+                    zIndex: 6,
+                    pointerEvents: "none",
+                    transformOrigin: `50% calc(${contentScrollRef.current}px + 50vh)`,
+                    "--clip-top": `${contentScrollRef.current}px`,
+                  } as CSSProperties)
+                : transitionPhase === "to-content"
+                  ? { transformOrigin: "50% 50vh" }
+                  : undefined
+            }
+          >
+            <LinkedInPostsPage onBackToPortfolio={(sectionId) => navigatePage("home", sectionId)} />
+          </div>
+        )}
+      </div>
       {videoProject && <ProjectVideoDialog key={videoProject.id} returnFocusTo={videoTrigger.current} project={videoProject} details={activeVideo.explore && videoProject.id !== "intro" ? skillProjects.find((project) => project.id === videoProject.id) : undefined} autoPlay={!activeVideo.explore} eyebrow={videoProject.id === "intro" ? "70-SECOND INTRO" : undefined} kind={videoProject.id === "intro" ? "Narrated profile video" : undefined} index={skillProjects.findIndex((project) => project.id === videoProject.id)} request={activeVideo.request} onClose={() => setActiveVideo((previous) => ({ id: "", request: previous.request, explore: false }))} />}
       <dialog
         ref={dialog}
@@ -731,7 +910,35 @@ function Portfolio() {
     </>
   );
 }
+function isFreelanceDraftHash(hash: string): boolean {
+  const clean = hash.split("?")[0].toLowerCase();
+  return clean === "#/freelance-draft" || clean === "#freelance-draft";
+}
+
 export default function App() {
+  const [isDraft, setIsDraft] = useState(() => isFreelanceDraftHash(window.location.hash));
+  useEffect(() => {
+    const sync = () => setIsDraft(isFreelanceDraftHash(window.location.hash));
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
+  if (isDraft) {
+    return (
+      <MotionSystem>
+        <FreelanceSavviaDraft
+          onBackToPortfolio={() => {
+            window.history.pushState(null, "", cleanBaseUrl());
+            setIsDraft(false);
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }}
+        />
+      </MotionSystem>
+    );
+  }
   return (
     <MotionSystem>
       <Portfolio />

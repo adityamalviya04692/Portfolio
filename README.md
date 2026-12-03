@@ -11,7 +11,7 @@ npm run build
 npm run preview
 ```
 
-Open the `/aditya-portfolio/` path displayed by Vite.
+Run these commands from the nested `Portfolio` folder, then open the `/Portfolio/` URL displayed by Vite. Add `#skills` to open the 3D skills city directly.
 
 ## Content and design
 
@@ -22,11 +22,11 @@ Open the `/aditya-portfolio/` path displayed by Vite.
 - `public/assets/aditya-portrait.png`: unaltered supplied photo used in the About section.
 - `public/Aditya_Malviya_Senior_Data_Engineer.pdf` / `.docx`: current resume, downloaded from the site.
 
-`#experience` links to the dedicated professional section; `#skills` opens the skills disclosure. Social links, mail, telephone and resume links remain available. Contact actions use the user's email client; there is no simulated form submission.
+`#experience` links to the dedicated professional section; `#skills` opens the skills city. Social links, mail, telephone and resume links remain available. Contact actions use the user's email client; there is no simulated form submission.
 
 ## Deployment
 
-The existing GitHub Actions workflow builds and publishes pushes to `main`. The redesign is prepared on `codex/ayush-inspired-redesign`; it has not been published. Vite's base remains `/aditya-portfolio/`.
+The existing GitHub Actions workflow builds and publishes pushes to `main`. The redesign is prepared on `codex/ayush-inspired-redesign`; it has not been published. Vite's base is `/Portfolio/`.
 
 ## Sources and motion
 

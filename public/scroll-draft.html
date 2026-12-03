@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aditya Malviya — Scroll Animation Draft</title>
+    <link rel="icon" href="./am-monogram-v1.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./scroll-draft.css" />
+  </head>
+  <body>
+    <div class="scroll-progress-line" id="scroll-progress-line" aria-hidden="true"></div>
+
+    <!-- PINNED SCROLL-DRIVEN SEQUENCE -->
+    <section class="scroll-master" id="scroll-master">
+      <div class="scroll-sticky">
+        <!-- LAYER A: BRIGHT HERO + HYPER-DETAILED MONOCHROME-TO-COLOR ISOMETRIC CITY -->
+        <div class="hero-layer" id="hero-layer">
+          <div class="city-wrap" id="city-wrap">
+            <canvas class="city-canvas" id="city-mono" aria-hidden="true"></canvas>
+            <canvas class="city-canvas" id="city-color" aria-hidden="true"></canvas>
+            <canvas class="city-canvas" id="city-wave-glow" aria-hidden="true"></canvas>
+            <div class="city-mist"></div>
+          </div>
+
+          <div class="hero-content" id="hero-content">
+            <h1 class="hero-title">
+              Data pipelines with<br />
+              <span class="hero-brand-word">zero</span> friction.
+            </h1>
+          </div>
+        </div>
+
+        <!-- LAYER B: OBSIDIAN DARK + CHANGING-LOGO HEADLINE + 3 CURVED SKILL-ICON ORBITS -->
+        <div class="dark-layer" id="dark-layer">
+          <div class="stat-block" id="stat-block">
+            <p class="skills-headline" id="skills-headline">
+              I use
+              <span class="skill-logo-slot" id="skill-logo-slot" role="img" aria-label="Azure Databricks">
+                <img id="skill-logo-img" src="./assets/skills/azure-databricks.svg" alt="" />
+              </span>
+              to turn<br />
+              raw data into <em class="headline-serif">answers</em><span class="headline-dot">.</span>
+            </p>
+            <span class="skill-active-pill" id="skill-active-pill">Azure Databricks</span>
+          </div>
+
+          <div class="arc-stage" id="arc-stage" aria-label="Skills and capabilities orbital stream"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2: PRODUCTION SYSTEMS & PROJECTS -->
+    <section class="roles-section" id="roles">
+      <div class="roles-inner">
+        <div class="roles-head">
+          <h2>Built for production data systems.</h2>
+
+          <div class="roles-tabs" id="roles-tabs" role="tablist">
+            <button type="button" class="is-active" data-cat="all">Popular</button>
+            <button type="button" data-cat="lakehouse">Lakehouse &amp; Spark</button>
+            <button type="button" data-cat="streaming">Streaming &amp; ETL</button>
+            <button type="button" data-cat="ai">AI &amp; RAG</button>
+            <button type="button" data-cat="backend">Backend &amp; Freelance</button>
+          </div>
+        </div>
+
+        <div class="roles-grid" id="roles-grid"></div>
+      </div>
+    </section>
+
+    <!-- Video Theater Modal -->
+    <dialog class="z-modal" id="z-modal">
+      <div class="z-modal-head">
+        <strong id="modal-title">Walkthrough</strong>
+        <button type="button" class="dock-pop-close" id="modal-close" aria-label="Close">✕</button>
+      </div>
+      <video class="z-modal-video" id="modal-video" controls playsinline></video>
+      <div class="z-modal-foot">
+        <span id="modal-sub"></span>
+        <a id="modal-link" href="#" target="_blank" rel="noreferrer">Open Case Study ↗</a>
+      </div>
+    </dialog>
+
+    <script type="module" src="./scroll-draft.js"></script>
+  </body>
+</html>

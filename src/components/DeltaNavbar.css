@@ -516,6 +516,51 @@ html[data-theme="dark"] .delta-theme-shell .theme-toggle,
   transform: scale(0.5);
 }
 
+/* --- LinkedIn Posts Pill Button --- */
+.delta-posts-pill {
+  padding: 0 15px;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.delta-posts-pill:hover .delta-roll-primary,
+.delta-posts-pill:focus-visible .delta-roll-primary,
+.delta-posts-pill:hover .delta-roll-clone,
+.delta-posts-pill:focus-visible .delta-roll-clone {
+  transform: translateY(-100%);
+}
+
+.delta-posts-icon {
+  color: var(--blue, #102b79);
+  transition: color 0.25s ease;
+}
+
+html[data-theme="dark"] .delta-posts-icon {
+  color: #8eaaf0;
+}
+
+.delta-posts-pill.is-active {
+  background: var(--blue, #102b79);
+  color: #fffdf8;
+  border-color: transparent;
+  box-shadow: 0 10px 26px rgba(16, 43, 121, 0.3);
+}
+
+.delta-posts-pill.is-active .delta-posts-icon,
+.delta-posts-pill.is-active .delta-roll-clone {
+  color: #fffdf8;
+}
+
+html[data-theme="dark"] .delta-posts-pill.is-active {
+  background: #3151b3;
+  color: #fffdf8;
+}
+
 /* --- Get in Touch CTA Pill --- */
 .delta-contact-pill {
   padding: 0 20px;
@@ -723,6 +768,10 @@ html[data-theme="dark"] .delta-header nav.delta-center-assembly {
 }
 
 
+.delta-wing.is-collapsed {
+  pointer-events: none;
+}
+
 /* --- Center Circular "am." Monogram Dock (flush with both side panels) --- */
 .delta-logo-slot {
   position: relative;
@@ -733,6 +782,52 @@ html[data-theme="dark"] .delta-header nav.delta-center-assembly {
   place-items: center;
   margin: 0;
   pointer-events: none;
+}
+
+.delta-logo-glide {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.delta-logo-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--delta-glass-border);
+  background: var(--delta-glass-bg);
+  color: var(--delta-glass-text);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: 0 10px 24px rgba(15, 14, 11, 0.22);
+  font-family: "Space Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.delta-logo-tooltip::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--delta-glass-bg);
+  border-left: 1px solid var(--delta-glass-border);
+  border-top: 1px solid var(--delta-glass-border);
 }
 
 .delta-logo-flight-wrap {
@@ -1063,13 +1158,26 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
 
 @media (max-width: 960px) {
   .delta-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     padding: 14px 5%;
   }
   .delta-wing {
     display: none;
   }
+  .delta-center-assembly {
+    margin-left: 0;
+    margin-right: auto;
+  }
   .delta-contact-pill {
     display: none;
+  }
+  .delta-posts-pill {
+    display: inline-flex;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   .delta-mobile-menu-btn {
     display: inline-flex;

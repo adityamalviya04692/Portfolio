@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Linkedin, Menu, X } from "lucide-react";
 import { RippleWord } from "./HeadingRipples";
 import ThemeToggle from "./ThemeToggle";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
@@ -365,9 +365,17 @@ interface DeltaNavbarProps {
   active: string;
   email: string;
   onBlue: boolean;
+  currentPage?: "home" | "linkedin";
+  onNavigatePage?: (page: "home" | "linkedin", sectionId?: string) => void;
 }
 
-export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps) {
+export default function DeltaNavbar({
+  active,
+  email,
+  onBlue,
+  currentPage = "home",
+  onNavigatePage,
+}: DeltaNavbarProps) {
   const { reduced, paused, togglePaused } = useMotionPreference();
   const { introPhase, dockReady } = useIntroState();
   const [scrolled, setScrolled] = useState(false);
@@ -376,8 +384,42 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
   const [waveHovered, setWaveHovered] = useState(false);
   const [waveBouncing, setWaveBouncing] = useState(false);
   const [logoFlipCount, setLogoFlipCount] = useState(0);
+  const [logoHovered, setLogoHovered] = useState(false);
+  const [logoShiftX, setLogoShiftX] = useState(0);
+  const logoSlotRef = useRef<HTMLDivElement>(null);
+  const wavePillRef = useRef<HTMLButtonElement>(null);
   const bounceTimer = useRef<number | null>(null);
   const suppressWaveHoverRef = useRef(false);
+
+  // Clear hover tooltip whenever switching pages
+  useEffect(() => {
+    setLogoHovered(false);
+  }, [currentPage]);
+
+  // Measure exact horizontal offset so am. glides right beside the right edge of the wave play/pause pill
+  useEffect(() => {
+    const computeShift = () => {
+      const slot = logoSlotRef.current;
+      const wave = wavePillRef.current;
+      if (!slot || !wave) return;
+      const waveRect = wave.getBoundingClientRect();
+      if (waveRect.width < 10) {
+        setLogoShiftX(0);
+        return;
+      }
+      const slotRect = slot.getBoundingClientRect();
+      const targetCenterX = waveRect.right + 10 + slotRect.width / 2;
+      const currentCenterX = slotRect.left + slotRect.width / 2;
+      setLogoShiftX(Math.round(targetCenterX - currentCenterX));
+    };
+    computeShift();
+    const raf = requestAnimationFrame(computeShift);
+    window.addEventListener("resize", computeShift, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", computeShift);
+    };
+  }, [currentPage, introPhase]);
 
   // Liquid-pipe scroll fill refs (section-precise across left & right wings + tethered center buoy)
   const leftWingRef = useRef<HTMLDivElement>(null);
@@ -410,6 +452,22 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
 
   const triggerBurst = (id: string) => {
     setBurstKey((prev) => ({ id, count: prev.count + 1 }));
+  };
+
+  const handleSectionLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    triggerBurst(sectionId);
+    if (currentPage === "linkedin" && onNavigatePage) {
+      event.preventDefault();
+      onNavigatePage("home", sectionId);
+    }
+  };
+
+  const handleOpenPosts = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    triggerBurst("posts");
+    if (onNavigatePage) {
+      event.preventDefault();
+      onNavigatePage("linkedin");
+    }
   };
 
   const handleWaveToggle = () => {
@@ -915,9 +973,25 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
   const navInertiaY = useTransform(smoothVelocity, [-2400, 0, 2400], [4, 0, -4]);
 
   const isDocked = introPhase === "docking" || introPhase === "complete";
-  const wingSpring = reduced
+  const isCollapsed = currentPage === "linkedin";
+  const wingsVisible = isDocked && !isCollapsed;
+  const isInitialDock = introPhase !== "complete";
+  const wingTransition = reduced
     ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 150, damping: 22, mass: 0.9, delay: 0.56 };
+    : isCollapsed
+      ? { duration: 0.26, ease: [0.4, 0, 0.2, 1] as const, delay: 0 }
+      : {
+          type: "spring" as const,
+          stiffness: 155,
+          damping: 22,
+          mass: 0.88,
+          delay: isInitialDock ? 0.56 : 0.18,
+        };
+  const logoGlideTransition = reduced
+    ? { duration: 0 }
+    : isCollapsed
+      ? { type: "spring" as const, stiffness: 165, damping: 24, mass: 0.9, delay: isInitialDock ? 0.56 : 0.14 }
+      : { type: "spring" as const, stiffness: 180, damping: 24, mass: 0.86, delay: 0 };
   const pillSpring = reduced
     ? { duration: 0 }
     : { type: "spring" as const, stiffness: 160, damping: 22, mass: 0.85, delay: 0.64 };
@@ -941,6 +1015,7 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
             transition={pillSpring}
           >
             <button
+              ref={wavePillRef}
               type="button"
               className={`delta-pill-btn delta-wave-pill ${paused ? "is-paused" : ""} ${waveBouncing ? "is-bouncing" : ""}`}
               onClick={handleWaveToggle}
@@ -973,17 +1048,17 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
 
         {/* Center Unified Split-Wing Assembly + Flush Circular "am." Logo Dock */}
         <nav className="delta-center-assembly" aria-label="Main navigation">
-          {/* Left Glass Wing — section-aligned liquid-filling pipe with pixel-precise submerged text overlay */}
+          {/* Left Glass Wing — collapses smoothly into am. on Content page and blooms back out on click */}
           <motion.div
             ref={leftWingRef}
-            className="delta-wing delta-wing-left"
-            initial={reduced ? false : { opacity: 0, transform: "translateX(56px) scaleX(0.58)" }}
+            className={`delta-wing delta-wing-left ${isCollapsed ? "is-collapsed" : ""}`}
+            initial={reduced ? false : { opacity: 0, x: 40, scaleX: 0.08 }}
             animate={
-              isDocked
-                ? { opacity: 1, transform: "translateX(0px) scaleX(1)" }
-                : { opacity: 0, transform: "translateX(56px) scaleX(0.58)" }
+              wingsVisible
+                ? { opacity: 1, x: 0, scaleX: 1 }
+                : { opacity: 0, x: 26, scaleX: 0.02 }
             }
-            transition={wingSpring}
+            transition={wingTransition}
           >
             <svg className="delta-pipe-svg" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">
               <defs>
@@ -1033,7 +1108,7 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
             </svg>
 
             {LEFT_NAV.map((item, idx) => {
-              const isActive = active === item.id;
+              const isActive = currentPage === "home" && active === item.id;
               const staggerOrder = LEFT_NAV.length - 1 - idx;
               return (
                 <motion.a
@@ -1041,18 +1116,20 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
                   href={`#${item.id}`}
                   aria-current={isActive ? "location" : undefined}
                   className={`delta-nav-link ${isActive ? "is-active" : ""}`}
-                  onClick={() => triggerBurst(item.id)}
-                  initial={reduced ? false : { opacity: 0, transform: "translateX(16px)" }}
-                  animate={isDocked ? { opacity: 1, transform: "translateX(0px)" } : { opacity: 0, transform: "translateX(16px)" }}
+                  onClick={(e) => handleSectionLinkClick(e, item.id)}
+                  initial={reduced ? false : { opacity: 0, x: 16 }}
+                  animate={wingsVisible ? { opacity: 1, x: 0 } : { opacity: 0, x: 16 }}
                   transition={
                     reduced
                       ? { duration: 0 }
-                      : {
-                          type: "spring",
-                          stiffness: 210,
-                          damping: 22,
-                          delay: 0.62 + staggerOrder * 0.045,
-                        }
+                      : isCollapsed
+                        ? { duration: 0.14, ease: "easeIn" }
+                        : {
+                            type: "spring",
+                            stiffness: 210,
+                            damping: 22,
+                            delay: (isInitialDock ? 0.62 : 0.2) + staggerOrder * 0.04,
+                          }
                   }
                 >
                   {burstKey.id === item.id && (
@@ -1078,31 +1155,54 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
             </div>
           </motion.div>
 
-          {/* Center Circular "am." Logo Dock — tethered buoy that subtly rides emerging waves */}
-          <div className="delta-logo-slot" id="delta-logo-dock">
-            {dockReady && !reduced && (
-              <motion.span
-                className="delta-dock-ripple"
-                aria-hidden="true"
-                initial={{ scale: 0.78, opacity: 0 }}
-                animate={{ scale: [0.78, 1.08, 2.05], opacity: [0, 0.72, 0] }}
-                transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
-              />
-            )}
-            <div
-              ref={logoBuoyRef}
-              className="delta-logo-flight-wrap"
-              style={{ opacity: dockReady || reduced ? 1 : 0 }}
+          {/* Center Circular "am." Logo Dock — glides beside Content when collapsed, returns to center to expand wings */}
+          <div className="delta-logo-slot" id="delta-logo-dock" ref={logoSlotRef}>
+            <motion.div
+              className={`delta-logo-glide ${isCollapsed ? "is-collapsed" : ""}`}
+              animate={{ x: isCollapsed ? logoShiftX : 0 }}
+              transition={logoGlideTransition}
             >
-              <a
-                href="#home"
-                aria-label="Aditya Malviya home"
-                className="delta-logo-btn"
-                onClick={() => {
-                  triggerBurst("logo");
-                  setLogoFlipCount((c) => c + 1);
-                }}
+              {dockReady && !reduced && (
+                <motion.span
+                  className="delta-dock-ripple"
+                  aria-hidden="true"
+                  initial={{ scale: 0.78, opacity: 0 }}
+                  animate={{ scale: [0.78, 1.08, 2.05], opacity: [0, 0.72, 0] }}
+                  transition={{ duration: 0.56, ease: [0.16, 1, 0.3, 1] }}
+                />
+              )}
+              <div
+                ref={logoBuoyRef}
+                className="delta-logo-flight-wrap"
+                style={{ opacity: dockReady || reduced ? 1 : 0 }}
               >
+                <a
+                  href={import.meta.env.BASE_URL}
+                  aria-label={currentPage === "linkedin" ? "Back to portfolio" : "Aditya Malviya home"}
+                  className="delta-logo-btn"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse" && currentPage === "linkedin") setLogoHovered(true);
+                  }}
+                  onPointerLeave={() => setLogoHovered(false)}
+                  onFocus={() => {
+                    if (currentPage === "linkedin") setLogoHovered(true);
+                  }}
+                  onBlur={() => setLogoHovered(false)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    triggerBurst("logo");
+                    setLogoFlipCount((c) => c + 1);
+                    setLogoHovered(false);
+                    if (currentPage === "linkedin" && onNavigatePage) {
+                      onNavigatePage("home", "home");
+                    } else {
+                      if (window.location.hash) {
+                        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+                      }
+                      window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+                    }
+                  }}
+                >
                 {burstKey.id === "logo" && (
                   <span key={burstKey.count} className="delta-click-burst is-round" aria-hidden="true" />
                 )}
@@ -1122,21 +1222,36 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
                     </RippleWord>
                   </span>
                 </motion.span>
-              </a>
-            </div>
+                </a>
+                <AnimatePresence>
+                  {currentPage === "linkedin" && logoHovered && (
+                    <motion.span
+                      role="tooltip"
+                      className="delta-logo-tooltip"
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.94 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      ← Back to portfolio
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
           </div>
 
-          {/* Right Glass Wing — section-aligned liquid-filling pipe with pixel-precise submerged text overlay */}
+          {/* Right Glass Wing — collapses smoothly into am. on Content page and blooms back out on click */}
           <motion.div
             ref={rightWingRef}
-            className="delta-wing delta-wing-right"
-            initial={reduced ? false : { opacity: 0, transform: "translateX(-56px) scaleX(0.58)" }}
+            className={`delta-wing delta-wing-right ${isCollapsed ? "is-collapsed" : ""}`}
+            initial={reduced ? false : { opacity: 0, x: -40, scaleX: 0.08 }}
             animate={
-              isDocked
-                ? { opacity: 1, transform: "translateX(0px) scaleX(1)" }
-                : { opacity: 0, transform: "translateX(-56px) scaleX(0.58)" }
+              wingsVisible
+                ? { opacity: 1, x: 0, scaleX: 1 }
+                : { opacity: 0, x: -26, scaleX: 0.02 }
             }
-            transition={wingSpring}
+            transition={wingTransition}
           >
             <svg className="delta-pipe-svg" viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">
               <defs>
@@ -1186,25 +1301,27 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
             </svg>
 
             {RIGHT_NAV.map((item, idx) => {
-              const isActive = active === item.id;
+              const isActive = currentPage === "home" && active === item.id;
               return (
                 <motion.a
                   key={item.id}
                   href={`#${item.id}`}
                   aria-current={isActive ? "location" : undefined}
                   className={`delta-nav-link ${isActive ? "is-active" : ""}`}
-                  onClick={() => triggerBurst(item.id)}
-                  initial={reduced ? false : { opacity: 0, transform: "translateX(-16px)" }}
-                  animate={isDocked ? { opacity: 1, transform: "translateX(0px)" } : { opacity: 0, transform: "translateX(-16px)" }}
+                  onClick={(e) => handleSectionLinkClick(e, item.id)}
+                  initial={reduced ? false : { opacity: 0, x: -16 }}
+                  animate={wingsVisible ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 }}
                   transition={
                     reduced
                       ? { duration: 0 }
-                      : {
-                          type: "spring",
-                          stiffness: 210,
-                          damping: 22,
-                          delay: 0.62 + idx * 0.045,
-                        }
+                      : isCollapsed
+                        ? { duration: 0.14, ease: "easeIn" }
+                        : {
+                            type: "spring",
+                            stiffness: 210,
+                            damping: 22,
+                            delay: (isInitialDock ? 0.62 : 0.2) + idx * 0.04,
+                          }
                   }
                 >
                   {burstKey.id === item.id && (
@@ -1242,6 +1359,24 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
           }
           transition={pillSpring}
         >
+          <a
+            href="#/content"
+            aria-current={currentPage === "linkedin" ? "page" : undefined}
+            className={`delta-pill-btn delta-posts-pill ${currentPage === "linkedin" ? "is-active" : ""}`}
+            onClick={handleOpenPosts}
+          >
+            {burstKey.id === "posts" && (
+              <span key={burstKey.count} className="delta-click-burst" aria-hidden="true" />
+            )}
+            <Linkedin size={14} className="delta-posts-icon" />
+            <span className="delta-roll-mask">
+              <span className="delta-roll-primary">Read</span>
+              <span className="delta-roll-clone" aria-hidden="true">
+                Read
+              </span>
+            </span>
+          </a>
+
           <div className="delta-theme-shell" onClick={() => triggerBurst("theme")}>
             {burstKey.id === "theme" && (
               <span key={burstKey.count} className="delta-click-burst is-round" aria-hidden="true" />
@@ -1296,8 +1431,11 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
                 <motion.a
                   key={item.id}
                   href={`#${item.id}`}
-                  className={active === item.id ? "is-active" : ""}
-                  onClick={() => setMobileOpen(false)}
+                  className={currentPage === "home" && active === item.id ? "is-active" : ""}
+                  onClick={(e) => {
+                    setMobileOpen(false);
+                    handleSectionLinkClick(e, item.id);
+                  }}
                   initial={reduced ? false : { opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{
@@ -1311,6 +1449,27 @@ export default function DeltaNavbar({ active, email, onBlue }: DeltaNavbarProps)
                   <ArrowUpRight size={20} />
                 </motion.a>
               ))}
+              <motion.a
+                href="#/content"
+                className={`delta-mobile-posts-link ${currentPage === "linkedin" ? "is-active" : ""}`}
+                onClick={(e) => {
+                  setMobileOpen(false);
+                  handleOpenPosts(e);
+                }}
+                initial={reduced ? false : { opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 220,
+                  damping: 24,
+                  delay: reduced ? 0 : ALL_NAV.length * 0.045,
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                  <Linkedin size={20} /> Read
+                </span>
+                <ArrowUpRight size={20} />
+              </motion.a>
             </div>
             <a
               href={email}
