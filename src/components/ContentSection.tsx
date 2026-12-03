@@ -1,5 +1,9 @@
 import { ArrowRight, ArrowUpRight, Clock, Linkedin } from "lucide-react";
-import { LINKEDIN_POSTS, LINKEDIN_PROFILE } from "../data/linkedinPosts";
+import {
+  LINKEDIN_PREVIEW_POSTS,
+  LINKEDIN_PREVIEW_PROFILE,
+  LINKEDIN_TOTAL_COUNT,
+} from "../data/linkedinPreview";
 import { RippleWords } from "./HeadingRipples";
 import { Reveal } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
@@ -12,7 +16,7 @@ interface ContentSectionProps {
 }
 
 export default function ContentSection({ onExploreAll }: ContentSectionProps) {
-  const previewPosts = LINKEDIN_POSTS.slice(0, 3);
+  const previewPosts = LINKEDIN_PREVIEW_POSTS;
 
   return (
     <section
@@ -95,10 +99,10 @@ export default function ContentSection({ onExploreAll }: ContentSectionProps) {
         <Reveal className="content-section-cta">
           <div className="content-cta-copy">
             <span className="content-cta-kicker">
-              <Linkedin size={13} /> {LINKEDIN_PROFILE.cadence.toUpperCase()}
+              <Linkedin size={13} /> {LINKEDIN_PREVIEW_PROFILE.cadence.toUpperCase()}
             </span>
             <p>
-              Browse all <strong>{LINKEDIN_POSTS.length} dispatches</strong> with
+              Browse all <strong>{LINKEDIN_TOTAL_COUNT} dispatches</strong> with
               topic filters, search, bookmarks, and LinkedIn stream mode.
             </p>
           </div>
@@ -112,7 +116,7 @@ export default function ContentSection({ onExploreAll }: ContentSectionProps) {
               <ArrowUpRight size={16} />
             </button>
             <a
-              href={LINKEDIN_PROFILE.profileUrl}
+              href={LINKEDIN_PREVIEW_PROFILE.profileUrl}
               target="_blank"
               rel="noreferrer"
               className="li-btn-secondary"

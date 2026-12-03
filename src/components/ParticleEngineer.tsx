@@ -120,8 +120,9 @@ export default function ParticleEngineer({
     const mouse = { x: -9999, y: -9999 };
     let glitchAt = 0;
 
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches;
     const resize = () => {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(isCoarse ? 1.25 : 1.5, window.devicePixelRatio || 1);
       W = Math.max(1, Math.round(box.clientWidth * dpr));
       H = Math.max(1, Math.round(box.clientHeight * dpr));
       cv.width = W;
@@ -194,10 +195,10 @@ export default function ParticleEngineer({
 
     const loop = (time: number) => {
       draw(time);
-      raf = visible && !reduced ? requestAnimationFrame(loop) : 0;
+      raf = visible && !document.hidden && !reduced ? requestAnimationFrame(loop) : 0;
     };
     const start = () => {
-      if (!raf && parts && !reduced) raf = requestAnimationFrame(loop);
+      if (!raf && visible && !document.hidden && parts && !reduced) raf = requestAnimationFrame(loop);
     };
 
     const onMove = (e: PointerEvent) => {
@@ -217,8 +218,21 @@ export default function ParticleEngineer({
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (visible) start();
+      else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     });
     io.observe(box);
+    const onVis = () => {
+      if (document.hidden && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (!document.hidden && visible) {
+        start();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", onLeave);
 
@@ -238,8 +252,16 @@ export default function ParticleEngineer({
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
+      cv.width = 0;
+      cv.height = 0;
+      gl.width = 0;
+      gl.height = 0;
+      image = null;
+      buf = null;
+      parts = null;
     };
   }, [progress, src, reduced]);
 

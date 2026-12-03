@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -21,13 +21,11 @@ import DeltaNavbar from "./components/DeltaNavbar";
 import ExperienceTimeline from "./components/ExperienceTimeline";
 import "./components/Footer.css";
 import LivingDesk from "./components/LivingDesk";
-import ProjectVideoDialog from "./components/ProjectVideoDialog";
 import AboutEditorial from "./components/AboutEditorial";
 import SkillsPanel from "./components/SkillsPanel";
 import SkillsShowcase from "./components/SkillsShowcase";
 import "./components/SkillsShowcase.css";
 import ProjectGallery from "./components/ProjectGallery";
-import LinkedInPostsPage from "./components/LinkedInPostsPage";
 import FreelanceSavviaDraft from "./components/FreelanceSavviaDraft";
 import FreelanceMonitorStage from "./components/FreelanceMonitorStage";
 import "./components/FreelanceSavviaDraft.css";
@@ -44,6 +42,10 @@ import {
   Scramble,
   useMotionPreference,
 } from "./components/MotionSystem";
+
+const loadLinkedInPostsPage = () => import("./components/LinkedInPostsPage");
+const LinkedInPostsPage = lazy(loadLinkedInPostsPage);
+const ProjectVideoDialog = lazy(() => import("./components/ProjectVideoDialog"));
 const LOGO_ANGLES = Array.from({ length: 12 }, (_, index) => index * 30);
 
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -174,6 +176,7 @@ function Portfolio() {
 
   const navigatePage = (page: "home" | "linkedin", sectionId?: string) => {
     if (page === "linkedin") {
+      void loadLinkedInPostsPage();
       if (currentPage !== "linkedin") {
         homeScrollRef.current = window.scrollY;
         setContentMounted(true);
@@ -228,6 +231,7 @@ function Portfolio() {
       setCurrentPage((prev) => {
         if (prev !== nextPage) {
           if (nextPage === "linkedin") {
+            void loadLinkedInPostsPage();
             homeScrollRef.current = window.scrollY;
             setContentMounted(true);
             setTransitionPhase("to-content");
@@ -818,11 +822,17 @@ function Portfolio() {
                   : undefined
             }
           >
-            <LinkedInPostsPage onBackToPortfolio={(sectionId) => navigatePage("home", sectionId)} />
+            <Suspense fallback={null}>
+              <LinkedInPostsPage onBackToPortfolio={(sectionId) => navigatePage("home", sectionId)} />
+            </Suspense>
           </div>
         )}
       </div>
-      {videoProject && <ProjectVideoDialog key={videoProject.id} returnFocusTo={videoTrigger.current} project={videoProject} details={activeVideo.explore && videoProject.id !== "intro" ? skillProjects.find((project) => project.id === videoProject.id) : undefined} autoPlay={!activeVideo.explore} eyebrow={videoProject.id === "intro" ? "70-SECOND INTRO" : undefined} kind={videoProject.id === "intro" ? "Narrated profile video" : undefined} index={skillProjects.findIndex((project) => project.id === videoProject.id)} request={activeVideo.request} onClose={() => setActiveVideo((previous) => ({ id: "", request: previous.request, explore: false }))} />}
+      {videoProject && (
+        <Suspense fallback={null}>
+          <ProjectVideoDialog key={videoProject.id} returnFocusTo={videoTrigger.current} project={videoProject} details={activeVideo.explore && videoProject.id !== "intro" ? skillProjects.find((project) => project.id === videoProject.id) : undefined} autoPlay={!activeVideo.explore} eyebrow={videoProject.id === "intro" ? "70-SECOND INTRO" : undefined} kind={videoProject.id === "intro" ? "Narrated profile video" : undefined} index={skillProjects.findIndex((project) => project.id === videoProject.id)} request={activeVideo.request} onClose={() => setActiveVideo((previous) => ({ id: "", request: previous.request, explore: false }))} />
+        </Suspense>
+      )}
       <dialog
         ref={dialog}
         className="case-dialog"

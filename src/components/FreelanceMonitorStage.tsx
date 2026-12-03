@@ -4,9 +4,9 @@ import "./FreelanceMonitorStage.css";
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
 const SLIDES = [
-  { src: "monitor/screen-1.jpg", label: "Hero Storefront" },
-  { src: "monitor/screen-2.jpg", label: "Wellness Packs" },
-  { src: "monitor/screen-3.jpg", label: "Superfood Story" },
+  { src: "monitor/screen-1.webp", label: "Hero Storefront" },
+  { src: "monitor/screen-2.webp", label: "Wellness Packs" },
+  { src: "monitor/screen-3.webp", label: "Superfood Story" },
 ];
 
 export interface MonitorStageTelemetry {
@@ -129,6 +129,83 @@ export default function FreelanceMonitorStage({
       };
     });
 
+    // Pre-render each leaf palette (day/night x sunlit/shaded) once to an offscreen sprite
+    // so the 60fps loop uses zero per-frame gradient allocations or shadowBlur passes.
+    const createLeafSprite = (
+      pal: { lit: string; mid: string; shade: string; vein: string },
+      facingSun: boolean,
+      dark: boolean,
+    ) => {
+      const sprite = document.createElement("canvas");
+      const baseLen = 20;
+      const baseWid = 9;
+      sprite.width = 64;
+      sprite.height = 36;
+      const sctx = sprite.getContext("2d");
+      if (!sctx) return sprite;
+      sctx.translate(34, 18);
+      sctx.shadowColor = dark ? "rgba(4, 10, 22, 0.42)" : "rgba(22, 46, 26, 0.24)";
+      sctx.shadowBlur = 3;
+      sctx.shadowOffsetY = 2;
+
+      const grad = sctx.createLinearGradient(-baseLen, -baseWid, baseLen, baseWid);
+      grad.addColorStop(0, facingSun ? pal.lit : pal.mid);
+      if (facingSun) grad.addColorStop(0.55, pal.mid);
+      grad.addColorStop(1, pal.shade);
+      sctx.fillStyle = grad;
+      sctx.beginPath();
+      sctx.moveTo(-baseLen, 0);
+      sctx.bezierCurveTo(-baseLen * 0.35, -baseWid * 1.28, baseLen * 0.45, -baseWid * 1.05, baseLen, 0);
+      sctx.bezierCurveTo(baseLen * 0.45, baseWid * 1.05, -baseLen * 0.35, baseWid * 1.28, -baseLen, 0);
+      sctx.closePath();
+      sctx.fill();
+
+      sctx.shadowColor = "transparent";
+      sctx.shadowBlur = 0;
+
+      if (facingSun) {
+        const spec = sctx.createLinearGradient(-baseLen * 0.6, -baseWid, baseLen * 0.4, 0);
+        spec.addColorStop(0, dark ? "rgba(246, 178, 114, 0.22)" : "rgba(255, 255, 236, 0.34)");
+        spec.addColorStop(1, "rgba(255, 255, 255, 0)");
+        sctx.fillStyle = spec;
+        sctx.beginPath();
+        sctx.moveTo(-baseLen * 0.82, 0);
+        sctx.quadraticCurveTo(0, -baseWid * 0.95, baseLen * 0.78, 0);
+        sctx.quadraticCurveTo(0, -baseWid * 0.12, -baseLen * 0.82, 0);
+        sctx.closePath();
+        sctx.fill();
+      }
+
+      sctx.strokeStyle = pal.vein;
+      sctx.lineWidth = 1.1;
+      sctx.lineCap = "round";
+      sctx.beginPath();
+      sctx.moveTo(-baseLen * 1.18, 0);
+      sctx.lineTo(baseLen * 0.86, 0);
+      sctx.stroke();
+
+      sctx.lineWidth = 0.65;
+      sctx.beginPath();
+      for (const frac of [-0.3, 0.05, 0.4]) {
+        const vx = baseLen * frac;
+        sctx.moveTo(vx, 0);
+        sctx.lineTo(vx + baseLen * 0.22, -baseWid * 0.52);
+        sctx.moveTo(vx, 0);
+        sctx.lineTo(vx + baseLen * 0.22, baseWid * 0.52);
+      }
+      sctx.stroke();
+      return sprite;
+    };
+
+    const daySprites = dayPalettes.map((p) => ({
+      sun: createLeafSprite(p, true, false),
+      shade: createLeafSprite(p, false, false),
+    }));
+    const nightSprites = nightPalettes.map((p) => ({
+      sun: createLeafSprite(p, true, true),
+      shade: createLeafSprite(p, false, true),
+    }));
+
     const drawLeaf = (
       x: number,
       y: number,
@@ -140,87 +217,27 @@ export default function FreelanceMonitorStage({
       paletteIdx: number,
       dark: boolean,
     ) => {
-      const palettes = dark ? nightPalettes : dayPalettes;
-      const pal = palettes[paletteIdx % palettes.length];
+      const sprites = dark ? nightSprites : daySprites;
+      const entry = sprites[paletteIdx % sprites.length];
       const cosP = Math.cos(pitch);
       const scaleY = 0.26 + 0.74 * Math.abs(cosP);
-      const facingSun = cosP >= 0;
+      const sprite = cosP >= 0 ? entry.sun : entry.shade;
+      const sx = len / 20;
+      const sy = (wid / 9) * scaleY;
 
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(roll);
-      ctx.scale(1, scaleY);
+      ctx.scale(sx, sy);
       ctx.globalAlpha = clamp(0.42 + depth * 0.42, 0.45, 0.92);
-
-      // Subtle atmospheric soft drop shadow for depth
-      ctx.shadowColor = dark ? "rgba(4, 10, 22, 0.42)" : "rgba(22, 46, 26, 0.24)";
-      ctx.shadowBlur = depth > 0.95 ? 4 : 2;
-      ctx.shadowOffsetY = 2;
-
-      // Leaf blade gradient (sunlit top-left reflection -> deep forest shade)
-      const grad = ctx.createLinearGradient(-len, -wid, len, wid);
-      if (facingSun) {
-        grad.addColorStop(0, pal.lit);
-        grad.addColorStop(0.55, pal.mid);
-        grad.addColorStop(1, pal.shade);
-      } else {
-        grad.addColorStop(0, pal.mid);
-        grad.addColorStop(1, pal.shade);
-      }
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(-len, 0);
-      ctx.bezierCurveTo(-len * 0.35, -wid * 1.28, len * 0.45, -wid * 1.05, len, 0);
-      ctx.bezierCurveTo(len * 0.45, wid * 1.05, -len * 0.35, wid * 1.28, -len, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Clear shadow before delicate veins & specular sheen
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-
-      // Specular sky/sunlight reflection glaze on upper half of leaf
-      if (facingSun) {
-        const spec = ctx.createLinearGradient(-len * 0.6, -wid, len * 0.4, 0);
-        spec.addColorStop(0, dark ? "rgba(246, 178, 114, 0.22)" : "rgba(255, 255, 236, 0.34)");
-        spec.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = spec;
-        ctx.beginPath();
-        ctx.moveTo(-len * 0.82, 0);
-        ctx.quadraticCurveTo(0, -wid * 0.95, len * 0.78, 0);
-        ctx.quadraticCurveTo(0, -wid * 0.12, -len * 0.82, 0);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Tiny stem + central midrib vein + delicate lateral veins
-      ctx.strokeStyle = pal.vein;
-      ctx.lineWidth = Math.max(0.7, len * 0.055);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-len * 1.18, 0);
-      ctx.lineTo(len * 0.86, 0);
-      ctx.stroke();
-
-      ctx.lineWidth = Math.max(0.45, len * 0.032);
-      ctx.beginPath();
-      for (const frac of [-0.3, 0.05, 0.4]) {
-        const vx = len * frac;
-        ctx.moveTo(vx, 0);
-        ctx.lineTo(vx + len * 0.22, -wid * 0.52);
-        ctx.moveTo(vx, 0);
-        ctx.lineTo(vx + len * 0.22, wid * 0.52);
-      }
-      ctx.stroke();
-
+      ctx.drawImage(sprite, -34, -18);
       ctx.restore();
     };
 
     let raf = 0;
     const render = (nowMs: number) => {
+      raf = 0;
       if (!reduced && (!visibleRef.current || document.hidden)) {
-        raf = requestAnimationFrame(render);
         return;
       }
 
@@ -257,13 +274,42 @@ export default function FreelanceMonitorStage({
       ctx.fillRect(W * 0.055, H * 0.768, W * 0.162, H * 0.026);
       ctx.restore();
 
-      if (!reduced) {
+      if (!reduced && visibleRef.current && !document.hidden) {
         raf = requestAnimationFrame(render);
       }
     };
 
-    raf = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(raf);
+    const syncLeavesLoop = () => {
+      if (reduced) {
+        if (!raf) raf = requestAnimationFrame(render);
+        return;
+      }
+      if (visibleRef.current && !document.hidden) {
+        if (!raf) raf = requestAnimationFrame(render);
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    const stageEl = stickyRef.current;
+    const io = stageEl
+      ? new IntersectionObserver(([entry]) => {
+          visibleRef.current = entry.isIntersecting;
+          syncLeavesLoop();
+        })
+      : null;
+    if (stageEl && io) io.observe(stageEl);
+    document.addEventListener("visibilitychange", syncLeavesLoop);
+    syncLeavesLoop();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", syncLeavesLoop);
+      daySprites.forEach(({ sun, shade }) => { sun.width = 0; shade.width = 0; });
+      nightSprites.forEach(({ sun, shade }) => { sun.width = 0; shade.width = 0; });
+    };
   }, [reduced]);
 
   // Bidirectional scroll-driven zoom-out & pull-back choreography with off-white -> scene veil transition
