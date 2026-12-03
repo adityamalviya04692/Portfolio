@@ -680,7 +680,7 @@ function Portfolio() {
                   </h2>
                 </div>
                 <p>
-                  One brand. Every layer.
+                  One brand. Every layer.{" "}
                   <br />
                   From idea to a live storefront.
                 </p>

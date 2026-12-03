@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import entries from "../data/experience.json";
 import { RippleWord } from "./HeadingRipples";
@@ -147,21 +147,23 @@ function BouncyPeriodHeading({ title, active, reduced }: { title: string; active
       }}
     >
       {words.map((word, idx) => (
-        <span key={`${word}-${idx}`} className="exp-bouncy-word-mask">
-          <motion.span
-            className="exp-bouncy-word"
-            initial={reduced ? false : { y: "115%", opacity: 0 }}
-            animate={active || reduced ? { y: "0%", opacity: 1 } : { y: "115%", opacity: 0 }}
-            transition={
-              reduced
-                ? { duration: 0 }
-                : { type: "spring", stiffness: 112, damping: 18, mass: 1.05, delay: idx * 0.13 }
-            }
-          >
-            {word}
-          </motion.span>
-          {idx < words.length - 1 ? " " : ""}
-        </span>
+        <Fragment key={`${word}-${idx}`}>
+          <span className="exp-bouncy-word-mask">
+            <motion.span
+              className="exp-bouncy-word"
+              initial={reduced ? false : { y: "115%", opacity: 0 }}
+              animate={active || reduced ? { y: "0%", opacity: 1 } : { y: "115%", opacity: 0 }}
+              transition={
+                reduced
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 112, damping: 18, mass: 1.05, delay: idx * 0.13 }
+              }
+            >
+              {word}
+            </motion.span>
+          </span>
+          {idx < words.length - 1 ? " " : null}
+        </Fragment>
       ))}
       <motion.span
         key={`dot-${hopSeq}-${active ? 1 : 0}`}
@@ -237,25 +239,28 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     rail.classList.add("experience-motion");
     const observer = new IntersectionObserver(
       (changes) => {
+        let maxVisible = 0;
         for (const { target, isIntersecting } of changes) {
           if (!isIntersecting) continue;
+          const idx = rows.indexOf(target as HTMLElement);
+          if (idx >= 0) maxVisible = Math.max(maxVisible, idx + 1);
           target.classList.add("is-shown");
           observer.unobserve(target);
         }
+        if (maxVisible > 0) {
+          setReachedCount((prev) => (maxVisible > prev ? maxVisible : prev));
+        }
       },
-      { threshold: 0.12 },
+      { threshold: 0.08 },
     );
     rows.forEach((row) => observer.observe(row));
 
     let inViewport = false;
-    let railDocTop = 0;
     let railHeight = 0;
     let rowTops: number[] = rows.map(() => 0);
     const measureMetrics = () => {
-      const rect = rail.getBoundingClientRect();
-      railDocTop = rect.top + window.scrollY;
-      railHeight = rect.height;
-      rowTops = rows.map(row => row.offsetTop);
+      railHeight = rail.offsetHeight;
+      rowTops = rows.map((row) => row.offsetTop);
     };
     measureMetrics();
 
@@ -263,7 +268,7 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     const lastSegProgress = rows.map(() => "");
     const drawRail = () => {
       frame = 0;
-      const top = railDocTop - window.scrollY;
+      const top = rail.getBoundingClientRect().top;
       const height = railHeight;
       const distance = Math.max(0, Math.min(height, window.innerHeight * 0.78 - top));
       let count = 0;
@@ -325,6 +330,7 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     };
     const resize = new ResizeObserver(onResize);
     resize.observe(rail);
+    resize.observe(document.body);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     drawRail();

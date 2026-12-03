@@ -34,15 +34,23 @@
 
 @media (max-width: 640px) {
   .contact:has(.footer-ring) {
-    padding-bottom: 48px;
+    padding-bottom: 64px;
   }
 
   .contact:has(.footer-ring) > .back-top {
-    bottom: 0;
+    bottom: 6px;
+  }
+
+  .footer-ring {
+    opacity: 0.42;
+    mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 88%);
+    -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.35) 55%, transparent 88%);
   }
 
   .footer-ring-plane {
-    left: 92%;
+    left: 96%;
+    bottom: -22px;
+    width: min(320px, 76vw);
   }
 }
 

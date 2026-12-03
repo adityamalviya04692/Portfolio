@@ -25,14 +25,14 @@
 .vault-sticker-stage .label-sticker.vault-chrono-wm {
   position: absolute;
   left: 0;
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
   margin-bottom: 0;
   z-index: 1;
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
   text-align: center;
   box-sizing: border-box;
   transform-origin: 18% 85%;

@@ -1161,7 +1161,25 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 14px 5%;
+    padding: 12px 4.5%;
+  }
+  .delta-header.is-scrolled::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 74px;
+    background: linear-gradient(180deg, rgba(246, 242, 234, 0.94) 0%, rgba(246, 242, 234, 0.78) 76%, transparent 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: none;
+    z-index: -1;
+  }
+  .delta-header.on-blue.is-scrolled::before {
+    background: linear-gradient(180deg, rgba(16, 43, 121, 0.92) 0%, rgba(16, 43, 121, 0.74) 76%, transparent 100%);
+  }
+  html[data-theme="dark"] .delta-header.is-scrolled::before,
+  html[data-theme="dark"] .delta-header.on-blue.is-scrolled::before {
+    background: linear-gradient(180deg, rgba(14, 17, 32, 0.94) 0%, rgba(14, 17, 32, 0.76) 76%, transparent 100%);
   }
   .delta-wing {
     display: none;
@@ -1181,6 +1199,9 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
   }
   .delta-mobile-menu-btn {
     display: inline-flex;
+  }
+  .delta-mobile-menu-btn:focus-visible {
+    outline-offset: -1px;
   }
   .delta-logo-slot,
   .delta-logo-flight-wrap {
