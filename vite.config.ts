@@ -45,6 +45,17 @@ function serveLinkedInVideos(): Plugin {
 export default defineConfig({
     plugins: [react(), serveLinkedInVideos()],
     base: '/Portfolio/',
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    'vendor-react': ['react', 'react-dom'],
+                    'vendor-motion': ['framer-motion'],
+                    'vendor-icons': ['lucide-react'],
+                },
+            },
+        },
+    },
     server: {
         watch: {
             usePolling: true,

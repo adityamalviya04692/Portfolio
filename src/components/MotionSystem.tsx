@@ -261,7 +261,7 @@ export function MotionSystem({ children }: { children: ReactNode }) {
         asset("workspace-aditya-plate.webp"),
         asset("aditya-editorial-portrait.webp"),
         asset("projects/aqe-salting-illustration.webp"),
-        `${import.meta.env.BASE_URL}monitor/turn/0.webp`,
+        `${import.meta.env.BASE_URL}monitor/screen-1.webp`,
       ],
       (p) => updatePrewarmTask("media", p),
     ).then(() => completePrewarmTask("media"));
@@ -652,7 +652,7 @@ export function AvatarPortal() {
         >
           <ParticleEngineer
             progress={p}
-            src={asset("aditya-standing.png")}
+            src={asset("aditya-standing.webp")}
             alt="Aditya as a particle hologram"
             reduced={reduced}
           />

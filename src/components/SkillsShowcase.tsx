@@ -2437,6 +2437,17 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       slices: Array.from({ length: DEPTH_BANDS }, () => document.createElement("canvas")),
     });
     type CityCachePair = { mono: ReturnType<typeof createLayers>; color: ReturnType<typeof createLayers> };
+    const releaseCachePair = (pair?: CityCachePair) => {
+      if (!pair) return;
+      for (const layer of [pair.mono, pair.color]) {
+        layer.ground.width = 0;
+        layer.ground.height = 0;
+        for (const s of layer.slices) {
+          s.width = 0;
+          s.height = 0;
+        }
+      }
+    };
     let cityCaches: { light?: CityCachePair; dark?: CityCachePair } = {};
     let baking: Generator<void> | undefined;
     let bakingDark = false;
@@ -2449,7 +2460,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let prevRenderedDark: boolean | null = null;
     let landmarks: LandmarkAtlas | undefined;
     let landmarksSettled = false;
-    let landmarksFailed = false;
     const landmarkRequest = new AbortController();
     // Warm the desktop landmark atlas under the loading curtain.
     if (!compact) (() => {
@@ -2459,10 +2469,12 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         if (signal.aborted) return;
         landmarks = await createLandmarkCache(STRUCTURES.filter(s => s.kind.startsWith("logo_")), signal, (readyDark) => {
           landmarksSettled = true;
-          // Invalidate only the theme whose 3D landmark atlas just finished so the other theme stays cached
+          // Invalidate only the theme whose 3D landmark atlas just finished
           if (readyDark) {
+            releaseCachePair(cityCaches.dark);
             delete cityCaches.dark;
           } else {
+            releaseCachePair(cityCaches.light);
             delete cityCaches.light;
           }
           if (baking && bakingDark === readyDark) {
@@ -2478,7 +2490,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         }
       }).catch(error => {
         landmarksSettled = true;
-        landmarksFailed = true;
         if (!signal.aborted) console.warn("Using the canvas landmark models", error);
       });
     })();
@@ -3249,7 +3260,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let prebakeRaf = 0;
     let bakeStepsDone = 0;
     const EST_BAKE_STEPS = 2 * (DEPTH_BANDS + STRUCTURES.length + LAMPS.length + 18);
-    const stepBaking = (budgetMs: number, allowAlternateTheme = false) => {
+    const stepBaking = (budgetMs: number) => {
       const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
       const W = monoCanvas.clientWidth;
       const H = monoCanvas.clientHeight;
@@ -3269,28 +3280,29 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         cH = H;
         cDpr = dpr;
         cLogoVer = logoLoadVersion;
+        releaseCachePair(cityCaches.light);
+        releaseCachePair(cityCaches.dark);
         cityCaches = {};
         baking = undefined;
       }
 
-      const activeCache = isDark ? cityCaches.dark : cityCaches.light;
-      const altCache = isDark ? cityCaches.light : cityCaches.dark;
-      const altLandmarksReady = landmarksFailed || Boolean(landmarks?.has(tile, !isDark));
+      // Free the inactive theme's 98 offscreen canvas buffers so GPU/bitmap RAM stays halved
+      if (isDark && cityCaches.light) {
+        releaseCachePair(cityCaches.light);
+        delete cityCaches.light;
+      } else if (!isDark && cityCaches.dark) {
+        releaseCachePair(cityCaches.dark);
+        delete cityCaches.dark;
+      }
 
-      // Prioritize active theme first; if user toggles theme while baking the other, switch immediately
+      const activeCache = isDark ? cityCaches.dark : cityCaches.light;
+
+      // Bake only the active theme; if user toggles theme later, bake on demand cleanly
       if (!activeCache) {
         if (!baking || bakingDark !== isDark) {
           bakeStepsDone = 0;
           bakingDark = isDark;
           baking = bakeCity(W, H, dpr, isDark);
-        }
-      } else if (allowAlternateTheme && !altCache && introPhaseRef.current === "complete") {
-        // Request the opposite theme's 3D landmarks first and wait for them so we never bake 2D fallbacks
-        landmarks?.request(tile, !isDark, false);
-        if (altLandmarksReady && (!baking || bakingDark !== !isDark)) {
-          bakeStepsDone = 0;
-          bakingDark = !isDark;
-          baking = bakeCity(W, H, dpr, !isDark);
         }
       }
 
@@ -3316,10 +3328,9 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         }
       }
 
-      const bothReady = Boolean(cityCaches.light && cityCaches.dark);
       // Only keep pumping rAF if there is active baking work right now; when waiting on the worker,
       // onReady() will wake schedulePrebake() cleanly with zero idle rAF spinning.
-      return Boolean(baking) || (!activeCache) || (allowAlternateTheme && !bothReady && altLandmarksReady);
+      return Boolean(baking) || !activeCache;
     };
 
     const schedulePrebake = () => {
@@ -3335,7 +3346,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         const activeDark = document.documentElement.getAttribute("data-theme") === "dark";
         const activeReady = activeDark ? Boolean(cityCaches.dark) : Boolean(cityCaches.light);
         const budget = introPhaseRef.current === "loading" ? 5 : activeReady ? 2 : 4;
-        const stillNeedsWork = stepBaking(budget, true);
+        const stillNeedsWork = stepBaking(budget);
         if (stillNeedsWork) {
           prebakeRaf = requestAnimationFrame(pump);
         }
@@ -3393,7 +3404,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
         if (W > 0 && H > 0) {
           const targetCache = isDark ? cityCaches.dark : cityCaches.light;
-          if (!targetCache) stepBaking(6, false);
+          if (!targetCache) stepBaking(6);
           const activeCache = (isDark ? cityCaches.dark : cityCaches.light) ?? (isDark ? cityCaches.light : cityCaches.dark);
           const renderDark = activeCache === cityCaches.dark;
           if (prevRenderedDark !== null && prevRenderedDark !== renderDark && cityWrapRef.current) {
@@ -3555,6 +3566,9 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       cancelAnimationFrame(rafId);
       schedulePrebakeRef.current = null;
       cancelAnimationFrame(prebakeRaf);
+      releaseCachePair(cityCaches.light);
+      releaseCachePair(cityCaches.dark);
+      cityCaches = {};
       mapSize.disconnect();
       layoutObserver?.disconnect();
       landmarkRequest.abort();
