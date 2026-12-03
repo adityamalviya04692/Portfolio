@@ -594,7 +594,7 @@ export default function DeltaNavbar({
       return { left, right, overall: (left + right) * 0.5 };
     };
 
-    const N = 16; // 17 smooth surface nodes across the 46px pipe height
+    const N = 10; // 11 smooth surface nodes across the 46px pipe height
     const makeSurface = () => ({
       h: new Float32Array(N + 1),
       v: new Float32Array(N + 1),
@@ -1101,29 +1101,19 @@ export default function DeltaNavbar({
                 <clipPath id="delta-liquid-clip-l">
                   <path ref={leftClipRef} />
                 </clipPath>
-                <filter id="delta-rim-halo-l" filterUnits="userSpaceOnUse" x="-16" y="-16" width="132" height="78">
-                  <feGaussianBlur stdDeviation="1.5 2.4" />
-                </filter>
-                <filter id="delta-rim-glow-l" filterUnits="userSpaceOnUse" x="-16" y="-16" width="132" height="78">
-                  <feGaussianBlur stdDeviation="0.55 1.1" result="b" />
-                  <feMerge>
-                    <feMergeNode in="b" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
               </defs>
               <path ref={leftBackRef} className="delta-liquid-back" />
               <path ref={leftFrontRef} fill="url(#delta-liquid-grad-l)" className="delta-liquid-front" />
               <g clipPath="url(#delta-liquid-clip-l)">
                 <rect x="0" y="0" width="100" height="46" fill="url(#delta-glass-sheen-l)" />
-                <path ref={leftInnerFrostRef} className="delta-liquid-inner-frost" filter="url(#delta-rim-halo-l)" />
+                <path ref={leftInnerFrostRef} className="delta-liquid-inner-frost" />
                 <path ref={leftSlashRef} className="delta-liquid-slash" opacity="0" />
               </g>
-              <path ref={leftHaloRef} className="delta-liquid-halo is-left" filter="url(#delta-rim-halo-l)" />
-              <path ref={leftRimCyanRef} className="delta-liquid-rim-cyan is-left" filter="url(#delta-rim-glow-l)" />
-              <path ref={leftRimWhiteRef} className="delta-liquid-rim-white" stroke="url(#delta-rim-fade-l)" filter="url(#delta-rim-glow-l)" />
-              <circle ref={leftDrop1Ref} className="delta-liquid-drop" cx="0" cy="14" r="1.4" opacity="0" filter="url(#delta-rim-glow-l)" />
-              <circle ref={leftDrop2Ref} className="delta-liquid-drop" cx="0" cy="30" r="1.1" opacity="0" filter="url(#delta-rim-glow-l)" />
+              <path ref={leftHaloRef} className="delta-liquid-halo is-left" />
+              <path ref={leftRimCyanRef} className="delta-liquid-rim-cyan is-left" />
+              <path ref={leftRimWhiteRef} className="delta-liquid-rim-white" stroke="url(#delta-rim-fade-l)" />
+              <circle ref={leftDrop1Ref} className="delta-liquid-drop" cx="0" cy="14" r="1.4" opacity="0" />
+              <circle ref={leftDrop2Ref} className="delta-liquid-drop" cx="0" cy="30" r="1.1" opacity="0" />
             </svg>
 
             {LEFT_NAV.map((item, idx) => {
@@ -1294,29 +1284,19 @@ export default function DeltaNavbar({
                 <clipPath id="delta-liquid-clip-r">
                   <path ref={rightClipRef} />
                 </clipPath>
-                <filter id="delta-rim-halo-r" filterUnits="userSpaceOnUse" x="-16" y="-16" width="132" height="78">
-                  <feGaussianBlur stdDeviation="1.5 2.4" />
-                </filter>
-                <filter id="delta-rim-glow-r" filterUnits="userSpaceOnUse" x="-16" y="-16" width="132" height="78">
-                  <feGaussianBlur stdDeviation="0.55 1.1" result="b" />
-                  <feMerge>
-                    <feMergeNode in="b" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
               </defs>
               <path ref={rightBackRef} className="delta-liquid-back" />
               <path ref={rightFrontRef} fill="url(#delta-liquid-grad-r)" className="delta-liquid-front" />
               <g clipPath="url(#delta-liquid-clip-r)">
                 <rect x="0" y="0" width="100" height="46" fill="url(#delta-glass-sheen-r)" />
-                <path ref={rightInnerFrostRef} className="delta-liquid-inner-frost" filter="url(#delta-rim-halo-r)" />
+                <path ref={rightInnerFrostRef} className="delta-liquid-inner-frost" />
                 <path ref={rightSlashRef} className="delta-liquid-slash" opacity="0" />
               </g>
-              <path ref={rightHaloRef} className="delta-liquid-halo is-right" filter="url(#delta-rim-halo-r)" />
-              <path ref={rightRimCyanRef} className="delta-liquid-rim-cyan is-right" filter="url(#delta-rim-glow-r)" />
-              <path ref={rightRimWhiteRef} className="delta-liquid-rim-white" stroke="url(#delta-rim-fade-r)" filter="url(#delta-rim-glow-r)" />
-              <circle ref={rightDrop1Ref} className="delta-liquid-drop" cx="0" cy="14" r="1.4" opacity="0" filter="url(#delta-rim-glow-r)" />
-              <circle ref={rightDrop2Ref} className="delta-liquid-drop" cx="0" cy="30" r="1.1" opacity="0" filter="url(#delta-rim-glow-r)" />
+              <path ref={rightHaloRef} className="delta-liquid-halo is-right" />
+              <path ref={rightRimCyanRef} className="delta-liquid-rim-cyan is-right" />
+              <path ref={rightRimWhiteRef} className="delta-liquid-rim-white" stroke="url(#delta-rim-fade-r)" />
+              <circle ref={rightDrop1Ref} className="delta-liquid-drop" cx="0" cy="14" r="1.4" opacity="0" />
+              <circle ref={rightDrop2Ref} className="delta-liquid-drop" cx="0" cy="30" r="1.1" opacity="0" />
             </svg>
 
             {RIGHT_NAV.map((item, idx) => {

@@ -3103,7 +3103,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
 
 
-    const buildFluidWaveRing = (iso: IsoFn, worldR: number, time: number, steps = 96): Array<[number, number]> => {
+    const buildFluidWaveRing = (iso: IsoFn, worldR: number, time: number, steps = 48): Array<[number, number]> => {
       const raw: Array<[number, number]> = [];
       const t = time * 0.0012;
       for (let i = 0; i < steps; i++) {
@@ -3115,18 +3115,14 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         const z = sampleSmoothSwell(wx, wy);
         raw.push(iso(wx, wy, z));
       }
-      let cur = raw;
-      for (let pass = 0; pass < 2; pass++) {
-        const next: Array<[number, number]> = [];
-        for (let i = 0; i < steps; i++) {
-          const p0 = cur[(i - 1 + steps) % steps];
-          const p1 = cur[i];
-          const p2 = cur[(i + 1) % steps];
-          next.push([p0[0] * 0.25 + p1[0] * 0.5 + p2[0] * 0.25, p0[1] * 0.25 + p1[1] * 0.5 + p2[1] * 0.25]);
-        }
-        cur = next;
+      const next: Array<[number, number]> = [];
+      for (let i = 0; i < steps; i++) {
+        const p0 = raw[(i - 1 + steps) % steps];
+        const p1 = raw[i];
+        const p2 = raw[(i + 1) % steps];
+        next.push([p0[0] * 0.25 + p1[0] * 0.5 + p2[0] * 0.25, p0[1] * 0.25 + p1[1] * 0.5 + p2[1] * 0.25]);
       }
-      return cur;
+      return next;
     };
 
     const traceSmoothCurve = (ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, reverse = false) => {
@@ -3183,9 +3179,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
           traceSmoothCurve(wCtx, outerPts, false);
           wCtx.lineCap = "round";
           wCtx.lineJoin = "round";
-          wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.12 * edgeFade).toFixed(3)})`;
-          wCtx.lineWidth = 38;
-          wCtx.stroke();
           wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.22 * edgeFade).toFixed(3)})`;
           wCtx.lineWidth = 18;
           wCtx.stroke();
@@ -3212,9 +3205,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
           traceSmoothCurve(wCtx, outerPts, false);
           wCtx.lineCap = "round";
           wCtx.lineJoin = "round";
-          wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.14 * fadeOut).toFixed(3)})`;
-          wCtx.lineWidth = 40;
-          wCtx.stroke();
           wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.26 * fadeOut).toFixed(3)})`;
           wCtx.lineWidth = 18;
           wCtx.stroke();
@@ -3261,7 +3251,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let bakeStepsDone = 0;
     const EST_BAKE_STEPS = 2 * (DEPTH_BANDS + STRUCTURES.length + LAMPS.length + 18);
     const stepBaking = (budgetMs: number) => {
-      const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+      const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.25, window.devicePixelRatio || 1);
       const W = monoCanvas.clientWidth;
       const H = monoCanvas.clientHeight;
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -3374,6 +3364,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const layoutObserver = compact ? new ResizeObserver(measureSection) : undefined;
     layoutObserver?.observe(document.body);
     layoutObserver?.observe(section);
+    let lastMonoPaint = 0;
+    let lastColorPaint = 0;
     const render = (now: number) => {
       const dt = Math.max(0, Math.min(48, now - lastFrame));
       lastFrame = now;
@@ -3397,7 +3389,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       if (compact) {
         colorCanvas.style.opacity = irisP.toFixed(3);
       } else if (rect && fadeOutCity < 0.98) {
-        const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+        const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.25, window.devicePixelRatio || 1);
         const W = monoCanvas.clientWidth;
         const H = monoCanvas.clientHeight;
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -3407,13 +3399,15 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
           if (!targetCache) stepBaking(6);
           const activeCache = (isDark ? cityCaches.dark : cityCaches.light) ?? (isDark ? cityCaches.light : cityCaches.dark);
           const renderDark = activeCache === cityCaches.dark;
-          if (prevRenderedDark !== null && prevRenderedDark !== renderDark && cityWrapRef.current) {
+          const themeSwitched = prevRenderedDark !== null && prevRenderedDark !== renderDark;
+          if (themeSwitched && cityWrapRef.current) {
             cityWrapRef.current.animate([{ opacity: 0.72 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
           }
           prevRenderedDark = renderDark;
           if (activeCache && rect.top < window.innerHeight + 32 && rect.bottom > -32) {
             const fullyColored = irisP >= 0.995;
-            if (!fullyColored) {
+            if (!fullyColored && (themeSwitched || now - lastMonoPaint >= 30)) {
+              lastMonoPaint = now;
               const mCtx = monoCanvas.getContext("2d")!;
               mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
               mCtx.globalCompositeOperation = "source-over";
@@ -3425,8 +3419,11 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
             cCtx.globalCompositeOperation = "source-over";
 
             if (fullyColored) {
-              // 100% revealed: draw full color scene directly without expensive destination-in pass
-              drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+              // 100% revealed: throttle ambient micro-event city redraws to ~30fps while parallax/DOM stay at 60/120fps
+              if (themeSwitched || now - lastColorPaint >= 30) {
+                lastColorPaint = now;
+                drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+              }
               if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
                 waveCanvas.width = W * dpr;
                 waveCanvas.height = H * dpr;
@@ -3461,9 +3458,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
                 traceSmoothCurve(wCtx, outerPts, false);
                 wCtx.lineCap = "round";
                 wCtx.lineJoin = "round";
-                wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.14 * fadeOut).toFixed(3)})`;
-                wCtx.lineWidth = 40;
-                wCtx.stroke();
                 wCtx.strokeStyle = `rgba(237, 136, 56, ${(0.26 * fadeOut).toFixed(3)})`;
                 wCtx.lineWidth = 18;
                 wCtx.stroke();
@@ -3474,7 +3468,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
                 wCtx.stroke();
                 wCtx.restore();
               }
-            } else {
+            } else if (themeSwitched || now - lastColorPaint >= 30) {
+              lastColorPaint = now;
               drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
               applyFluidColorWave(W, H, dpr, renderDark, now, irisP);
             }

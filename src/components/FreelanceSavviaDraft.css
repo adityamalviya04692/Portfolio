@@ -786,10 +786,8 @@ html[data-theme="dark"] .bookcase-interior {
   width: 274px;
   padding: 11px 13px;
   border-radius: 14px;
-  background: rgba(16, 22, 44, 0.88);
+  background: rgba(16, 22, 44, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   color: #f4f0e6;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
