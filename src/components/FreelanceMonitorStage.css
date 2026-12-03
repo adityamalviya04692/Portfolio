@@ -288,8 +288,27 @@ html[data-theme="dark"] .fms-desk-books { filter: brightness(.44) saturate(.72);
   box-shadow: inset 0 1px 2px #111, 0 0 6px #f7ad50;
 }
 .fms-arrow-key:focus-visible span { outline: 2px solid #ffce89; }
-@media (pointer: coarse) {
-  .fms-arrow-key { width: 44px; height: 44px; }
+@media (max-width: 650px), (hover: none) and (pointer: coarse) {
+  .fms-arrow-key {
+    width: 44px;
+    height: 44px;
+  }
+  .fms-arrow-key.previous {
+    left: 56.8%;
+    transform: translate(-100%, -50%);
+  }
+  .fms-arrow-key.previous span,
+  .fms-arrow-key.previous::before {
+    left: calc(100% - 8px);
+  }
+  .fms-arrow-key.next {
+    left: 57.5%;
+    transform: translate(0%, -50%);
+  }
+  .fms-arrow-key.next span,
+  .fms-arrow-key.next::before {
+    left: 8px;
+  }
 }
 @media (min-aspect-ratio: 21/10) {
   .fms-scene { --studio-height: 47.62vw; }

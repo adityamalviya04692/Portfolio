@@ -25,7 +25,7 @@ export default function PortfolioCursor() {
   const { reduced } = useMotionPreference();
   useEffect(() => {
     if (reduced) return;
-    const eligible = matchMedia("(any-hover: hover) and (any-pointer: fine) and (forced-colors: none)");
+    const eligible = matchMedia("(min-width: 961px) and (any-hover: hover) and (any-pointer: fine) and (forced-colors: none)");
     let cursor: HTMLElement | null = null;
     let surface: keyof typeof surfaces = "normal";
 

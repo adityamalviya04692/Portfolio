@@ -2297,6 +2297,8 @@ function drawStaticStructure(ctx: CanvasRenderingContext2D, iso: IsoFn, tile: nu
   }
 }
 
+const MOBILE_SKILLS_MEDIA = "(max-width: 960px), (hover: none) and (pointer: coarse) and (max-width: 1024px)";
+
 const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef: RefObject<HTMLElement> }) {
   const { reduced } = useMotionPreference();
   const { introPhase } = useIntroState();
@@ -2304,6 +2306,24 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
   introPhaseRef.current = introPhase;
   const schedulePrebakeRef = useRef<(() => void) | null>(null);
   const sectionVisibleRef = useRef(false);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(MOBILE_SKILLS_MEDIA).matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(MOBILE_SKILLS_MEDIA);
+    const syncMobileView = () => setIsMobileView(mq.matches);
+    syncMobileView();
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", syncMobileView);
+      return () => mq.removeEventListener("change", syncMobileView);
+    }
+    mq.addListener(syncMobileView);
+    return () => mq.removeListener(syncMobileView);
+  }, []);
 
   useEffect(() => {
     if (introPhase === "complete") {
@@ -2396,10 +2416,11 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const colorCanvas = colorRef.current;
     const waveCanvas = waveRef.current;
     const arcStage = arcStageRef.current;
-    if (!section || !monoCanvas || !colorCanvas || !waveCanvas || !arcStage) return;
+    if (!section || !arcStage) return;
 
-    const compact = window.matchMedia("(pointer: coarse)").matches;
-    const pan = monoCanvas.closest<HTMLDivElement>(".skills-city-pan");
+    const skipCity = isMobileView || !monoCanvas || !colorCanvas || !waveCanvas;
+    const compact = skipCity || window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const pan = monoCanvas?.closest<HTMLDivElement>(".skills-city-pan") ?? null;
     const centerMap = () => { if (pan) pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2; };
     const mapSize = new ResizeObserver(centerMap);
     if (pan) mapSize.observe(pan);
@@ -2452,7 +2473,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let baking: Generator<void> | undefined;
     let bakingDark = false;
     const sliceTop = new WeakMap<HTMLCanvasElement, number>();
-    if (!compact) ensureLogoImagesLoaded();
+    if (!skipCity) ensureLogoImagesLoaded();
     let cW = 0;
     let cH = 0;
     let cDpr = 0;
@@ -2462,7 +2483,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let landmarksSettled = false;
     const landmarkRequest = new AbortController();
     // Warm the desktop landmark atlas under the loading curtain.
-    if (!compact) (() => {
+    if (!skipCity) (() => {
       const { signal } = landmarkRequest;
       updatePrewarmTask("city", 0.08);
       import("./skills-city/landmarkCache").then(async ({ createLandmarkCache }) => {
@@ -2685,12 +2706,14 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         range.selectNodeContents(el);
         return range.getBoundingClientRect();
       });
-      const viewport = monoCanvas.getBoundingClientRect();
-      const heading = {
-        left: Math.min(...textBounds.map(r => r.left)) - viewport.left,
-        right: Math.max(...textBounds.map(r => r.right)) - viewport.left,
-        bottom: Math.max(...textBounds.map(r => r.bottom)) - viewport.top,
-      };
+      const viewport = monoCanvas?.getBoundingClientRect();
+      const heading = viewport
+        ? {
+            left: Math.min(...textBounds.map(r => r.left)) - viewport.left,
+            right: Math.max(...textBounds.map(r => r.right)) - viewport.left,
+            bottom: Math.max(...textBounds.map(r => r.bottom)) - viewport.top,
+          }
+        : undefined;
       for (const item of list) {
         yield;
         const bCtx = sliceCtxs[depthToBand(item.depth)];
@@ -3146,6 +3169,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
 
     const applyFluidColorWave = (W: number, H: number, dpr: number, isDark: boolean, time: number, irisP: number) => {
+      if (!colorCanvas || !waveCanvas) return;
       if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {
         waveCanvas.width = W * dpr;
         waveCanvas.height = H * dpr;
@@ -3257,6 +3281,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let bakeStepsDone = 0;
     const EST_BAKE_STEPS = 2 * (DEPTH_BANDS + STRUCTURES.length + LAMPS.length + 18);
     const stepBaking = (budgetMs: number) => {
+      if (skipCity || !monoCanvas || !colorCanvas) return false;
       const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.25, window.devicePixelRatio || 1);
       const W = monoCanvas.clientWidth;
       const H = monoCanvas.clientHeight;
@@ -3330,7 +3355,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
 
     const schedulePrebake = () => {
-      if (compact || prebakeRaf) return;
+      if (skipCity || prebakeRaf) return;
       const pump = () => {
         prebakeRaf = 0;
         if (document.hidden) return;
@@ -3370,6 +3395,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const layoutObserver = compact ? new ResizeObserver(measureSection) : undefined;
     layoutObserver?.observe(document.body);
     layoutObserver?.observe(section);
+    if (compact) measureSection();
     const render = (now: number) => {
       const dt = Math.max(0, Math.min(48, now - lastFrame));
       lastFrame = now;
@@ -3387,10 +3413,12 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       smoothMX += (mouseX - smoothMX) * 0.06;
       smoothMY += (mouseY - smoothMY) * 0.06;
 
-      const fadeOutCity = clamp((smoothP - 0.38) / 0.22);
-      const irisP = clamp((smoothP - 0.03) / 0.36);
+      const fadeOutCity = skipCity ? 1 : clamp((smoothP - 0.38) / 0.22);
+      const irisP = skipCity ? 1 : clamp((smoothP - 0.03) / 0.36);
 
-      if (compact) {
+      if (skipCity) {
+        // Mobile omits the city landscape stage and opens straight on Stage B.
+      } else if (compact) {
         colorCanvas.style.opacity = irisP.toFixed(3);
       } else if (rect && fadeOutCity < 0.98) {
         const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.25, window.devicePixelRatio || 1);
@@ -3493,13 +3521,15 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         cityHeaderRef.current.style.transform = `translate3d(0, ${(-fadeOutCity * 38).toFixed(1)}px, 0)`;
       }
 
-      const headIn = clamp((smoothP - 0.5) / 0.16);
+      const headIn = skipCity ? 1 : clamp((smoothP - 0.5) / 0.16);
       if (orbitTopRef.current) {
         orbitTopRef.current.style.opacity = String(headIn);
-        orbitTopRef.current.style.transform = `translate3d(0, ${((1 - headIn) * 30).toFixed(1)}px, 0)`;
+        orbitTopRef.current.style.transform = skipCity
+          ? "none"
+          : `translate3d(0, ${((1 - headIn) * 30).toFixed(1)}px, 0)`;
       }
 
-      const arcIn = clamp((smoothP - 0.54) / 0.16);
+      const arcIn = skipCity ? 1 : clamp((smoothP - 0.54) / 0.16);
       const nowActive = catActiveRef.current;
       const targetOrbit = nowActive ? 0 : now >= orbitResumeAtRef.current ? 1 : 0;
       orbitReveal += (targetOrbit - orbitReveal) * (nowActive ? 0.16 : 0.1);
@@ -3570,38 +3600,41 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
     };
-  }, [reduced]);
+  }, [reduced, isMobileView]);
 
   const activeSkill = SKILL_ROTATION[reduced ? 0 : skillIdx];
   const selectedCategory = selectedCatIdx !== null ? data.skills.categories[selectedCatIdx] : null;
+  const OrbitHeadlineTag = isMobileView ? "h2" : "p";
 
   return (
       <div className="skills-showcase-sticky">
-        {/* STAGE A: FULL-BLEED PORTFOLIO-THEMED METROPOLIS + FLUID WAVE */}
-        <div className="skills-city-layer" ref={cityLayerRef}>
-          <div className="skills-city-wrap" ref={cityWrapRef}>
-            <div className="skills-city-pan">
-              <div className="skills-city-map">
-                <canvas className="skills-city-canvas skills-city-mono" ref={monoRef} aria-hidden="true" />
-                <canvas className="skills-city-canvas skills-city-color" ref={colorRef} aria-hidden="true" />
-                <canvas className="skills-city-canvas skills-city-wave" ref={waveRef} aria-hidden="true" />
+        {/* STAGE A: FULL-BLEED PORTFOLIO-THEMED METROPOLIS + FLUID WAVE (Desktop only) */}
+        {!isMobileView && (
+          <div className="skills-city-layer" ref={cityLayerRef}>
+            <div className="skills-city-wrap" ref={cityWrapRef}>
+              <div className="skills-city-pan">
+                <div className="skills-city-map">
+                  <canvas className="skills-city-canvas skills-city-mono" ref={monoRef} aria-hidden="true" />
+                  <canvas className="skills-city-canvas skills-city-color" ref={colorRef} aria-hidden="true" />
+                  <canvas className="skills-city-canvas skills-city-wave" ref={waveRef} aria-hidden="true" />
+                </div>
               </div>
+              <div className="skills-city-mist" />
             </div>
-            <div className="skills-city-mist" />
-          </div>
 
-          <div className="skills-city-header" ref={cityHeaderRef}>
-            <VaultSticker text="SKILLS & CAPABILITIES" />
-            <h2 id="skills-heading" className="skills-city-title">
-              <RippleWords text="Data pipelines with" />
-              <br />
-              <em>zero</em> <RippleWords text="friction" suffix={<span className="orange">.</span>} />
-            </h2>
-            <p className="skills-city-sub">
-              Scroll to sweep through the data systems, cloud lakehouse tools, and streaming stack behind my production work. <span className="skills-pan-hint">Swipe sideways to explore the edges.</span>
-            </p>
+            <div className="skills-city-header" ref={cityHeaderRef}>
+              <VaultSticker text="SKILLS & CAPABILITIES" />
+              <h2 id="skills-heading" className="skills-city-title">
+                <RippleWords text="Data pipelines with" />
+                <br />
+                <em>zero</em> <RippleWords text="friction" suffix={<span className="orange">.</span>} />
+              </h2>
+              <p className="skills-city-sub">
+                Scroll to sweep through the data systems, cloud lakehouse tools, and streaming stack behind my production work. <span className="skills-pan-hint">Swipe sideways to explore the edges.</span>
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* STAGE B: PORTFOLIO NAVY/NIGHT + HEADLINE + RIGHT EXPANDABLE CATEGORY LIST + ORBIT / VERTICAL STRING */}
         <div className="skills-orbit-layer">
@@ -3621,14 +3654,18 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
           <div className="skills-orbit-top" ref={orbitTopRef}>
             <div className="skills-orbit-head">
-              <p className="skills-orbit-headline">
+              {isMobileView && <VaultSticker text="SKILLS & CAPABILITIES" />}
+              <OrbitHeadlineTag
+                id={isMobileView ? "skills-heading" : undefined}
+                className="skills-orbit-headline"
+              >
                 I use{" "}
                 <span className={`skills-orbit-slot ${slotState}`} role="img" aria-label={activeSkill.name}>
                   <img src={assetUrl(`assets/skills/${activeSkill.file}`)} alt="" />
                 </span>{" "}
                 to turn<br />
                 raw data into <em>answers</em><span className="orange-dot">.</span>
-              </p>
+              </OrbitHeadlineTag>
               <div className="skills-orbit-meta-row">
                 <motion.span layout className="skills-orbit-pill">
                   <AnimatePresence mode="wait" initial={false}>

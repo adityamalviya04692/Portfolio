@@ -1357,7 +1357,7 @@ html[data-theme="dark"] .li-reader-takeaway {
     border-top: 1px solid #e3ddcf;
   }
   .li-toolbar {
-    top: 68px;
+    top: auto;
   }
 }
 
