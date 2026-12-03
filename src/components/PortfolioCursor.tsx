@@ -64,11 +64,18 @@ export default function PortfolioCursor() {
       }
     };
 
+    let mutationTimer = 0;
     const observer = new MutationObserver((records) => {
       let changed = false;
+      let dialogChanged = false;
       for (const record of records) {
+        if (record.type === "attributes" && record.target instanceof HTMLDialogElement) {
+          dialogChanged = true;
+          continue;
+        }
         for (const node of [...record.addedNodes, ...record.removedNodes]) {
           if (!(node instanceof Element) || node === cursor || node.matches(".ripple-slice")) continue;
+          if (node instanceof HTMLDialogElement) dialogChanged = true;
           const nested = node.querySelectorAll(controls);
           if (!node.matches(controls) && !nested.length) continue;
           changed = true;
@@ -78,8 +85,13 @@ export default function PortfolioCursor() {
           }
         }
       }
-      if (changed) updateCursor();
-      positionLayer();
+      if (!changed && !dialogChanged) return;
+      if (mutationTimer) return;
+      mutationTimer = window.setTimeout(() => {
+        mutationTimer = 0;
+        if (changed) updateCursor();
+        if (dialogChanged) positionLayer();
+      }, 120);
     });
 
     const fitShape = (target: Element | null) => {
@@ -144,6 +156,8 @@ export default function PortfolioCursor() {
     };
     const key = (e: KeyboardEvent) => { if (e.key === "Tab") hide(); };
     const stop = () => {
+      window.clearTimeout(mutationTimer);
+      mutationTimer = 0;
       observer.disconnect();
       if (cursor) {
         resetCursor();

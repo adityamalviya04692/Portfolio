@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, cancelFrame, frame, motion } from "framer-motion";
 import Lenis from "lenis";
 import {
   ArrowUpRight,
@@ -309,7 +309,7 @@ function Portfolio() {
     { reduced } = useMotionPreference();
   const lenisRef = useRef<Lenis | null>(null);
 
-  // Unified smooth-scroll authority via Lenis (disabled automatically under reduced motion)
+  // Unified smooth-scroll authority via Lenis synced to Framer Motion's frame clock
   useEffect(() => {
     if (reduced) {
       lenisRef.current?.destroy();
@@ -319,10 +319,15 @@ function Portfolio() {
     const lenis = new Lenis({
       lerp: 0.11,
       smoothWheel: true,
-      autoRaf: true,
+      autoRaf: false,
     });
     lenisRef.current = lenis;
+    const onMotionFrame = ({ timestamp }: { timestamp: number }) => {
+      lenis.raf(timestamp);
+    };
+    frame.update(onMotionFrame, true);
     return () => {
+      cancelFrame(onMotionFrame);
       lenis.destroy();
       lenisRef.current = null;
     };

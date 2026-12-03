@@ -260,6 +260,7 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     measureMetrics();
 
     let frame = 0;
+    const lastSegProgress = rows.map(() => "");
     const drawRail = () => {
       frame = 0;
       const top = railDocTop - window.scrollY;
@@ -280,14 +281,17 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
 
         const segEl = segmentRefs.current[i];
         if (segEl) {
-          if (!turnedRef.current[i]) {
-            segEl.style.setProperty("--seg-progress", "0");
-          } else {
+          let nextVal = "0";
+          if (turnedRef.current[i]) {
             const segStart = rowTop + 22;
             const segEnd = i < rows.length - 1 ? rowTops[i + 1] - 22 : height;
             const span = Math.max(1, segEnd - segStart);
             const segP = Math.max(0, Math.min(1, (distance - segStart) / span));
-            segEl.style.setProperty("--seg-progress", segP.toFixed(4));
+            nextVal = segP.toFixed(3);
+          }
+          if (lastSegProgress[i] !== nextVal) {
+            lastSegProgress[i] = nextVal;
+            segEl.style.setProperty("--seg-progress", nextVal);
           }
         }
       }
