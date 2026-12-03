@@ -532,6 +532,15 @@ export default function DeltaNavbar({
         for (let i = 1; i < tops.length; i++) {
           if (tops[i] <= tops[i - 1] + 20) tops[i] = tops[i - 1] + 20;
         }
+        // Guarantee #contact has enough scroll runway before maxScroll so its nav pill
+        // fills smoothly from Freelance -> Contact and reaches 100% at the page bottom.
+        const maxContactStart = Math.max(
+          tops[4] + 20,
+          cachedMaxScroll - Math.min(280, Math.max(80, (cachedMaxScroll - tops[4]) * 0.45)),
+        );
+        if (tops[5] > maxContactStart) {
+          tops[5] = maxContactStart;
+        }
         cachedTops = tops;
       }
       cachedLeftSpans = measureLinkSpans(leftWingRef.current, 3);
@@ -551,7 +560,11 @@ export default function DeltaNavbar({
         return { left: Math.max(0, Math.min(1, p / 0.5)), right: Math.max(0, Math.min(1, (p - 0.5) / 0.5)), overall: p };
       }
 
-      const endScroll = Math.max(maxScroll, tops[5] + 40);
+      if (y >= maxScroll - 2) {
+        return { left: 1, right: 1, overall: 1 };
+      }
+
+      const endScroll = Math.max(maxScroll, tops[5] + 1);
       const leftSpans = cachedLeftSpans;
       const rightSpans = cachedRightSpans;
 

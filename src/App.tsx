@@ -335,10 +335,14 @@ function Portfolio() {
     let lastActive = "home";
     const update = () => {
       scheduled = 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const probe = window.scrollY + threshold;
       let current = "home";
       for (let i = 0; i < sectionTops.length; i++) {
         if (sectionTops[i].top <= probe) current = sectionTops[i].id;
+      }
+      if (window.scrollY >= maxScroll - 4 && sectionTops.length > 0) {
+        current = sectionTops[sectionTops.length - 1].id;
       }
       if (current !== lastActive) {
         lastActive = current;
