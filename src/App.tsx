@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Lenis from "lenis";
 import {
   ArrowUpRight,
   ArrowDown,
@@ -181,6 +182,7 @@ function Portfolio() {
         homeScrollRef.current = window.scrollY;
         setContentMounted(true);
         setTransitionPhase("to-content");
+        lenisRef.current?.scrollTo(0, { immediate: true });
         window.scrollTo({ top: 0, behavior: "instant" });
       }
       const nextHash = sectionId
@@ -198,6 +200,7 @@ function Portfolio() {
     if (wasOnContent) {
       contentScrollRef.current = window.scrollY;
       setTransitionPhase("to-home");
+      lenisRef.current?.scrollTo(0, { immediate: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     const targetId = sectionId || "home";
@@ -239,6 +242,7 @@ function Portfolio() {
             contentScrollRef.current = window.scrollY;
             setTransitionPhase("to-home");
           }
+          lenisRef.current?.scrollTo(0, { immediate: true });
           window.scrollTo({ top: 0, behavior: "instant" });
         }
         return nextPage;
@@ -303,6 +307,36 @@ function Portfolio() {
     [caseOpen, setCaseOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     { reduced } = useMotionPreference();
+  const lenisRef = useRef<Lenis | null>(null);
+
+  // Unified smooth-scroll authority via Lenis (disabled automatically under reduced motion)
+  useEffect(() => {
+    if (reduced) {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      return;
+    }
+    const lenis = new Lenis({
+      lerp: 0.11,
+      smoothWheel: true,
+      autoRaf: true,
+    });
+    lenisRef.current = lenis;
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [reduced]);
+
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (caseOpen || Boolean(videoProject)) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [caseOpen, videoProject]);
   // FreelanceMonitorStage renders natively in React/WebGL without legacy 3D turn scripts
   useEffect(() => {
     completePrewarmTask("monitor");
