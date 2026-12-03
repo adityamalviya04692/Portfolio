@@ -260,7 +260,7 @@ export function MotionSystem({ children }: { children: ReactNode }) {
         asset("workspace-aditya.webp"),
         asset("workspace-aditya-plate.webp"),
         asset("aditya-editorial-portrait.webp"),
-        asset("research-aqe-vs-salting.webp"),
+        asset("projects/aqe-salting-illustration.webp"),
         `${import.meta.env.BASE_URL}monitor/turn/0.webp`,
       ],
       (p) => updatePrewarmTask("media", p),
