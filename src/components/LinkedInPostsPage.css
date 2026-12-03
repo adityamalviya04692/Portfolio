@@ -3590,6 +3590,8 @@ html[data-theme="dark"] .li-media-switch-reader button.is-active {
 
 .spaces-pane {
   width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--cream);
 }
 

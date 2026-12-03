@@ -1258,7 +1258,7 @@ footer > a:not(.monogram) {
     font-size: 33px;
   }
   .contact {
-    padding: 65px 7% 84px;
+    padding: 65px 0 44px;
     border-radius: 28px 28px 0 0;
   }
   .contact h2 {
@@ -4468,6 +4468,7 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
     gap: 12px;
     min-height: 0;
     padding: 8px 0 18px;
+    overflow-x: clip;
   }
   .research-paper {
     grid-column: 1 / -1;
@@ -4491,13 +4492,13 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
     padding: 12px;
     z-index: 1;
   }
-  .research-note:nth-of-type(odd) {
+  .research-board > .research-note:nth-child(odd) {
     rotate: -1.4deg;
   }
-  .research-note:nth-of-type(even) {
+  .research-board > .research-note:nth-child(even) {
     rotate: 1.4deg;
   }
-  .research-note:last-of-type {
+  .research-board > .research-note:nth-child(7) {
     grid-column: 1 / -1;
     max-width: 72%;
     justify-self: center;
@@ -4513,10 +4514,7 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
   .research-mini-table {
     font-size: 8px;
   }
-  .research-note.is-open,
-  .research-note-aqe.is-open,
-  .research-note-trigger.is-open,
-  .research-note-replication.is-open {
+  .research-board > .research-note.is-open {
     grid-column: 1 / -1;
     width: 100%;
     max-width: none;
