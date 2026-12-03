@@ -6,6 +6,8 @@ const overlay = document.querySelector('#screen-mouse-layer');
 const cursorEl = overlay?.querySelector('.monitor-cursor');
 const rippleEl = overlay?.querySelector('.monitor-click-ripple');
 const sheenEl = overlay?.querySelector('.monitor-screen-sheen');
+const compact = matchMedia('(pointer: coarse)').matches;
+const sticky = scene.querySelector('.monitor-sticky');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = value => Math.min(1, Math.max(0, value));
 let target = 0, position = 0, frameRequest = 0, slide = 0;
@@ -26,8 +28,13 @@ let nearMonitor = false;
 function measure(event) {
   if (!nearMonitor) return;
   if (event?.type === "resize" || event?.type === "monitorinvalidate") lastPose = "";
-  const travel = scene.offsetHeight - document.querySelector('.monitor-sticky').offsetHeight;
-  const lead = window.innerHeight * 0.72;
+  if (compact) {
+    target = position = 1;
+    requestPaint();
+    return;
+  }
+  const travel = scene.offsetHeight - sticky.offsetHeight;
+  const lead = sticky.offsetHeight * 0.72;
   const progress = clamp((lead - scene.getBoundingClientRect().top) / Math.max(1, travel + lead));
   target = (reduced.matches || scene.dataset.reduced === "true") ? 1 : progress;
   requestPaint();
@@ -145,7 +152,7 @@ function setScreenDemo(active) {
     cursorEl.dataset.clicking = 'false';
     cursorEl.dataset.shape = 'arrow';
   }
-  if (active && !(reduced.matches || scene.dataset.reduced === "true")) {
+  if (active && !compact && !(reduced.matches || scene.dataset.reduced === "true")) {
     placeCursor(72, 68);
     demoTimer = setTimeout(runNextCycle, 650);
   }
@@ -167,7 +174,7 @@ if (overlay) {
     advanceSlide(xPct, yPct);
     demoTimer = setTimeout(() => {
       if (cursorEl) cursorEl.dataset.clicking = 'false';
-      if (demoActive && !(reduced.matches || scene.dataset.reduced === "true")) {
+      if (demoActive && !compact && !(reduced.matches || scene.dataset.reduced === "true")) {
         demoTimer = setTimeout(runNextCycle, 2600);
       }
     }, 170);
@@ -183,16 +190,21 @@ if (overlay) {
 
 let drawMonitor;
 let ready = false;
-window.buildMonitor().then(draw => {
-  draw(0, 0, 1); // Warm the rear view before revealing the stage.
-  drawMonitor = draw;
-  ready = true;
-  requestPaint();
-}).catch(() => {
+function setupFrameFallback() {
   const heading = document.querySelector('.monitor-heading');
   const footer = document.querySelector('.monitor-caption');
   function frameFallback() {
     const bounds = stage.getBoundingClientRect();
+    if (compact) {
+      // Match the front frame's screen bounds inside the centered, contained poster.
+      const posterWidth = Math.min(bounds.width, bounds.height * 1120 / 818) * .93;
+      const posterHeight = posterWidth * 818 / 1120;
+      stage.style.setProperty('--screen-left', (bounds.width / 2 - posterWidth * .371) + 'px');
+      stage.style.setProperty('--screen-top', (bounds.height / 2 - posterHeight * .408) + 'px');
+      stage.style.setProperty('--screen-w', posterWidth * .743 + 'px');
+      stage.style.setProperty('--screen-h', posterHeight * .567 + 'px');
+      return;
+    }
     const top = heading.getBoundingClientRect().bottom - bounds.top + 10;
     const height = Math.max(1, footer.getBoundingClientRect().top - bounds.top - top - 10);
     monitor.style.top = '0';
@@ -204,7 +216,17 @@ window.buildMonitor().then(draw => {
   [stage, heading, footer].forEach(element => observer.observe(element));
   ready = true;
   requestPaint();
-});
+}
+if (compact) {
+  setupFrameFallback();
+} else {
+  window.buildMonitor().then(draw => {
+    draw(0, 0, 1);
+    drawMonitor = draw;
+    ready = true;
+    requestPaint();
+  }).catch(setupFrameFallback);
+}
 let lastTime = 0;
 let lastPose = '';
 function paint(now) {
@@ -245,7 +267,9 @@ function paint(now) {
     monitor.alt = isFront ? 'Moriveda storefront on the monitor' : index < 50 ? 'Silver monitor viewed from the rear' : 'Monitor turning toward the viewer';
   }
   const direction = target >= position ? 1 : -1;
-  for (let step = 1; step <= 4; step++) load(Math.min(100, Math.max(0, index + direction * step)));
+  for (let step = 1; !compact && step <= 4; step++) {
+    load(Math.min(100, Math.max(0, index + direction * step)));
+  }
   if (target !== position) requestPaint();
 }
 const monitorVisibility = new IntersectionObserver(([entry]) => {
@@ -261,7 +285,7 @@ const monitorVisibility = new IntersectionObserver(([entry]) => {
   }
 }, { rootMargin: '240px' });
 monitorVisibility.observe(scene);
-addEventListener('scroll', measure, {passive:true});
+if (!compact) addEventListener('scroll', measure, {passive:true});
 addEventListener('resize', () => { measure(); if (demoActive) placeCursor(curX, curY); });
 addEventListener('monitorinvalidate', measure);
 reduced.addEventListener('change', measure);

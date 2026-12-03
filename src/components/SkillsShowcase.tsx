@@ -2398,6 +2398,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const arcStage = arcStageRef.current;
     if (!section || !monoCanvas || !colorCanvas || !waveCanvas || !arcStage) return;
 
+    const compact = window.matchMedia("(pointer: coarse)").matches;
     const pan = monoCanvas.closest<HTMLDivElement>(".skills-city-pan");
     const centerMap = () => { if (pan) pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2; };
     const mapSize = new ResizeObserver(centerMap);
@@ -2429,7 +2430,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       });
     });
 
-    // 48-Band Depth-Sliced Occlusion Cache (ground + 48 fine transparent vertical building slices)
     const DEPTH_BANDS = 48;
     const depthToBand = (d: number) => Math.max(0, Math.min(DEPTH_BANDS - 1, Math.floor(((d + 20) / 40) * DEPTH_BANDS)));
     const createLayers = () => ({
@@ -2441,7 +2441,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let baking: Generator<void> | undefined;
     let bakingDark = false;
     const sliceTop = new WeakMap<HTMLCanvasElement, number>();
-    ensureLogoImagesLoaded();
+    if (!compact) ensureLogoImagesLoaded();
     let cW = 0;
     let cH = 0;
     let cDpr = 0;
@@ -2451,8 +2451,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let landmarksSettled = false;
     let landmarksFailed = false;
     const landmarkRequest = new AbortController();
-    // Eagerly load 3D WebGL landmarks right away under the loading curtain so the city bakes once cleanly
-    (() => {
+    // Warm the desktop landmark atlas under the loading curtain.
+    if (!compact) (() => {
       const { signal } = landmarkRequest;
       updatePrewarmTask("city", 0.08);
       import("./skills-city/landmarkCache").then(async ({ createLandmarkCache }) => {
@@ -2778,7 +2778,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
       // 1. Ground, roads, crosswalks, canal & building shadows
       ctx.drawImage(groundCanvas, 0, 0, W, H);
-
       // 2. Canal boats glide directly on water underneath the 4 bridges
       for (const b of BOATS) {
         const bx = (((b.pos + time * 0.001 * b.speed * 14) % 28) + 28) % 28 - 14;
@@ -3251,7 +3250,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let bakeStepsDone = 0;
     const EST_BAKE_STEPS = 2 * (DEPTH_BANDS + STRUCTURES.length + LAMPS.length + 18);
     const stepBaking = (budgetMs: number, allowAlternateTheme = false) => {
-      const dpr = Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+      const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
       const W = monoCanvas.clientWidth;
       const H = monoCanvas.clientHeight;
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -3324,7 +3323,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
 
     const schedulePrebake = () => {
-      if (prebakeRaf) return;
+      if (compact || prebakeRaf) return;
       const pump = () => {
         prebakeRaf = 0;
         if (document.hidden) return;
@@ -3351,17 +3350,31 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
     window.addEventListener("portfolio-theme", onThemeChange);
 
+    if (compact) completePrewarmTask("city");
+
+    let sectionTop = 0;
+    let sectionTravel = 1;
+    let sectionWidth = 0;
+    const measureSection = () => {
+      sectionTop = section.getBoundingClientRect().top + window.scrollY;
+      sectionTravel = Math.max(1, section.offsetHeight - (section.firstElementChild?.clientHeight ?? window.innerHeight));
+      sectionWidth = arcStage.clientWidth;
+    };
+    const layoutObserver = compact ? new ResizeObserver(measureSection) : undefined;
+    layoutObserver?.observe(document.body);
+    layoutObserver?.observe(section);
     const render = (now: number) => {
-      const dt = Math.min(48, now - lastFrame);
+      const dt = Math.max(0, Math.min(48, now - lastFrame));
       lastFrame = now;
 
-      const rect = section.getBoundingClientRect();
+      const rect = compact ? null : section.getBoundingClientRect();
 
       smoothScrollVel += (rawScrollVel - smoothScrollVel) * 0.12;
       rawScrollVel *= 0.86;
 
-      const total = rect.height - window.innerHeight;
-      const targetP = total > 0 ? clamp(-rect.top / total) : 0;
+      const targetP = rect
+        ? clamp(-rect.top / Math.max(1, rect.height - window.innerHeight))
+        : clamp((window.scrollY - sectionTop) / sectionTravel);
       smoothP += (targetP - smoothP) * 0.14;
 
       smoothMX += (mouseX - smoothMX) * 0.06;
@@ -3370,8 +3383,10 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       const fadeOutCity = clamp((smoothP - 0.38) / 0.22);
       const irisP = clamp((smoothP - 0.03) / 0.36);
 
-      if (fadeOutCity < 0.98) {
-        const dpr = Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
+      if (compact) {
+        colorCanvas.style.opacity = irisP.toFixed(3);
+      } else if (rect && fadeOutCity < 0.98) {
+        const dpr = compact ? 1 : Math.min(pan && pan.scrollWidth > pan.clientWidth ? 1 : 1.5, window.devicePixelRatio || 1);
         const W = monoCanvas.clientWidth;
         const H = monoCanvas.clientHeight;
         const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -3456,7 +3471,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         }
       }
 
-      if (cityWrapRef.current) {
+      if (!compact && cityWrapRef.current) {
         const scale = 1 + irisP * 0.065;
         cityWrapRef.current.style.transform = `translate3d(${(-smoothMX * 14).toFixed(1)}px, ${(-smoothMY * 10).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       }
@@ -3488,7 +3503,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       arcStage.style.transform = `translate3d(0, ${((1 - arcVis) * 32).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * arcVis).toFixed(4)})`;
       arcStage.style.pointerEvents = arcVis > 0.5 ? "auto" : "none";
 
-      const W = arcStage.clientWidth || window.innerWidth;
+      const W = (compact ? sectionWidth : arcStage.clientWidth) || window.innerWidth;
       // Generous span for big 66px icons so every badge has crisp breathing room
       const span = Math.max(W * 1.38, 1780);
 
@@ -3503,6 +3518,11 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         if (u < 0) u += 1;
         const norm = (u - 0.5) * 2;
         const x = W * 0.5 + norm * (span * 0.5);
+        if (compact) {
+          const visibility = x < -100 || x > W + 100 ? "hidden" : "visible";
+          if (n.el.style.visibility !== visibility) n.el.style.visibility = visibility;
+          if (visibility === "hidden") continue;
+        }
         const y = n.row.yOffset + (1 - norm * norm) * n.row.curve;
         const dyDx = (-2 * norm * n.row.curve) / (span * 0.5);
         const deg = Math.atan(dyDx) * (180 / Math.PI) * 0.78;
@@ -3523,6 +3543,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     // Tight 80px margin so #skills consumes 0% CPU while the user is in #about scrolling the numbers
     const cityVisibility = new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
+      if (nearby && compact) measureSection();
       sectionVisibleRef.current = nearby;
       syncFrames();
     }, { rootMargin: "80px" });
@@ -3535,6 +3556,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       schedulePrebakeRef.current = null;
       cancelAnimationFrame(prebakeRaf);
       mapSize.disconnect();
+      layoutObserver?.disconnect();
       landmarkRequest.abort();
       window.removeEventListener("portfolio-theme", onThemeChange);
       window.removeEventListener("scroll", onScroll);

@@ -4487,6 +4487,10 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
 .monitor-caption{z-index:2;display:flex;align-items:center;justify-content:flex-end;color:var(--ink)}
 .monitor-scene [hidden]{display:none!important}
 .monitor-scene[data-reduced="true"]{height:100svh}
+@media (pointer: coarse) {
+  .monitor-scene { height: 100svh; }
+  .monitor-sticky { position: relative; }
+}
 
 /* Ultra-realistic macOS cursor overlay projected onto the 3D monitor glass */
 .monitor-screen-overlay {
