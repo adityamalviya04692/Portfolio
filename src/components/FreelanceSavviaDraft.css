@@ -1,0 +1,870 @@
+/* Portfolio-Integrated Freelance Layout & Warm Off-White / Midnight-Slate Architectural Shelves */
+.integrated-draft-main {
+  overflow-x: clip;
+}
+
+.draft-research-seam {
+  min-height: 44svh;
+  display: flex;
+  align-items: flex-end;
+  padding-top: 120px !important;
+  padding-bottom: 58px !important;
+}
+
+.draft-seam-card {
+  max-width: 680px;
+}
+
+.draft-seam-card h3 {
+  margin: 10px 0 12px;
+  font-size: clamp(28px, 3.4vw, 42px);
+  letter-spacing: -1.4px;
+  line-height: 1.08;
+}
+
+.draft-seam-card p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #5f5a50;
+  margin-bottom: 18px;
+}
+
+html[data-theme="dark"] .draft-seam-card p {
+  color: #bdb7a9;
+}
+
+/* Integrated #freelance spacing — zero top padding so scrolling to #freelance lands directly on the framed heading + monitor composition */
+.integrated-freelance {
+  scroll-margin-top: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Compact #contact height + scroll-margin so the rising blue wave sits cleanly BELOW the navbar */
+.liquid-seam.is-top {
+  --liquid-wave-h: clamp(68px, 7vw, 94px);
+}
+
+#contact.contact.blue-section {
+  scroll-margin-top: calc(var(--liquid-wave-h, 88px) + 106px);
+  padding-top: clamp(20px, 2.4vw, 32px);
+  padding-bottom: 24px;
+}
+
+#contact.contact.blue-section h2 {
+  font-size: clamp(46px, 6.2vw, 88px);
+  letter-spacing: clamp(-2.5px, -0.4vw, -5px);
+  margin: 8px 0 18px;
+}
+
+#contact.contact.blue-section .availability {
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.integrated-freelance-heading {
+  position: relative;
+  z-index: 8;
+  width: var(--site-rail, min(86%, 1080px));
+  max-width: 1080px;
+  margin: 0 auto 0 !important;
+}
+
+.integrated-freelance .fms-scene {
+  margin-top: 0;
+}
+
+/* Continuous Desk-Matched Oak Frame & Photorealistic Seamless Oak Veneer Shelves Extended to the Blue Wave */
+.integrated-freelance-studio-band {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin-top: -2px;
+  overflow: hidden;
+  background: #eae3d6;
+}
+
+html[data-theme="dark"] .integrated-freelance-studio-band {
+  background: #121728;
+}
+
+.studio-bookcase-shell {
+  position: relative;
+  width: 100%;
+  padding-bottom: calc(var(--liquid-wave-h, 94px) + 28px);
+  --desk-oak-h: url("../assets/desk-oak-h-day.jpg");
+  --desk-oak-v: url("../assets/desk-oak-v-day.jpg");
+  --shelf-wood: url("../assets/shelf-oak-veneer-light.jpg");
+  background-color: #eae3d6;
+  background-image:
+    linear-gradient(180deg, rgba(46, 28, 12, 0.14) 0%, rgba(244, 240, 230, 0.34) 16%, rgba(244, 240, 230, 0.28) 72%, rgba(232, 224, 210, 0.36) 100%),
+    var(--shelf-wood);
+  background-size: 100% 100%, 760px 760px;
+  background-repeat: no-repeat, repeat;
+  border-top: 0;
+  box-shadow: inset 0 20px 28px -10px rgba(42, 22, 8, 0.44);
+}
+
+html[data-theme="dark"] .studio-bookcase-shell {
+  --desk-oak-h: url("../assets/desk-oak-h-evening.jpg");
+  --desk-oak-v: url("../assets/desk-oak-v-evening.jpg");
+  --shelf-wood: url("../assets/shelf-oak-veneer-dark.jpg");
+  background-color: #13182a;
+  background-image:
+    linear-gradient(180deg, rgba(6, 9, 20, 0.56) 0%, rgba(16, 22, 42, 0.34) 18%, rgba(16, 22, 42, 0.42) 76%, rgba(10, 14, 28, 0.52) 100%),
+    var(--shelf-wood);
+  background-size: 100% 100%, 760px 760px;
+  background-repeat: no-repeat, repeat;
+  border-top: 0;
+  box-shadow: inset 0 22px 30px -8px rgba(0, 0, 0, 0.82);
+}
+
+.bookcase-interior {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 14px;
+  display: flex;
+  flex-direction: column;
+  border-left: 0;
+  border-right: 0;
+}
+
+/* Left & right outer oak stiles with realistic top/bottom joinery shading */
+.bookcase-interior::before,
+.bookcase-interior::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  z-index: 2;
+  pointer-events: none;
+  background-color: #a4754f;
+  background-image:
+    linear-gradient(180deg, rgba(36, 18, 6, 0.44) 0%, rgba(36, 18, 6, 0.14) 14px, transparent 30px, transparent calc(100% - 22px), rgba(36, 18, 6, 0.32) 100%),
+    var(--desk-oak-v);
+  background-size: 100% 100%, 100% auto;
+  background-repeat: no-repeat, repeat-y;
+}
+
+.bookcase-interior::before {
+  left: 0;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 228, 198, 0.24),
+    inset -1px 0 0 rgba(54, 28, 10, 0.42),
+    4px 0 14px rgba(42, 22, 8, 0.22);
+}
+
+.bookcase-interior::after {
+  right: 0;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 228, 198, 0.22),
+    inset 1px 0 0 rgba(54, 28, 10, 0.42),
+    -4px 0 14px rgba(42, 22, 8, 0.22);
+}
+
+html[data-theme="dark"] .bookcase-interior::before,
+html[data-theme="dark"] .bookcase-interior::after {
+  background-color: #2e221f;
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.22) 14px, transparent 30px, transparent calc(100% - 22px), rgba(0, 0, 0, 0.5) 100%),
+    var(--desk-oak-v);
+}
+
+html[data-theme="dark"] .bookcase-interior::before {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 220, 195, 0.08),
+    inset -1px 0 0 rgba(0, 0, 0, 0.65),
+    4px 0 14px rgba(0, 0, 0, 0.56);
+}
+
+html[data-theme="dark"] .bookcase-interior::after {
+  box-shadow:
+    inset -1px 0 0 rgba(255, 220, 195, 0.08),
+    inset 1px 0 0 rgba(0, 0, 0, 0.65),
+    -4px 0 14px rgba(0, 0, 0, 0.56);
+}
+
+/* Desk-matched oak horizontal shelf planks (full-width single grain, zero tiling seams) */
+.bookcase-plank {
+  width: 100%;
+  height: 12px;
+  background-color: #a4754f;
+  background-image:
+    linear-gradient(90deg, rgba(36, 18, 6, 0.42) 0%, rgba(36, 18, 6, 0.12) 10px, transparent 22px, transparent calc(100% - 22px), rgba(36, 18, 6, 0.12) calc(100% - 10px), rgba(36, 18, 6, 0.42) 100%),
+    var(--desk-oak-h);
+  background-size: 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  box-shadow:
+    0 6px 14px rgba(42, 22, 8, 0.2),
+    inset 0 1px 0 rgba(255, 232, 206, 0.34),
+    inset 0 -1px 0 rgba(54, 28, 10, 0.42);
+}
+
+/* Full-width bottom oak rail with 45-degree mitered outer corner joinery & cast wall shadow */
+.bookcase-interior > .bookcase-plank {
+  height: 16px;
+  margin-inline: -14px;
+  width: calc(100% + 28px);
+  z-index: 3;
+  background-image:
+    linear-gradient(90deg, rgba(36, 18, 6, 0.24) 0%, transparent 18px, transparent calc(100% - 18px), rgba(36, 18, 6, 0.24) 100%),
+    var(--desk-oak-h);
+  box-shadow:
+    0 12px 24px -4px rgba(42, 22, 8, 0.28),
+    0 3px 6px rgba(42, 22, 8, 0.22),
+    inset 0 1px 0 rgba(255, 232, 206, 0.32),
+    inset 0 -1px 0 rgba(48, 24, 8, 0.48);
+}
+
+.bookcase-interior > .bookcase-plank::before,
+.bookcase-interior > .bookcase-plank::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 15px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.bookcase-interior > .bookcase-plank::before {
+  left: 0;
+  background:
+    linear-gradient(135deg, rgba(36, 18, 6, 0.34) 0%, rgba(36, 18, 6, 0.14) 44%, rgba(36, 18, 6, 0.62) 49%, rgba(255, 228, 198, 0.28) 52%, transparent 56%),
+    var(--desk-oak-v);
+  background-size: 100% 100%, 100% auto;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.bookcase-interior > .bookcase-plank::after {
+  right: 0;
+  background:
+    linear-gradient(225deg, rgba(36, 18, 6, 0.34) 0%, rgba(36, 18, 6, 0.14) 44%, rgba(36, 18, 6, 0.62) 49%, rgba(255, 228, 198, 0.28) 52%, transparent 56%),
+    var(--desk-oak-v);
+  background-size: 100% 100%, 100% auto;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+html[data-theme="dark"] .bookcase-plank {
+  background-color: #2e221f;
+  background-image:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.18) 10px, transparent 22px, transparent calc(100% - 22px), rgba(0, 0, 0, 0.18) calc(100% - 10px), rgba(0, 0, 0, 0.58) 100%),
+    var(--desk-oak-h);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 220, 195, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] .bookcase-interior > .bookcase-plank {
+  background-image:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.45) 0%, transparent 18px, transparent calc(100% - 18px), rgba(0, 0, 0, 0.45) 100%),
+    var(--desk-oak-h);
+  box-shadow:
+    0 14px 28px -4px rgba(0, 0, 0, 0.72),
+    0 4px 8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 220, 195, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.72);
+}
+
+.bookcase-v-divider {
+  background-color: #a4754f;
+  background-image:
+    linear-gradient(180deg, rgba(36, 18, 6, 0.46) 0%, rgba(36, 18, 6, 0.16) 14px, transparent 30px, transparent calc(100% - 18px), rgba(36, 18, 6, 0.36) 100%),
+    var(--desk-oak-v);
+  background-size: 100% 100%, 100% auto;
+  background-repeat: no-repeat, repeat-y;
+  background-position: center;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 228, 198, 0.24),
+    inset -1px 0 0 rgba(54, 28, 10, 0.4),
+    4px 0 14px rgba(42, 22, 8, 0.22),
+    -3px 0 10px rgba(42, 22, 8, 0.12);
+}
+
+html[data-theme="dark"] .bookcase-v-divider {
+  background-color: #2e221f;
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.24) 14px, transparent 30px, transparent calc(100% - 18px), rgba(0, 0, 0, 0.52) 100%),
+    var(--desk-oak-v);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 220, 195, 0.08),
+    inset -1px 0 0 rgba(0, 0, 0, 0.62),
+    4px 0 16px rgba(0, 0, 0, 0.6),
+    -3px 0 12px rgba(0, 0, 0, 0.36);
+}
+
+/* ROW 1: Entrepreneur Library Shelf (Left) + Architecture & Stack Shelf (Right) */
+.bookcase-row-top {
+  display: grid;
+  grid-template-columns: 1.05fr 14px 1fr;
+  align-items: stretch;
+  box-shadow: inset 0 12px 20px -10px rgba(41, 40, 32, 0.2);
+}
+
+html[data-theme="dark"] .bookcase-row-top {
+  box-shadow: inset 0 14px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+.shelf-books-bay {
+  padding: 10px clamp(12px, 2vw, 28px) 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  min-height: 104px;
+  overflow: hidden;
+}
+
+.shelf-tech-bay {
+  padding: 15px clamp(16px, 2vw, 30px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.shelf-label {
+  display: block;
+  font: 700 10.5px/1 "Space Mono", monospace;
+  letter-spacing: 0.1em;
+  color: var(--blue, #102b79);
+  margin-bottom: 14px;
+}
+
+html[data-theme="dark"] .shelf-label {
+  color: #8eaaf0;
+}
+
+.shelf-tech-bay .tags span {
+  color: #3f392e;
+  border-color: #bfb49f;
+  background: rgba(244, 240, 230, 0.65);
+  font-size: 10.5px;
+}
+
+html[data-theme="dark"] .shelf-tech-bay .tags span {
+  color: #e4ded0;
+  border-color: #2f3858;
+  background: rgba(23, 28, 47, 0.72);
+}
+
+/* ROW 2: Moriveda Story Shelf (Left) + 3 Even Metric Shelves & Lower Reading Shelf (Right) */
+.bookcase-row-main {
+  display: grid;
+  grid-template-columns: 1.05fr 14px 1fr;
+  align-items: stretch;
+  box-shadow: inset 0 12px 20px -10px rgba(41, 40, 32, 0.18);
+}
+
+html[data-theme="dark"] .bookcase-row-main {
+  box-shadow: inset 0 14px 24px -10px rgba(0, 0, 0, 0.6);
+}
+
+.shelf-story-bay {
+  padding: 16px clamp(18px, 2.4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--ink, #292820);
+}
+
+html[data-theme="dark"] .shelf-story-bay {
+  color: #f4f0e6;
+}
+
+.shelf-story-bay .project-meta {
+  color: #776d5d;
+  margin-top: 0;
+}
+
+html[data-theme="dark"] .shelf-story-bay .project-meta {
+  color: #a69f90;
+}
+
+.shelf-story-bay h3 {
+  font-size: clamp(38px, 4.4vw, 56px);
+  font-weight: 750;
+  letter-spacing: -2.5px;
+  margin: 4px 0 7px;
+  color: var(--ink, #292820);
+}
+
+html[data-theme="dark"] .shelf-story-bay h3 {
+  color: #ffffff;
+}
+
+.shelf-story-bay p {
+  font-size: 14.5px;
+  color: #554e42;
+  line-height: 1.55;
+  max-width: 48ch;
+  margin-bottom: 12px;
+}
+
+html[data-theme="dark"] .shelf-story-bay p {
+  color: #cdc7ba;
+}
+
+.shelf-story-bay .case-study-button {
+  background: var(--blue, #102b79);
+  color: #ffffff;
+}
+
+.shelf-story-bay .case-study-button:hover {
+  background: var(--orange, #ed8838);
+}
+
+html[data-theme="dark"] .shelf-story-bay .case-study-button {
+  background: var(--orange, #ed8838);
+  color: #101424;
+}
+
+html[data-theme="dark"] .shelf-story-bay .case-study-button:hover {
+  background: #ff9c4d;
+}
+
+.shelf-story-bay .text-link {
+  color: var(--ink, #292820);
+}
+
+html[data-theme="dark"] .shelf-story-bay .text-link {
+  color: #f4f0e6;
+}
+
+.shelf-right-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.shelf-metrics-row {
+  display: grid;
+  grid-template-columns: 1fr 12px 1fr 12px 1fr;
+  flex: 1;
+}
+
+.shelf-metric-cell {
+  padding: 12px clamp(8px, 1vw, 18px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.shelf-metric-cell strong {
+  display: block;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  color: var(--blue, #102b79);
+}
+
+.shelf-metric-cell strong span {
+  display: inline;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+
+html[data-theme="dark"] .shelf-metric-cell strong {
+  color: #e8b77d;
+}
+
+.shelf-metric-cell span {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #6b6254;
+}
+
+html[data-theme="dark"] .shelf-metric-cell span {
+  color: #aba597;
+}
+
+.shelf-books-lower {
+  padding: 7px 16px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 74px;
+  box-shadow: inset 0 10px 16px -10px rgba(41, 40, 32, 0.18);
+}
+
+html[data-theme="dark"] .shelf-books-lower {
+  box-shadow: inset 0 12px 18px -10px rgba(0, 0, 0, 0.55);
+}
+
+.shelf-reading-note {
+  align-self: center;
+  font: 700 9.5px/1.45 "Space Mono", monospace;
+  letter-spacing: 0.08em;
+  color: #776d5d;
+  text-transform: uppercase;
+  padding-bottom: 14px;
+}
+
+html[data-theme="dark"] .shelf-reading-note {
+  color: #8f99b8;
+}
+
+/* Unified Single-Row Bookcase: Left (Story + Architecture & Stack side-by-side) | Divider | Right (3 Stacked Metric Shelves) */
+.bookcase-row-unified {
+  display: grid;
+  grid-template-columns: minmax(0, 2.05fr) 14px minmax(250px, 0.95fr);
+  align-items: stretch;
+  box-shadow: inset 0 12px 20px -10px rgba(41, 40, 32, 0.2);
+}
+
+html[data-theme="dark"] .bookcase-row-unified {
+  box-shadow: inset 0 14px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+.shelf-story-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(230px, 0.88fr);
+  gap: clamp(20px, 2.8vw, 44px);
+  padding: clamp(24px, 3vw, 40px) clamp(22px, 3vw, 44px);
+  align-items: center;
+  box-shadow: inset 6px 9px 16px -8px var(--bay-shade);
+}
+
+.shelf-story-split .shelf-story-bay {
+  padding: 0;
+  box-shadow: none;
+}
+
+.shelf-tech-inline {
+  padding: 0 0 0 clamp(18px, 2.2vw, 32px);
+  border-left: 1px solid rgba(138, 126, 106, 0.28);
+  box-shadow: none !important;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+html[data-theme="dark"] .shelf-tech-inline {
+  border-left-color: rgba(142, 170, 240, 0.16);
+}
+
+.shelf-metrics-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.shelf-metrics-col .shelf-metric-cell {
+  flex: 1;
+  padding: clamp(16px, 2vw, 24px) clamp(20px, 2.4vw, 32px);
+}
+
+@media (max-width: 1080px) {
+  .bookcase-row-unified {
+    grid-template-columns: 1fr;
+  }
+
+  .bookcase-row-unified > .bookcase-v-divider {
+    height: 12px;
+    width: 100%;
+    background-image: var(--desk-oak-h);
+    background-size: auto 100%;
+    background-repeat: repeat-x;
+    box-shadow:
+      0 6px 14px rgba(42, 22, 8, 0.16),
+      inset 0 1px 0 rgba(255, 232, 206, 0.34),
+      inset 0 -1px 0 rgba(54, 28, 10, 0.36);
+  }
+
+  html[data-theme="dark"] .bookcase-row-unified > .bookcase-v-divider {
+    background-image: var(--desk-oak-h);
+    box-shadow:
+      0 8px 20px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 220, 195, 0.1),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+  }
+
+  .shelf-metrics-col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .shelf-metrics-col .bookcase-plank {
+    display: none;
+  }
+
+  .shelf-metrics-col .shelf-metric-cell + .bookcase-plank + .shelf-metric-cell {
+    border-left: 1px solid rgba(138, 126, 106, 0.28);
+  }
+}
+
+@media (max-width: 780px) {
+  .shelf-story-split {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .shelf-tech-inline {
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(138, 126, 106, 0.28);
+  }
+
+  .shelf-metrics-col {
+    grid-template-columns: 1fr;
+  }
+
+  .shelf-metrics-col .bookcase-plank {
+    display: block;
+  }
+
+  .shelf-metrics-col .shelf-metric-cell + .bookcase-plank + .shelf-metric-cell {
+    border-left: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  .bookcase-interior {
+    padding-inline: 10px;
+  }
+
+  .bookcase-interior::before,
+  .bookcase-interior::after {
+    width: 10px;
+  }
+
+  .bookcase-interior > .bookcase-plank {
+    margin-inline: -10px;
+    width: calc(100% + 20px);
+  }
+
+  .bookcase-row-top,
+  .bookcase-row-main {
+    grid-template-columns: 1fr;
+  }
+
+  .bookcase-v-divider {
+    height: 12px;
+    width: 100%;
+    background-image: var(--desk-oak-h);
+    background-size: auto 100%;
+    background-repeat: repeat-x;
+  }
+
+  .shelf-metrics-row .bookcase-v-divider { width: 100%; height: auto; }
+}
+.studio-volumes {
+  display: flex;
+  align-items: flex-end;
+  width: min(100%, 560px);
+  gap: clamp(13px, 2vw, 35px);
+  padding: 20px 10px 0 4px;
+}
+.studio-book-stack {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 158px;
+  display: flex;
+  flex-direction: column-reverse;
+  isolation: isolate;
+}
+.studio-book-stack::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: -4%;
+  right: -9%;
+  height: 6px;
+  border-radius: 50%;
+  background: #17110bb3;
+  filter: blur(2px);
+}
+.studio-volume {
+  position: relative;
+  width: 96%;
+  height: clamp(13px, 1.3vw, 18px);
+  color: var(--spine-ink);
+}
+.studio-volume:nth-child(2) { width: 91%; margin-left: 4%; }
+.studio-volume:nth-child(3) { width: 97%; margin-left: -1%; }
+.studio-volume:nth-child(4) { width: 88%; margin-left: 2%; }
+.studio-book-spine {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 6%;
+  border-radius: 2px 1px 1px 2px;
+  background-color: var(--jacket);
+  background-image: linear-gradient(90deg, #0003, transparent 3%, #fff2 5%, transparent 9%),
+    linear-gradient(#fff3, transparent 24%, #0001 72%, #0006);
+  box-shadow: inset 0 1px #fff3, inset 0 -1px #0004;
+  font: 700 clamp(7px, .69vw, 10px)/.98 Georgia, serif;
+}
+.studio-volume:nth-child(even) .studio-book-spine {
+  font-family: "DM Sans", sans-serif;
+}
+.studio-book-cover {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  aspect-ratio: 1.55;
+  transform-origin: left bottom;
+  transform: matrix(1,0,-.11,.20,0,0);
+  overflow: hidden;
+  background: var(--jacket);
+}
+.studio-book-cover img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64.52%;
+  height: 155%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.studio-volume::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  bottom: 0;
+  width: 7.1%;
+  height: 100%;
+  transform-origin: bottom left;
+  transform: skewY(-61deg);
+  background: repeating-linear-gradient(#d2c8b3, #d2c8b3 1px, #b4ab99 2px);
+  border-block: 1px solid var(--jacket);
+}
+.shelf-books-lower .studio-volumes { max-width: 290px; }
+.shelf-books-lower .studio-volume { height: 14px; }
+html[data-theme="dark"] .studio-volumes { filter: brightness(.84); }
+@media (max-width: 640px) {
+  .shelf-metrics-row { grid-template-columns: 1fr 4px 1fr 4px 1fr; }
+  .shelf-metric-cell strong { font-size: 18px; }
+  .shelf-books-bay { min-height: 76px; }
+  .shelf-reading-note { max-width: 12ch; }
+}
+
+/* Recessed bay back-panels inherit the continuous oak veneer grain with subtle recessed cabinetry depth */
+.studio-bookcase-shell {
+  --bay-shade: rgba(49, 34, 18, 0.28);
+  --bay-corner: rgba(49, 34, 18, 0.14);
+}
+html[data-theme="dark"] .studio-bookcase-shell {
+  --bay-shade: rgba(0, 0, 0, 0.58);
+  --bay-corner: rgba(0, 0, 0, 0.38);
+}
+.bookcase-interior {
+  max-width: none;
+  background: linear-gradient(180deg, rgba(46, 28, 12, 0.07) 0%, rgba(255, 252, 246, 0.06) 24%, rgba(46, 28, 12, 0.04) 100%);
+}
+html[data-theme="dark"] .bookcase-interior {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, rgba(16, 22, 42, 0.06) 24%, rgba(0, 0, 0, 0.18) 100%);
+}
+.bookcase-plank, .bookcase-v-divider {
+  position: relative;
+  z-index: 1;
+}
+.shelf-story-split,
+.shelf-metric-cell {
+  box-shadow:
+    inset 8px 12px 20px -8px var(--bay-shade),
+    inset -6px -6px 16px -8px var(--bay-corner);
+}
+.shelf-books-bay, .shelf-books-lower {
+  background: linear-gradient(to top, var(--bay-shade), transparent 7px);
+}
+
+/* Unobtrusive floating draft dock (bottom-right) */
+.draft-floating-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 70;
+  width: 274px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(16, 22, 44, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f4f0e6;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.draft-dock-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 10px/1 "Space Mono", monospace;
+}
+
+.draft-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange, #ed8838);
+  flex-shrink: 0;
+}
+
+.draft-dock-scale {
+  margin-left: auto;
+  color: #f2be85;
+}
+
+.draft-dock-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 9px 0 9px;
+  overflow: hidden;
+}
+
+.draft-dock-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--orange, #ed8838), #ffd09a);
+  border-radius: inherit;
+}
+
+.draft-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.draft-dock-actions button {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f0e6;
+  font: 700 9px/1 "Space Mono", monospace;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.draft-dock-actions button:hover {
+  background: var(--orange, #ed8838);
+  border-color: var(--orange, #ed8838);
+  color: #fff;
+}
+
+.draft-dock-back {
+  margin-left: auto;
+  background: rgba(237, 136, 56, 0.2) !important;
+  border-color: rgba(237, 136, 56, 0.45) !important;
+}
+
+@media (max-width: 560px) {
+  .draft-floating-dock {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

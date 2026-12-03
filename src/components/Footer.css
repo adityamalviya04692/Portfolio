@@ -18,8 +18,9 @@
   overflow: hidden;
   perspective: 1000px;
   pointer-events: none;
-  opacity: 0.7;
-  mask-image: linear-gradient(to top, #000, #000 16%, #0008 29%, transparent 43%);
+  opacity: 0.88;
+  mask-image: linear-gradient(to top, #000 0%, #000 72%, rgba(0, 0, 0, 0.55) 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 72%, rgba(0, 0, 0, 0.55) 90%, transparent 100%);
 }
 
 .footer-ring-plane {
