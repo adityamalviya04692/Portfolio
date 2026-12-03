@@ -2435,6 +2435,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     const createLayers = () => ({
       ground: document.createElement("canvas"),
       slices: Array.from({ length: DEPTH_BANDS }, () => document.createElement("canvas")),
+      composite: document.createElement("canvas"),
     });
     type CityCachePair = { mono: ReturnType<typeof createLayers>; color: ReturnType<typeof createLayers> };
     const releaseCachePair = (pair?: CityCachePair) => {
@@ -2442,6 +2443,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       for (const layer of [pair.mono, pair.color]) {
         layer.ground.width = 0;
         layer.ground.height = 0;
+        layer.composite.width = 0;
+        layer.composite.height = 0;
         for (const s of layer.slices) {
           s.width = 0;
           s.height = 0;
@@ -2727,11 +2730,48 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       }
     };
 
+    const buildCompositeLayer = (
+      compositeCanvas: HTMLCanvasElement,
+      groundCanvas: HTMLCanvasElement,
+      sliceCanvases: HTMLCanvasElement[],
+      W: number,
+      H: number,
+      dpr: number,
+      isColor: boolean,
+      isDark: boolean,
+    ) => {
+      compositeCanvas.width = groundCanvas.width;
+      compositeCanvas.height = groundCanvas.height;
+      const ctx = compositeCanvas.getContext("2d");
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(groundCanvas, 0, 0, W, H);
+      const { tile, iso } = getIso(W, H);
+      drawCanalBridges(ctx, iso, tile, isColor, isDark);
+      const pixelHeight = H / groundCanvas.height;
+      for (let b = 0; b < sliceCanvases.length; b++) {
+        const slice = sliceCanvases[b];
+        if (slice.height) {
+          ctx.drawImage(
+            slice,
+            0,
+            Math.round(sliceTop.get(slice)! * pixelHeight),
+            W,
+            Math.round(slice.height * pixelHeight),
+          );
+        }
+      }
+    };
+
     function* bakeCity(W: number, H: number, dpr: number, dark: boolean) {
       const mono = createLayers();
       const color = createLayers();
       yield* buildCityCache(mono.ground, mono.slices, W, H, dpr, false, dark);
+      yield;
+      buildCompositeLayer(mono.composite, mono.ground, mono.slices, W, H, dpr, false, dark);
       yield* buildCityCache(color.ground, color.slices, W, H, dpr, true, dark);
+      yield;
+      buildCompositeLayer(color.composite, color.ground, color.slices, W, H, dpr, true, dark);
       if (dark) {
         cityCaches.dark = { mono, color };
       } else {
@@ -2880,7 +2920,13 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         const slice = sliceCanvases[b];
         if (slice.height) {
           const pixelHeight = H / groundCanvas.height;
-          ctx.drawImage(slice, 0, sliceTop.get(slice)! * pixelHeight, W, slice.height * pixelHeight);
+          ctx.drawImage(
+            slice,
+            0,
+            Math.round(sliceTop.get(slice)! * pixelHeight),
+            W,
+            Math.round(slice.height * pixelHeight),
+          );
         }
 
         // Dynamic dark-mode building window lights switching organically ON and OFF in this depth band
@@ -3406,9 +3452,18 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
           prevRenderedDark = renderDark;
           if (activeCache && rect.top < window.innerHeight + 32 && rect.bottom > -32) {
             const fullyColored = irisP >= 0.995;
-            if (!fullyColored && (themeSwitched || now - lastMonoPaint >= 30)) {
+            const inIrisReveal = !fullyColored && irisP >= 0.015;
+            const mCtx = monoCanvas.getContext("2d", { alpha: false })!;
+            if (inIrisReveal) {
+              // Fast 1-blit static background during active scroll iris (avoids 48 slice draws behind color clip)
+              if (themeSwitched || now - lastMonoPaint >= 120) {
+                lastMonoPaint = now;
+                mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                mCtx.globalCompositeOperation = "source-over";
+                mCtx.drawImage(activeCache.mono.composite, 0, 0, W, H);
+              }
+            } else if (!fullyColored && (themeSwitched || now - lastMonoPaint >= 30)) {
               lastMonoPaint = now;
-              const mCtx = monoCanvas.getContext("2d")!;
               mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
               mCtx.globalCompositeOperation = "source-over";
               drawDepthSortedScene(mCtx, activeCache.mono.ground, activeCache.mono.slices, W, H, false, renderDark, now);
@@ -3431,8 +3486,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
               const wCtx = waveCanvas.getContext("2d")!;
               wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
               wCtx.clearRect(0, 0, W, H);
-            } else if (irisP >= 0.015) {
-              // Expanding iris reveal: clip BEFORE drawing color scene (eliminates full-canvas destination-in readback)
+            } else if (inIrisReveal) {
+              // Expanding iris reveal: clip & 1-blit staticComposite (24x fewer canvas draw calls during active scroll!)
               const { iso } = getIso(W, H);
               const outerR = Math.max(0.5, irisP * 26.5);
               const outerPts = buildFluidWaveRing(iso, outerR, now);
@@ -3441,7 +3496,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
               cCtx.beginPath();
               traceSmoothCurve(cCtx, outerPts, false);
               cCtx.clip();
-              drawDepthSortedScene(cCtx, activeCache.color.ground, activeCache.color.slices, W, H, true, renderDark, now);
+              cCtx.drawImage(activeCache.color.composite, 0, 0, W, H);
               cCtx.restore();
 
               if (waveCanvas.width !== Math.floor(W * dpr) || waveCanvas.height !== Math.floor(H * dpr)) {

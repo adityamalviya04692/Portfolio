@@ -809,12 +809,16 @@ export default function DeltaNavbar({
       }
 
       if (submergedEl) {
-        const poly = [
-          "0% 0%",
-          ...frontPts.map(([px, py]) => `${px.toFixed(2)}% ${((py / 46) * 100).toFixed(1)}%`),
-          "0% 100%",
-        ].join(", ");
-        submergedEl.style.clipPath = `polygon(${poly})`;
+        if (activeEnergy < 0.03) {
+          submergedEl.style.clipPath = `inset(0 ${(100 - baseX).toFixed(2)}% 0 0)`;
+        } else {
+          const poly = [
+            "0% 0%",
+            ...frontPts.map(([px, py]) => `${px.toFixed(1)}% ${((py / 46) * 100).toFixed(0)}%`),
+            "0% 100%",
+          ].join(", ");
+          submergedEl.style.clipPath = `polygon(${poly})`;
+        }
       }
     };
 
