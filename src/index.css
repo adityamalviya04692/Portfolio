@@ -3065,7 +3065,9 @@ html[data-motion="off"] .scan-beam {
 .showcase-card .showcase-copy .tags { margin: 16px 0; }
 .showcase-card .showcase-links { margin-top: 10px; }
 .showcase-card .showcase-links a, .showcase-card .showcase-links button { font-size: 11px; }
-.project-video-dialog { width: min(1040px, calc(100vw - 48px)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 1px solid #d8d2c4; border-radius: 20px; color: var(--ink); background: #fffdf7; overflow-y: auto; box-shadow: 0 28px 100px #15181255; }
+.project-video-dialog { width: min(1040px, calc(100vw - 48px)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 1px solid #d8d2c4; border-radius: 20px; color: var(--ink); background: #fffdf7; overflow: hidden; overscroll-behavior: contain; box-shadow: 0 28px 100px #15181255; }
+.project-video-dialog[open] { display: flex; flex-direction: column; }
+.project-dialog-front { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .project-video-dialog::backdrop { background: #192322cf; backdrop-filter: blur(7px); }
 .project-video-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 26px; }
 .project-video-dialog-heading > div > span { font: 9px "Space Mono", monospace; color: #635e54; letter-spacing: 1px; }

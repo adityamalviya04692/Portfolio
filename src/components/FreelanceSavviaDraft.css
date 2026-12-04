@@ -85,7 +85,7 @@ html[data-theme="dark"] .draft-seam-card p {
 }
 
 html[data-theme="dark"] .integrated-freelance-studio-band {
-  background: #121728;
+  background: var(--night-2, #131729);
 }
 
 .studio-bookcase-shell {
@@ -109,9 +109,9 @@ html[data-theme="dark"] .studio-bookcase-shell {
   --desk-oak-h: url("../assets/desk-oak-h-evening.jpg");
   --desk-oak-v: url("../assets/desk-oak-v-evening.jpg");
   --shelf-wood: url("../assets/shelf-oak-veneer-dark.jpg");
-  background-color: #13182a;
+  background-color: var(--night-2, #131729);
   background-image:
-    linear-gradient(180deg, rgba(6, 9, 20, 0.56) 0%, rgba(16, 22, 42, 0.34) 18%, rgba(16, 22, 42, 0.42) 76%, rgba(10, 14, 28, 0.52) 100%),
+    linear-gradient(180deg, rgba(14, 17, 32, 0.44) 0%, rgba(19, 23, 41, 0.34) 22%, rgba(19, 23, 41, 0.46) 76%, rgba(14, 17, 32, 0.52) 100%),
     var(--shelf-wood);
   background-size: 100% 100%, 760px 760px;
   background-repeat: no-repeat, repeat;
@@ -335,7 +335,7 @@ html[data-theme="dark"] .bookcase-row-top {
 }
 
 html[data-theme="dark"] .shelf-label {
-  color: #8eaaf0;
+  color: #f2bd83;
 }
 
 .shelf-tech-bay .tags span {
@@ -346,9 +346,9 @@ html[data-theme="dark"] .shelf-label {
 }
 
 html[data-theme="dark"] .shelf-tech-bay .tags span {
-  color: #e4ded0;
-  border-color: #2f3858;
-  background: rgba(23, 28, 47, 0.72);
+  color: #d4cebf;
+  border-color: var(--night-line, #2a3150);
+  background: var(--night-well, #1b2238);
 }
 
 /* ROW 2: Moriveda Story Shelf (Left) + 3 Even Metric Shelves & Lower Reading Shelf (Right) */
@@ -507,7 +507,7 @@ html[data-theme="dark"] .shelf-books-lower {
 }
 
 html[data-theme="dark"] .shelf-reading-note {
-  color: #8f99b8;
+  color: var(--night-faint, #a69f90);
 }
 
 /* Unified Single-Row Bookcase: Left (Story + Architecture & Stack side-by-side) | Divider | Right (3 Stacked Metric Shelves) */
@@ -547,7 +547,7 @@ html[data-theme="dark"] .bookcase-row-unified {
 }
 
 html[data-theme="dark"] .shelf-tech-inline {
-  border-left-color: rgba(142, 170, 240, 0.16);
+  border-left-color: var(--night-line, #2a3150);
 }
 
 .shelf-metrics-col {
