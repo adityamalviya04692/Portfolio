@@ -17,6 +17,7 @@
 
 var EMAIL_ALERTS = true;            // set to false to stop the per-visit emails (dashboard keeps working)
 var DASH_KEY     = "SET-YOUR-OWN-KEY";  // placeholder: set a private key in Apps Script only, never commit it
+var MAX_EMAILS_PER_HOUR = 20;       // prevent visit floods from exhausting Gmail quota
 var CLARITY      = "https://clarity.microsoft.com/projects/view/zb3t34gmiu/dashboard";
 var SITE         = "https://adityamalviya04692.github.io/Portfolio/";
 var REPO         = "https://github.com/adityamalviya04692/Portfolio";
@@ -40,8 +41,28 @@ function _trimDays(s) {
   }
   s.days = keep;
 }
-function _host(u) {
-  try { return String(u).split("/")[2] || "direct"; } catch (e) { return "direct"; }
+function _cleanField(val, maxLen) {
+  return String(val == null ? "" : val).replace(/[\r\n\t]/g, " ").trim().slice(0, maxLen || 120);
+}
+function _safeKeyMatch(candidate) {
+  if (!DASH_KEY || DASH_KEY === "SET-YOUR-OWN-KEY") return false;
+  var a = String(candidate || "");
+  var b = String(DASH_KEY);
+  var diff = a.length ^ b.length;
+  var len = Math.max(a.length, b.length);
+  for (var i = 0; i < len; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+function _authorizedDashboard(e) {
+  if (e && e.parameter && _safeKeyMatch(e.parameter.key)) return true;
+  try {
+    var active = Session.getActiveUser().getEmail();
+    var owner = Session.getEffectiveUser().getEmail();
+    if (active && owner && active === owner) return true;
+  } catch (err) {}
+  return false;
 }
 
 /* ---------- record a visit ---------- */
@@ -60,11 +81,13 @@ function doPost(e) {
     var s = _load();
     var now = new Date();
     var day = Utilities.formatDate(now, TZ, "yyyy-MM-dd");
-    var ua = String(v.ua || "").slice(0, 180);
+    var ua = _cleanField(v.ua, 180);
     var device = /iPhone|Android.*Mobile|Mobile/i.test(ua) ? "Phone"
                : /iPad|Tablet|Android/i.test(ua) ? "Tablet" : "Computer";
-    var ref = v.ref ? String(v.ref).slice(0, 40) : "";
-    var source = ref ? ref : (v.referrer ? _host(v.referrer) : "direct");
+    var ref = v.ref ? _cleanField(v.ref, 40) : "";
+    var refHost = "";
+    try { refHost = v.referrer ? String(v.referrer).split("/")[2] || "" : ""; } catch (err) {}
+    var source = ref ? ref : (_cleanField(refHost, 80) || "direct");
 
     s.total   = (s.total || 0) + 1;
     s.days    = s.days    || {}; s.days[day]       = (s.days[day] || 0) + 1;
@@ -72,47 +95,52 @@ function doPost(e) {
     s.devices = s.devices || {}; s.devices[device] = (s.devices[device] || 0) + 1;
     s.sources = s.sources || {}; s.sources[source] = (s.sources[source] || 0) + 1;
     s.recent  = s.recent  || [];
-    s.recent.unshift({ t: now.getTime(), s: source, d: device, p: String(v.page || "").slice(0, 60) });
+    s.recent.unshift({ t: now.getTime(), s: source, d: device, p: _cleanField(v.page, 60) });
     s.recent = s.recent.slice(0, 30);
 
     _trimDays(s);
     _save(s);
     if (visitId) cache.put("visit:" + visitId, "1", 1800);
-    if (EMAIL_ALERTS) _email(v, source, device, ua, now);
+    if (EMAIL_ALERTS) _email(v, source, device, ua, now, cache);
   } finally {
     try { lock.releaseLock(); } catch (e) {}
   }
   return _text("ok");
 }
 
-function _email(v, source, device, ua, now) {
+function _email(v, source, device, ua, now, cache) {
+  var hourKey = "emails:" + Utilities.formatDate(now, TZ, "yyyyMMddHH");
+  var sentCount = Number(cache.get(hourKey) || "0");
+  if (sentCount >= MAX_EMAILS_PER_HOUR) return;
+  cache.put(hourKey, String(sentCount + 1), 3600);
+
   var body = [
     "Someone just opened your portfolio.",
     "",
     "When:       " + Utilities.formatDate(now, TZ, "dd MMM yyyy, hh:mm a") + " IST",
     "Came from:  " + source,
-    "Page:       " + String(v.page || ""),
-    "Device:     " + device + " (" + String(v.screen || "") + ")",
+    "Page:       " + _cleanField(v.page, 120),
+    "Device:     " + device + " (" + _cleanField(v.screen, 32) + ")",
     "Browser:    " + ua,
     "",
-    "Dashboard:  open your web app URL with ?key=" + DASH_KEY,
+    "Dashboard:  https://adityamalviya04692.github.io/Portfolio/dashboard.html",
     "Clarity:    " + CLARITY
   ].join("\n");
   MailApp.sendEmail(
     Session.getEffectiveUser().getEmail(),
-    "Someone viewed your portfolio" + (v.ref ? " (via " + String(v.ref).slice(0, 40) + ")" : ""),
+    "Someone viewed your portfolio" + (v.ref ? " (via " + _cleanField(v.ref, 40) + ")" : ""),
     body
   );
 }
 
 /* ---------- dashboard ---------- */
 function doGet(e) {
+  var ok = _authorizedDashboard(e);
   if (e && e.parameter && e.parameter.format === "json") {
-    var ok = e.parameter.key === DASH_KEY;
-    return ContentService.createTextOutput(JSON.stringify(ok ? _load() : { error: "bad key" }))
+    return ContentService.createTextOutput(JSON.stringify(ok ? _load() : { error: "unauthorized" }))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  if (!e || !e.parameter || e.parameter.key !== DASH_KEY) {
+  if (!ok) {
     return HtmlService.createHtmlOutput(
       "<div style='font:15px system-ui;padding:40px;color:#333'>Add <b>?key=" +
       "&lt;your key&gt;</b> to the URL to open the dashboard.</div>"
@@ -243,7 +271,7 @@ function _dashboardHtml(s) {
 ".foot{color:var(--muted);font-size:12px;margin-top:22px;text-align:center}" +
 "</style></head><body><div class='wrap'>" +
 "<header><div><h1>Portfolio <span>Analytics</span></h1><div class='sub'>Updated " + updated + "</div></div>" +
-"<a class='lnk' style='padding:8px 12px' href='" + SITE + "' target='_blank'><b>View live site ↗</b></a></header>" +
+"<a class='lnk' style='padding:8px 12px' href='" + SITE + "' target='_blank' rel='noopener noreferrer'><b>View live site ↗</b></a></header>" +
 
 "<div class='grid'>" +
 "<div class='kpi orange'><div class='n'>" + total + "</div><div class='l'>Total visits</div></div>" +
@@ -261,10 +289,10 @@ function _dashboardHtml(s) {
 "<tbody>" + _recent(s.recent) + "</tbody></table></div>" +
 
 "<div class='card'><h2>Quick links</h2><div class='links'>" +
-"<a class='lnk' href='" + CLARITY + "' target='_blank'><b>Microsoft Clarity ↗</b><small>Recordings, heatmaps, full stats</small></a>" +
-"<a class='lnk' href='" + SITE + "' target='_blank'><b>Live portfolio ↗</b><small>adityamalviya04692.github.io</small></a>" +
-"<a class='lnk' href='" + REPO + "' target='_blank'><b>GitHub repo ↗</b><small>Source code</small></a>" +
-"<a class='lnk' href='" + ACTIONS + "' target='_blank'><b>Deploy status ↗</b><small>GitHub Actions builds</small></a>" +
+"<a class='lnk' href='" + CLARITY + "' target='_blank' rel='noopener noreferrer'><b>Microsoft Clarity ↗</b><small>Recordings, heatmaps, full stats</small></a>" +
+"<a class='lnk' href='" + SITE + "' target='_blank' rel='noopener noreferrer'><b>Live portfolio ↗</b><small>adityamalviya04692.github.io</small></a>" +
+"<a class='lnk' href='" + REPO + "' target='_blank' rel='noopener noreferrer'><b>GitHub repo ↗</b><small>Source code</small></a>" +
+"<a class='lnk' href='" + ACTIONS + "' target='_blank' rel='noopener noreferrer'><b>Deploy status ↗</b><small>GitHub Actions builds</small></a>" +
 "</div></div>" +
 
 "<div class='card'><h2>Tagged links to share</h2>" + tagHtml + "</div>" +
