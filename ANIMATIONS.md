@@ -1,7 +1,5 @@
 # Animation implementation
 
-Reference inspected live: https://ayush.cc/, including its home-to-hologram sequence and project detail transition.
-
 Implemented:
 
 - Actual hero-image/font loading curtain with timeout fallback; animated initials.
