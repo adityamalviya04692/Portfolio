@@ -1,3 +1,4 @@
+import publishedPosts from "./linkedinPublished.json";
 import portfolioData from "./portfolio.json";
 
 export type LinkedInCategory =
@@ -62,7 +63,7 @@ export const LINKEDIN_CATEGORIES: Array<"All" | LinkedInCategory> = [
  * Auto-imported from LinkedIn Content archive & Notion LinkedIn Content Studio.
  * Total dispatches: 131
  */
-export const LINKEDIN_POSTS: LinkedInPost[] = [
+const archivedPosts: LinkedInPost[] = [
   {
     "id": "2026-11-28-scopeddeltarepair",
     "title": "Reprocess one bad business-day partition",
@@ -4859,3 +4860,8 @@ export const LINKEDIN_POSTS: LinkedInPost[] = [
     "video": "content-video/2026-08-08/Post_FabricDatabricksMonthlyRoundup/video.mp4"
   }
 ];
+
+export const LINKEDIN_POSTS: LinkedInPost[] = [
+  ...(publishedPosts as LinkedInPost[]),
+  ...archivedPosts,
+].sort((a, b) => b.isoDate.localeCompare(a.isoDate));

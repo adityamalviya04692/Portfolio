@@ -53,7 +53,7 @@ import { Counter, Reveal, useMotionPreference } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
 import "./LinkedInPostsPage.css";
 
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const asset = (path: string) => path.startsWith("https://") ? path : `${import.meta.env.BASE_URL}${path}`;
 const BOOKMARKS_KEY = "am-linkedin-bookmarks-v1";
 const PAGE_SIZE = 12;
 

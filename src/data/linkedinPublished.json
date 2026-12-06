@@ -1,0 +1,225 @@
+[
+  {
+    "id": "linkedin-6b13a2f0eaa13026b641780c",
+    "title": "Reconcile a corrected batch before BI refresh",
+    "hook": "The row count matches. The finance total is still wrong. Would you let Power BI refresh?",
+    "body": [
+      "In my Azure lakehouse work, I’ve built ETL across Bronze, Silver and Gold and modeled data for Power BI. Here’s an illustrative release gate for a corrected sales batch.",
+      "1. Record the controls for the exact batch. The source delivers three rows: A = 100, B = 70 and C = 10. The raw total is 180. Row C has a missing required region code, so the expected accepted set is two keys totaling 170.",
+      "2. Validate and deduplicate in Silver. Quarantine C with its value, key and reason. Reconcile the raw total to the accepted and rejected amounts under the same currency and sign conventions. If repeated keys are allowed, apply the agreed sequence rule and account for discarded rows separately.",
+      "3. Pin the Delta version. Record the Silver commit used for validation and have Gold read that version. A later Silver write should not silently change the input to this release.",
+      "4. Reconcile Gold at the reporting grain. In this example, Gold has both keys but totals 160. Hold the refresh and trace the 10 difference through the transformation. The rejected 10 explains the gap from raw 180 to accepted 170. It does not explain the second gap from 170 to 160.",
+      "5. Fix and rerun only the affected scope. Rebuild the rollup from the pinned Silver input, rerun key and amount checks, then release the Power BI refresh. Record the batch, versions and validation result so retries don’t release it twice.",
+      "The trade-off is simple. A reconciliation gate can delay a dashboard refresh, but it gives the team a specific mismatch to investigate before the number reaches consumers.",
+      "What would you check first if the keys match and the total doesn’t?",
+      "#DataEngineering #AzureDatabricks #DeltaLake #PowerBI #DataQuality"
+    ],
+    "takeaway": "",
+    "category": "Lakehouse & Architecture",
+    "format": "Deep Dive",
+    "isoDate": "2026-12-05",
+    "date": "Dec 5, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "AzureDatabricks",
+      "DeltaLake",
+      "PowerBI",
+      "DataQuality"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534957363984986112",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-05/835f6d00dade447da316c0f20addbbf827b82073323b415ef16ba1f7386a1fdb.png",
+    "imageAlt": "Reconcile a corrected batch before BI refresh"
+  },
+  {
+    "id": "linkedin-6b1262ddd62958052293c002",
+    "title": "Diagnose concurrent Delta writes",
+    "hook": "Two Delta jobs read version 40 and try to update customer 42. One commits. What should the other refresh before it retries?",
+    "body": [
+      "In my Azure Databricks work, I’ve built incremental Delta MERGE pipelines. Here’s an illustrative way to diagnose an overlapping write and recover safely.",
+      "1. Confirm the overlap. Check job run IDs, target table, business-key scope and the exact exception. Use DESCRIBE HISTORY to find commits that landed in the same window. A failed write does not create a successful table version.",
+      "2. Trace the snapshot. Both jobs started from version 40. Job A commits customer 42 at sequence 12 in version 41. Job B proposes sequence 11 and encounters a write conflict during commit validation.",
+      "3. Retry the bounded write against a fresh snapshot. Reuse B’s staged input and batch ID, then rerun the MERGE so it sees version 41. A newer-sequence guard rejects 11 because the target is already at 12.",
+      "4. Verify the outcome before downstream release. Check the resulting key state and operation metrics. Keep external notifications or exports behind a separate idempotent release step. If the result of a write is uncertain, reconcile it before rerunning.",
+      "5. Reduce repeat collisions. Scope writes to their real key or partition boundaries. If jobs routinely own the same keys, serialize those runs or route them through one writer. Row-level concurrency on eligible tables can help when different rows share a file, but same-row writes can still conflict.",
+      "The trade-off is simple. Parallel writers can improve throughput, but repeated overlap can cost more in retries and make recovery harder to reason about.",
+      "What would tell you that two jobs should stop writing the same key range in parallel?",
+      "#DataEngineering #DeltaLake #AzureDatabricks #DataOps #Lakehouse"
+    ],
+    "takeaway": "",
+    "category": "Lakehouse & Architecture",
+    "format": "Deep Dive",
+    "isoDate": "2026-12-04",
+    "date": "Dec 4, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "DeltaLake",
+      "AzureDatabricks",
+      "DataOps",
+      "Lakehouse"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534549693104713728",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-04/b7df885f1ad2e64be9c3d9ac5498cba7a05d9afc8a028f352a505551d25d45b3.png",
+    "imageAlt": "Diagnose concurrent Delta writes"
+  },
+  {
+    "id": "linkedin-6b10f4a8d3dcc50e951628dd",
+    "title": "Process delete events without losing audit history",
+    "hook": "Customer 42 was deleted upstream. An older update arrives on replay. Does your pipeline put the customer back on the dashboard?",
+    "body": [
+      "I’ve built incremental Delta MERGE pipelines on Azure Databricks. Here’s an illustrative pattern for keeping a delete out of reporting while retaining the evidence needed to audit it.",
+      "1. Capture the delete as a CDC event. Keep the key, source sequence, operation and batch ID in a restricted audit table. Save the history you need before source or Delta change data feed retention expires.",
+      "2. Stage one winning change per key. Rank by the sequence defined in the source contract, deduplicate identical events and quarantine conflicting ties. Customer 42’s delete is sequence 12.",
+      "3. Apply the tombstone in Silver. Match on the key and update only for a newer sequence. Store the key, last sequence and deleted flag. Minimize retained payload. If the key is missing, insert its tombstone so a late older upsert is still blocked.",
+      "4. Validate the replay. An upsert at sequence 11 cannot replace the tombstone at 12. Replaying the delete at 12 is also a no-op. Keep the tombstone or a separate sequence record for as long as stale events can arrive.",
+      "5. Reconcile Gold before release. Make the refresh depend on the Silver write and checks. Verify that customer 42 is absent from the reporting output and that the audit event can be traced to its batch.",
+      "The trade-off is simple. A tombstone keeps the ordering guard with the key, at the cost of retention and filtering logic. A hard delete removes the current row, but replay safety still needs a separate ordering record. Where erasure rules apply, use the approved retention and purge process.",
+      "What would stop an old event from resurrecting a deleted key in your pipeline?",
+      "#DataEngineering #DeltaLake #AzureDatabricks #CDC #DataGovernance"
+    ],
+    "takeaway": "",
+    "category": "Lakehouse & Architecture",
+    "format": "Deep Dive",
+    "isoDate": "2026-12-03",
+    "date": "Dec 3, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "DeltaLake",
+      "AzureDatabricks",
+      "CDC",
+      "DataGovernance"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534217623811592192",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-03/8b9a8007c6ada84053eb3d4a3467aaf8a435e3d6934ce25347152e0c7f2e2c70.png",
+    "imageAlt": "Process delete events without losing audit history"
+  },
+  {
+    "id": "linkedin-6b0fb06b5cc14d2c86cc2b11",
+    "title": "Midweek recap · 2 Dec",
+    "hook": "Athena can now run a DuckDB-powered engine in preview. Before moving a workload, I’d compare results, scan behavior and cost against the current engine.",
+    "body": [
+      "Here are 10 updates from Nov 30–Dec 2 and what data teams can check.",
+      "1. Dec 1 · Athena powered by DuckDB (Preview) adds Iceberg v3 reads. Compare results and predicate pushdown on the same snapshot.\n2. Dec 1 · Redshift Serverless adds an express query option for Glue-cataloged data. Test access control and query cost on a representative table.\n3. Dec 1 · AWS Context (GA) builds a context graph over connected data and knowledge. Verify that two test users with different source permissions see only what they should.\n4. Nov 30 · AlloyDB parameterized secure views (GA) support fine-grained row access. Run cross-tenant tests with the real application role.\n5. Dec 1 · India’s Persistent announced an engineering program integrated with Microsoft Foundry. Teams evaluating it should define data access boundaries and evaluation criteria before wiring agents into workflows.\n6. Nov 30 · Google announced end of support on Dec 15 for older Workbench Python 3.10 image families. Rebuild on a supported base and rerun notebook and dependency tests.\n7. Nov 30 · EBS introduced Adaptive Volumes. Model storage and performance costs against a representative workload before changing volume types.\n8. Nov 30 · EBS added multi-AZ volumes. Test your failover and remount procedure before counting on it in a recovery plan.\n9. Dec 1 · AWS introduced storage-optimized EC2 I9g and I9ge. Benchmark local I/O and validate recovery from durable storage before moving spill-heavy jobs.\n10. Nov 30 · Apigee hybrid 1.14.11 shipped as a patch. If it fronts ingestion APIs, test the Helm upgrade and verify producers can still deliver events.",
+      "Which of these would you put in staging first?",
+      "#DataEngineering #ApacheIceberg #AWS #GoogleCloud #DataPlatforms"
+    ],
+    "takeaway": "",
+    "category": "3-Day Radar",
+    "format": "Radar",
+    "isoDate": "2026-12-02",
+    "date": "Dec 2, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "ApacheIceberg",
+      "AWS",
+      "GoogleCloud",
+      "DataPlatforms"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7533840078012616704",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-02/e0085b27d520c04893d8719dfa1e5daffeded4c21dc1636ee1bec29e3e13f45c.png",
+    "imageAlt": "Midweek recap · 2 Dec"
+  },
+  {
+    "id": "linkedin-6b0cfb58ccd88670285d317f",
+    "title": "Apply partial source corrections with Delta MERGE",
+    "hook": "Two CDC updates arrive for customer 42. One has sequence 11 and the other has sequence 12. The Delta target is at 10. Which record should MERGE see?",
+    "body": [
+      "In my lakehouse work, I’ve built incremental Delta MERGE pipelines. Here’s an illustrative current-state correction for a feed with a per-key sequence and full row images.",
+      "1. Read a bounded CDC batch and retain the batch ID and raw events. A retry should be able to use the same input.",
+      "2. Rank changes per business key. Use the source sequence first and event time second when the source contract makes it a valid tie-breaker. Collapse identical duplicates. If conflicting payloads still tie, quarantine the key and resolve the conflict before staging it.",
+      "3. Stage one winner per key. Customer 42 goes to staging once, at sequence 12. Check stage key uniqueness before running the write. Multiple source rows competing for the same target row can make MERGE ambiguous.",
+      "4. Match on customer_id and update only when source.seq > target.seq. The first run moves customer 42 from 10 to 12. The replay sees 12 already in the target, so it makes no further update.",
+      "5. Audit before release. Use job dependencies to run the checks, merge and audit in order. Check for duplicate target keys, confirm customer 42 has exactly one row at sequence 12, and log any quarantined keys against the batch ID.",
+      "Keeping only the latest event fits a current-state table with full row images. If events change separate fields or you need every intermediate state, retain the ordered changes and apply them according to the source contract.",
+      "Which field would you trust to order changes in your source?",
+      "#DataEngineering #DeltaLake #AzureDatabricks #CDC #DataQuality"
+    ],
+    "takeaway": "",
+    "category": "Lakehouse & Architecture",
+    "format": "Deep Dive",
+    "isoDate": "2026-11-30",
+    "date": "Nov 30, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "DeltaLake",
+      "AzureDatabricks",
+      "CDC",
+      "DataQuality"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7533130385766010882",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-30/25619559a02186ec6ad37df26a55ceda04cf4a4d4530bf4ae5ae4067448ec332.png",
+    "imageAlt": "Apply partial source corrections with Delta MERGE"
+  },
+  {
+    "id": "linkedin-6b0bb684c2c05b6cf4cd893c",
+    "title": "Weekly recap · 29 Nov",
+    "hook": "Still reading BigQuery through Storage API v1beta1? Check your Spark connectors and custom clients before the endpoint retires.",
+    "body": [
+      "Here are 10 updates from Nov 23–29 and what I’d check first.",
+      "1. Nov 25 · BigQuery cross-cloud connections (GA). Query AWS, Azure and Salesforce Data 360 from all BigQuery regions. Test connection permissions, region alignment and scan costs.",
+      "2. Nov 25 · BigQuery Storage API v1beta1 deprecation. The endpoint is due to shut down Aug 31, 2027. Inventory direct calls and older Spark or Beam connectors, then validate reads on v1.",
+      "3. Nov 27 · Managed Service for Apache Spark on GKE v2 (private preview). Eligible teams can run managed Spark on Standard GKE. Check quotas and workload isolation in a test cluster.",
+      "4. Nov 27 · Neptune Graph Sessions stop compute when idle and resume on demand. Benchmark the first query after idle before moving latency-sensitive graph workloads.",
+      "5. Nov 27 · Timestream for InfluxDB 3 Enterprise can size writer, reader and compactor roles independently. Measure each bottleneck before changing instance sizes.",
+      "6. Nov 27 · CloudWatch basic OpenTelemetry enrichment makes AWS service metrics queryable with PromQL. Verify label mappings before migrating production alerts.",
+      "7. Nov 25 · Cloudflare Basin Pipelines now lets you update a sink’s credentials in place. Test rotation and confirm delivery resumes with the expected offsets or record counts.",
+      "8. Nov 27 · India’s Netweb launched Skylus Workspaces for enterprise virtual workspaces. If evaluating it for data teams, verify identity controls and where workspace files persist.",
+      "9. Nov 25 · STTGDC inaugurated a 22 MW data centre in Noida. Teams evaluating it for disaster recovery should verify independent network paths and test failover.",
+      "10. Nov 24 · BigQuery Migration Service added Databricks SQL and Spark SQL translation (Preview). Compare query outputs on a representative dataset before migrating jobs.",
+      "Which change belongs on your next deployment checklist?",
+      "#DataEngineering #BigQuery #ApacheSpark #AWS #CloudInfrastructure"
+    ],
+    "takeaway": "",
+    "category": "3-Day Radar",
+    "format": "Radar",
+    "isoDate": "2026-11-29",
+    "date": "Nov 29, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "BigQuery",
+      "ApacheSpark",
+      "AWS",
+      "CloudInfrastructure"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7532828411925417984",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-29/eaf91fdb84057cf65eb0760a14915dcd26b6ae0f794b50d70379f60eb0b33e78.png",
+    "imageAlt": "Weekly recap · 29 Nov"
+  },
+  {
+    "id": "linkedin-6b014b9ad9cbb430a12b02cb",
+    "title": "A successful copy job is only the first handoff.",
+    "hook": "A successful copy job is only the first handoff.",
+    "body": [
+      "On an Azure lakehouse project, I owned ETL pipelines in Azure Databricks and built seven Azure Data Factory pipelines for ingestion and ETL/ELT. The diagram shows a simplified batch path from that work.",
+      "1. Orchestrate and land. Parameterized ADF Copy activities move source files into ADLS Gen2. Auto Loader tracks discovered files with a checkpoint and ingests them into Bronze Delta tables. These are two separate progress checks.",
+      "2. Validate and transform. Databricks Jobs handles task dependencies. PySpark validation and deduplication shape Silver tables. A malformed record and a failed compute task need different responses, so identify which check failed before retrying.",
+      "3. Model and serve. Delta MERGE supports incremental updates to SCD Type 2 dimensions. Gold facts and dimensions feed Power BI. A clean Delta write still leaves two questions for the handoff: are the outputs fresh, and do the totals reconcile?",
+      "4. Govern and recover. Unity Catalog governs table access and records lineage. If ingestion succeeded but Silver failed, my first recovery check would be the batch boundary, checkpoint state and merge keys. A checkpoint tracks the read progress. Replay safety also depends on how the destination applies changes.",
+      "The batch path handled 5–7 GB per day. A separate streaming workload handled 30–40 GB per day through Event Hubs, Kafka and Spark Structured Streaming.",
+      "The trade-off with separate ingestion and transformation stages is that each stage can be recovered independently when its inputs and writes are designed for replay. The team also has more state to reconcile at each handoff.",
+      "How does your team verify a rerun preserved dimension history before refreshing dashboards?",
+      "#DataEngineering #AzureDataFactory #AzureDatabricks #PySpark #DeltaLake"
+    ],
+    "takeaway": "",
+    "category": "Lakehouse & Architecture",
+    "format": "Deep Dive",
+    "isoDate": "2026-11-21",
+    "date": "Nov 21, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "AzureDataFactory",
+      "AzureDatabricks",
+      "PySpark",
+      "DeltaLake"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7529811843167715330",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-21/2cd2b389d33f15e7d38cdb67bf5ab44085bb2688e28f50e48b2f8c45b3f82b7e.gif",
+    "imageAlt": "A successful copy job is only the first handoff."
+  }
+]
