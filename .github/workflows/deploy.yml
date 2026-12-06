@@ -3,6 +3,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '14,44 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Restore published feed
+        run: |
+          url="https://adityamalviya04692.github.io/Portfolio/linkedin-published.json"
+          status=$(curl -sS --retry 3 -o "$RUNNER_TEMP/feed.json" -w '%{http_code}' "$url")
+          case "$status" in
+            200) node --input-type=module -e '
+              import fs from "node:fs";
+              const path = "src/data/linkedinPublished.json";
+              const saved = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/feed.json"));
+              const seed = JSON.parse(fs.readFileSync(path));
+              const merged = new Map([...saved, ...seed].map(post => [post.id, post]));
+              fs.writeFileSync(path, JSON.stringify([...merged.values()], null, 2) + "\n");' ;;
+            404) echo "First deployment of the feed" ;;
+            *) echo "Could not restore published feed (HTTP $status)"; exit 1 ;;
+          esac
+      - name: Read published Buffer posts
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: |
+          if [ -n "$BUFFER_API_KEY" ]; then
+            node scripts/sync-linkedin.mjs
+          elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "::error::Add the BUFFER_API_KEY repository secret."
+            exit 1
+          fi
+      - run: cp src/data/linkedinPublished.json public/linkedin-published.json
       - run: npm install
       - run: npm run build
       - uses: actions/configure-pages@v5
