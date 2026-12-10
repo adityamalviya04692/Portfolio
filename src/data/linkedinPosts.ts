@@ -20,6 +20,7 @@ export interface LinkedInPost {
   format: LinkedInFormat;
   date: string;
   isoDate: string;
+  sentAt?: string;
   readTime: string;
   tags: string[];
   linkedinUrl: string;
@@ -4864,4 +4865,4 @@ const archivedPosts: LinkedInPost[] = [
 export const LINKEDIN_POSTS: LinkedInPost[] = [
   ...(publishedPosts as LinkedInPost[]),
   ...archivedPosts,
-].sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+].sort((a, b) => b.isoDate.localeCompare(a.isoDate) || (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));

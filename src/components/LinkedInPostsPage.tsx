@@ -600,10 +600,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
     });
   };
 
-  const featuredPost = useMemo(
-    () => LINKEDIN_POSTS.find((p) => p.featured) ?? LINKEDIN_POSTS[0],
-    [],
-  );
+  const featuredPost = LINKEDIN_POSTS[0];
 
   const availableMonths = useMemo(() => {
     const map = new Map<string, number>();
@@ -668,12 +665,13 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
     selectedMonth !== "All" ||
     Boolean(searchQuery.trim());
 
-  const showSpotlight = !hasActiveFilters && currentPageNum === 1 && Boolean(featuredPost);
+  const includeSpotlight = !hasActiveFilters && sortMode === "newest" && Boolean(featuredPost);
+  const showSpotlight = includeSpotlight && currentPageNum === 1;
 
   const gridPosts = useMemo(() => {
-    if (!showSpotlight || !featuredPost || sortMode === "engaging") return filteredPosts;
+    if (!includeSpotlight || !featuredPost) return filteredPosts;
     return filteredPosts.filter((p) => p.id !== featuredPost.id);
-  }, [filteredPosts, showSpotlight, featuredPost, sortMode]);
+  }, [filteredPosts, includeSpotlight, featuredPost]);
 
   const totalPages = Math.max(1, Math.ceil(gridPosts.length / PAGE_SIZE));
   const safePage = Math.min(currentPageNum, totalPages);
@@ -771,6 +769,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
     setSelectedMonth("All");
     setSearchQuery("");
     setCurrentPageNum(1);
+    setSortMode("newest");
     setActiveNavKey("todays-pick");
     if (featuredPost?.video) {
       setCardMediaMode(featuredPost.id, "video");
