@@ -366,6 +366,7 @@ interface DeltaNavbarProps {
   email: string;
   onBlue: boolean;
   currentPage?: "home" | "linkedin";
+  isTransitioning?: boolean;
   onNavigatePage?: (page: "home" | "linkedin", sectionId?: string) => void;
 }
 
@@ -374,10 +375,16 @@ export default function DeltaNavbar({
   email,
   onBlue,
   currentPage = "home",
+  isTransitioning = false,
   onNavigatePage,
 }: DeltaNavbarProps) {
   const { reduced, paused, togglePaused } = useMotionPreference();
   const { introPhase, dockReady } = useIntroState();
+  const isHomeActive = currentPage === "home" && !isTransitioning;
+  const isHomeActiveRef = useRef(isHomeActive);
+  isHomeActiveRef.current = isHomeActive;
+  const syncLiquidOnHomeReturnRef = useRef<(() => void) | null>(null);
+  const wasHomeActiveRef = useRef(isHomeActive);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [burstKey, setBurstKey] = useState<{ id: string; count: number }>({ id: "", count: 0 });
@@ -490,23 +497,39 @@ export default function DeltaNavbar({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    const wasHomeActive = wasHomeActiveRef.current;
+    wasHomeActiveRef.current = isHomeActive;
+    if (!wasHomeActive && isHomeActive) {
+      let raf1 = 0;
+      let raf2 = 0;
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setScrolled(window.scrollY > 28);
+          syncLiquidOnHomeReturnRef.current?.();
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+  }, [isHomeActive]);
+
   // Section-aligned liquid-pipe progress + bold shallow-water wave physics that settle calm when idle
   useEffect(() => {
     const wingsVisible = window.matchMedia("(min-width: 961px)");
     const measureLinkSpans = (wingEl: HTMLDivElement | null, count: number): Array<[number, number]> => {
       const fallback: Array<[number, number]> = Array.from({ length: count }, (_, i) => [i / count, (i + 1) / count]);
       if (!wingEl) return fallback;
-      const wRect = wingEl.getBoundingClientRect();
-      if (wRect.width < 20) return fallback;
+      const wWidth = wingEl.clientWidth;
+      if (wWidth < 20) return fallback;
       const links = Array.from(wingEl.querySelectorAll<HTMLAnchorElement>("a.delta-nav-link"));
       if (links.length !== count) return fallback;
-      return links.map((a) => {
-        const r = a.getBoundingClientRect();
-        return [
-          Math.max(0, Math.min(1, (r.left - wRect.left) / wRect.width)),
-          Math.max(0, Math.min(1, (r.right - wRect.left) / wRect.width)),
-        ];
-      });
+      return links.map((a) => [
+        Math.max(0, Math.min(1, a.offsetLeft / wWidth)),
+        Math.max(0, Math.min(1, (a.offsetLeft + a.offsetWidth) / wWidth)),
+      ]);
     };
 
     // Cache section tops, maxScroll, and wing link spans off the scroll hot path (zero forced reflow on scroll)
@@ -517,6 +540,7 @@ export default function DeltaNavbar({
     let cachedRightSpans: Array<[number, number]> = [[0, 1 / 3], [1 / 3, 2 / 3], [2 / 3, 1]];
 
     const measureLayout = () => {
+      if (!isHomeActiveRef.current) return;
       const y = window.scrollY;
       cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const offset = window.innerHeight * 0.28;
@@ -551,8 +575,17 @@ export default function DeltaNavbar({
 
     // Pure arithmetic mapping from cached layout metrics — zero DOM reads during scroll
     const getSectionAlignedFill = (): { left: number; right: number; overall: number } => {
+      if (!isHomeActiveRef.current) {
+        return { left: targetLeft, right: targetRight, overall: (targetLeft + targetRight) * 0.5 };
+      }
       const y = window.scrollY;
+      if (y <= 2) {
+        return { left: 0, right: 0, overall: 0 };
+      }
       const maxScroll = cachedMaxScroll;
+      if (maxScroll <= 20) {
+        return { left: 0, right: 0, overall: 0 };
+      }
       const tops = cachedTops;
 
       if (!tops) {
@@ -823,7 +856,7 @@ export default function DeltaNavbar({
     };
 
     const onScrollLiquid = () => {
-      if (!wingsVisible.matches) return;
+      if (!wingsVisible.matches || !isHomeActiveRef.current) return;
       if (!rafId) {
         lastTime = performance.now();
         rafId = requestAnimationFrame(tick);
@@ -843,9 +876,10 @@ export default function DeltaNavbar({
 
     let measureRaf = 0;
     const onLayoutChange = () => {
-      if (measureRaf) return;
+      if (!isHomeActiveRef.current || measureRaf) return;
       measureRaf = requestAnimationFrame(() => {
         measureRaf = 0;
+        if (!isHomeActiveRef.current) return;
         measureLayout();
         onScrollLiquid();
       });
@@ -857,7 +891,7 @@ export default function DeltaNavbar({
     window.addEventListener("load", onLayoutChange, { passive: true });
 
     const tick = (now: number) => {
-      if (!wingsVisible.matches) {
+      if (!wingsVisible.matches || !isHomeActiveRef.current) {
         rafId = 0;
         return;
       }
@@ -958,8 +992,71 @@ export default function DeltaNavbar({
       rafId = settled ? 0 : requestAnimationFrame(tick);
     };
 
+    syncLiquidOnHomeReturnRef.current = () => {
+      if (!wingsVisible.matches || !isHomeActiveRef.current) return;
+      measureLayout();
+      const next = getSectionAlignedFill();
+      targetLeft = next.left;
+      targetRight = next.right;
+      fillLeft = next.left;
+      fillRight = next.right;
+      velLeft = 0;
+      velRight = 0;
+      prevVelLeft = 0;
+      prevVelRight = 0;
+      surge = 0;
+      calmFactor = 0;
+      lastY = window.scrollY;
+      leftSurf.h.fill(0);
+      leftSurf.v.fill(0);
+      rightSurf.h.fill(0);
+      rightSurf.v.fill(0);
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      updateWing(
+        fillLeft,
+        leftSurf,
+        leftBackRef.current,
+        leftFrontRef.current,
+        leftClipRef.current,
+        leftInnerFrostRef.current,
+        leftHaloRef.current,
+        leftRimCyanRef.current,
+        leftRimWhiteRef.current,
+        leftSlashRef.current,
+        leftDrop1Ref.current,
+        leftDrop2Ref.current,
+        leftSubmergedRef.current,
+        0,
+        0,
+      );
+      updateWing(
+        fillRight,
+        rightSurf,
+        rightBackRef.current,
+        rightFrontRef.current,
+        rightClipRef.current,
+        rightInnerFrostRef.current,
+        rightHaloRef.current,
+        rightRimCyanRef.current,
+        rightRimWhiteRef.current,
+        rightSlashRef.current,
+        rightDrop1Ref.current,
+        rightDrop2Ref.current,
+        rightSubmergedRef.current,
+        1.5,
+        0,
+      );
+      if (logoBuoyRef.current) {
+        logoBuoyRef.current.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+      }
+    };
+
     rafId = requestAnimationFrame(tick);
     return () => {
+      syncLiquidOnHomeReturnRef.current = null;
       cancelAnimationFrame(rafId);
       cancelAnimationFrame(measureRaf);
       bodyResizeObserver?.disconnect();
@@ -1207,7 +1304,7 @@ export default function DeltaNavbar({
                     setLogoFlipCount((c) => c + 1);
                     setLogoHovered(false);
                     if (currentPage === "linkedin" && onNavigatePage) {
-                      onNavigatePage("home", "home");
+                      onNavigatePage("home");
                     } else {
                       if (window.location.hash) {
                         window.history.replaceState(null, "", window.location.pathname + window.location.search);

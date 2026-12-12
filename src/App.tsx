@@ -264,7 +264,7 @@ function Portfolio() {
     }
     ++navSeqRef.current;
     const wasOnContent = currentPageRef.current !== "home";
-    const targetId = sectionId || "home";
+    const targetId = sectionId || (wasOnContent ? "__restore__" : "home");
     pendingSectionRef.current = targetId;
     if (wasOnContent) {
       if (reducedRef.current) {
@@ -279,7 +279,7 @@ function Portfolio() {
     }
     currentPageRef.current = "home";
     setCurrentPage("home");
-    if (targetId === "home") {
+    if (targetId === "home" || targetId === "__restore__") {
       if (window.location.hash) {
         if (wasOnContent) {
           window.history.pushState(null, "", cleanBaseUrl());
@@ -320,6 +320,8 @@ function Portfolio() {
         return;
       }
       ++navSeqRef.current;
+      const hashFragment = window.location.hash.slice(1);
+      pendingSectionRef.current = hashFragment || "__restore__";
       if (reducedRef.current) {
         setTransitionPhase("idle");
         setContentMounted(false);
@@ -358,15 +360,22 @@ function Portfolio() {
         setContentMounted(false);
         const pending = pendingSectionRef.current;
         pendingSectionRef.current = null;
+        const restoreY = pending === "__restore__" ? homeScrollRef.current : null;
         requestAnimationFrame(() => {
-          window.dispatchEvent(new Event("monitorinvalidate"));
-          window.dispatchEvent(new Event("resize"));
-          if (pending && pending !== "home") {
+          if (restoreY !== null) {
+            lenisRef.current?.scrollTo(restoreY, { immediate: true });
+            window.scrollTo({ top: restoreY, behavior: "instant" });
+          } else if (pending && pending !== "home") {
             const target = document.getElementById(pending === "profile" ? "about" : pending);
             target?.scrollIntoView({ behavior: "instant", block: "start" });
+            lenisRef.current?.scrollTo(window.scrollY, { immediate: true });
           } else if (pending === "home") {
+            lenisRef.current?.scrollTo(0, { immediate: true });
             window.scrollTo({ top: 0, behavior: "instant" });
           }
+          window.dispatchEvent(new Event("monitorinvalidate"));
+          window.dispatchEvent(new Event("resize"));
+          window.dispatchEvent(new Event("scroll"));
         });
       }
     }, 765);
@@ -413,6 +422,8 @@ function Portfolio() {
   const [active, setActive] = useState("home"),
     [copied, setCopied] = useState(false),
     [caseOpen, setCaseOpen] = useState(false);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const dialog = useRef<HTMLDialogElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -457,9 +468,16 @@ function Portfolio() {
     if (currentPage !== "home") return;
     const isSlidingHome = transitionPhaseRef.current === "to-home";
     const frame = requestAnimationFrame(() => {
-      if (isSlidingHome) return;
+      if (isSlidingHome || transitionPhaseRef.current === "to-home") return;
       const pending = pendingSectionRef.current;
       pendingSectionRef.current = null;
+      if (pending === "__restore__") {
+        lenisRef.current?.scrollTo(homeScrollRef.current, { immediate: true });
+        window.scrollTo({ top: homeScrollRef.current, behavior: "instant" });
+        window.dispatchEvent(new Event("resize"));
+        window.dispatchEvent(new Event("scroll"));
+        return;
+      }
       const fragment = pending || window.location.hash.slice(1);
       const target = document.getElementById(fragment === "profile" ? "about" : fragment);
       if (target && fragment !== "home") {
@@ -475,6 +493,7 @@ function Portfolio() {
     let sectionTops: Array<{ id: string; top: number }> = [];
     let threshold = window.innerHeight * 0.35;
     const measureSections = () => {
+      if (transitionPhaseRef.current !== "idle") return;
       const y = window.scrollY;
       threshold = window.innerHeight * 0.35;
       sectionTops = sections.map((s) => ({
@@ -484,9 +503,10 @@ function Portfolio() {
     };
     measureSections();
     let scheduled = 0;
-    let lastActive = "home";
+    let lastActive = activeRef.current;
     const update = () => {
       scheduled = 0;
+      if (transitionPhaseRef.current !== "idle" || sectionTops.length === 0) return;
       const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const probe = window.scrollY + threshold;
       let current = "home";
@@ -555,6 +575,7 @@ function Portfolio() {
         email={email}
         onBlue={currentPage === "home" && ["about", "education", "experience", "contact"].includes(active)}
         currentPage={currentPage}
+        isTransitioning={transitionPhase !== "idle"}
         onNavigatePage={navigatePage}
       />
       <div className={`spaces-stage ${transitionPhase !== "idle" ? "is-transitioning" : ""}`}>
@@ -574,7 +595,16 @@ function Portfolio() {
                   "--clip-top": `${homeScrollRef.current}px`,
                 } as CSSProperties)
               : transitionPhase === "to-home"
-                ? { transformOrigin: "50% 50vh" }
+                ? ({
+                    position: "fixed",
+                    top: -(pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0),
+                    left: 0,
+                    width: "100vw",
+                    zIndex: 5,
+                    pointerEvents: "none",
+                    transformOrigin: `50% calc(${pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0}px + 50vh)`,
+                    "--clip-top": `${pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0}px`,
+                  } as CSSProperties)
                 : undefined
           }
           aria-hidden={currentPage === "linkedin"}

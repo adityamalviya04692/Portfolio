@@ -5002,9 +5002,6 @@ html[data-theme="dark"] .spaces-pane {
 }
 
 .spaces-pane.anim-enter-from-left {
-  position: relative;
-  z-index: 5;
-  height: 100svh;
   animation: macos-space-enter-from-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -5077,18 +5074,22 @@ html[data-theme="dark"] .spaces-pane {
   0% {
     transform: translate3d(-102vw, 14px, 0) scale(0.9);
     border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
   }
   24% {
     transform: translate3d(-102vw, 14px, 0) scale(0.9);
     border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
   }
   76% {
     transform: translate3d(0, 14px, 0) scale(0.9);
     border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
     border-radius: 0px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
   }
 }
 
