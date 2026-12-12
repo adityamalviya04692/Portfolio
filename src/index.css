@@ -1310,12 +1310,12 @@ footer > a:not(.monogram) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html:not([data-motion="on"]) {
     scroll-behavior: auto;
   }
-  *,
-  *:before,
-  *:after {
+  html:not([data-motion="on"]) *,
+  html:not([data-motion="on"]) *:before,
+  html:not([data-motion="on"]) *:after {
     animation: none !important;
     transition: none !important;
   }
@@ -2949,20 +2949,20 @@ html[data-motion="off"] .scan-beam {
   display: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-scroll {
+  html:not([data-motion="on"]) .hero-scroll {
     height: auto;
     min-height: 0;
   }
-  .avatar-journey {
+  html:not([data-motion="on"]) .avatar-journey {
     height: 100svh;
     min-height: 670px;
   }
-  .hero-frame,
-  .portal-sticky {
+  html:not([data-motion="on"]) .hero-frame,
+  html:not([data-motion="on"]) .portal-sticky {
     position: relative;
   }
-  .avatar-hologram,
-  .scan-beam {
+  html:not([data-motion="on"]) .avatar-hologram,
+  html:not([data-motion="on"]) .scan-beam {
     display: none;
   }
 }
@@ -4951,4 +4951,154 @@ html[data-theme="dark"] #research.research-section {
     padding-top: 58px;
     padding-bottom: 50px;
   }
+}
+
+/* ==========================================================================
+   macOS 3-Finger Pull-Back + Horizontal Spaces Desktop Switch Stage
+   Kept in the eager root stylesheet so transitions work on first click before
+   any lazy Content route chunk loads.
+   ========================================================================== */
+.spaces-stage {
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+
+.spaces-stage.is-transitioning {
+  background: var(--section-blue);
+}
+
+.spaces-pane {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--cream);
+}
+
+html[data-theme="dark"] .spaces-pane {
+  background: var(--night);
+}
+
+.spaces-pane.is-sliding {
+  will-change: transform, clip-path, border-radius;
+  overflow: hidden;
+  filter: drop-shadow(0 28px 64px rgba(4, 10, 32, 0.45));
+}
+
+.spaces-pane.anim-exit-left {
+  animation: macos-space-exit-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.spaces-pane.anim-enter-from-right {
+  position: relative;
+  z-index: 6;
+  height: 100svh;
+  animation: macos-space-enter-from-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.spaces-pane.anim-exit-right {
+  animation: macos-space-exit-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.spaces-pane.anim-enter-from-left {
+  position: relative;
+  z-index: 5;
+  height: 100svh;
+  animation: macos-space-enter-from-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes macos-space-exit-left {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
+  }
+  24% {
+    transform: translate3d(0, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+  76% {
+    transform: translate3d(-102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+  100% {
+    transform: translate3d(-102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+}
+
+@keyframes macos-space-enter-from-right {
+  0% {
+    transform: translate3d(102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  24% {
+    transform: translate3d(102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  76% {
+    transform: translate3d(0, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0px;
+  }
+}
+
+@keyframes macos-space-exit-right {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
+  }
+  24% {
+    transform: translate3d(0, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+  76% {
+    transform: translate3d(102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+  100% {
+    transform: translate3d(102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
+  }
+}
+
+@keyframes macos-space-enter-from-left {
+  0% {
+    transform: translate3d(-102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  24% {
+    transform: translate3d(-102vw, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  76% {
+    transform: translate3d(0, 14px, 0) scale(0.9);
+    border-radius: 26px;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 0px;
+  }
+}
+
+.spaces-home.is-parked {
+  position: fixed;
+  top: 0;
+  left: -200vw;
+  width: 100vw;
+  height: 100svh;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
 }

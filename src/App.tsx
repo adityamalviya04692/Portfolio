@@ -41,10 +41,26 @@ import {
   MotionSystem,
   Reveal,
   Scramble,
+  useIntroState,
   useMotionPreference,
 } from "./components/MotionSystem";
 
-const loadLinkedInPostsPage = () => import("./components/LinkedInPostsPage");
+let linkedInPageLoaded = false;
+let linkedInPagePromise: Promise<typeof import("./components/LinkedInPostsPage")> | null = null;
+const loadLinkedInPostsPage = () => {
+  if (!linkedInPagePromise) {
+    linkedInPagePromise = import("./components/LinkedInPostsPage")
+      .then((mod) => {
+        linkedInPageLoaded = true;
+        return mod;
+      })
+      .catch((err) => {
+        linkedInPagePromise = null;
+        throw err;
+      });
+  }
+  return linkedInPagePromise;
+};
 const LinkedInPostsPage = lazy(loadLinkedInPostsPage);
 const ProjectVideoDialog = lazy(() => import("./components/ProjectVideoDialog"));
 const LOGO_ANGLES = Array.from({ length: 12 }, (_, index) => index * 30);
@@ -157,6 +173,8 @@ function isLinkedInHash(hash: string): boolean {
 const cleanBaseUrl = () => window.location.pathname + window.location.search;
 
 function Portfolio() {
+  const { reduced } = useMotionPreference();
+  const { introPhase } = useIntroState();
   const [currentPage, setCurrentPage] = useState<"home" | "linkedin">(() =>
     isLinkedInHash(window.location.hash) ? "linkedin" : "home",
   );
@@ -164,6 +182,13 @@ function Portfolio() {
     isLinkedInHash(window.location.hash),
   );
   const [transitionPhase, setTransitionPhase] = useState<"idle" | "to-content" | "to-home">("idle");
+  const currentPageRef = useRef(currentPage);
+  currentPageRef.current = currentPage;
+  const transitionPhaseRef = useRef(transitionPhase);
+  transitionPhaseRef.current = transitionPhase;
+  const reducedRef = useRef(reduced);
+  reducedRef.current = reduced;
+  const navSeqRef = useRef(0);
   const homeScrollRef = useRef(0);
   const contentScrollRef = useRef(0);
   const pendingSectionRef = useRef<string | null>(null);
@@ -175,36 +200,84 @@ function Portfolio() {
     }
   }, []);
 
-  const navigatePage = (page: "home" | "linkedin", sectionId?: string) => {
-    if (page === "linkedin") {
-      void loadLinkedInPostsPage();
-      if (currentPage !== "linkedin") {
-        homeScrollRef.current = window.scrollY;
-        setContentMounted(true);
-        setTransitionPhase("to-content");
-        lenisRef.current?.scrollTo(0, { immediate: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }
-      const nextHash = sectionId
-        ? `#/content?post=${encodeURIComponent(sectionId)}`
-        : "#/content";
+  // Preload the Content route chunk in idle time after the intro settles so desktop switches start instantaneously
+  useEffect(() => {
+    if (introPhase !== "complete" || linkedInPageLoaded) return;
+    let cancelled = false;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const preload = () => {
+      if (!cancelled) void loadLinkedInPostsPage().catch(() => {});
+    };
+    if (typeof win.requestIdleCallback === "function") {
+      const id = win.requestIdleCallback(preload, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(id);
+      };
+    }
+    const id = window.setTimeout(preload, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+    };
+  }, [introPhase]);
+
+  const commitToContent = (nextHash?: string) => {
+    if (currentPageRef.current !== "linkedin") {
+      homeScrollRef.current = window.scrollY;
+      setContentMounted(true);
+      setTransitionPhase(reducedRef.current ? "idle" : "to-content");
+      lenisRef.current?.scrollTo(0, { immediate: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      currentPageRef.current = "linkedin";
       setCurrentPage("linkedin");
+    }
+    if (nextHash) {
       if (window.location.hash !== nextHash) {
         window.location.hash = nextHash;
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
+    }
+  };
+
+  const navigatePage = (page: "home" | "linkedin", sectionId?: string) => {
+    if (page === "linkedin") {
+      const nextHash = sectionId
+        ? `#/content?post=${encodeURIComponent(sectionId)}`
+        : "#/content";
+      if (linkedInPageLoaded || currentPageRef.current === "linkedin") {
+        commitToContent(nextHash);
+        return;
+      }
+      const seq = ++navSeqRef.current;
+      void loadLinkedInPostsPage()
+        .catch(() => {})
+        .finally(() => {
+          if (navSeqRef.current !== seq) return;
+          commitToContent(nextHash);
+        });
       return;
     }
-    const wasOnContent = currentPage !== "home";
+    ++navSeqRef.current;
+    const wasOnContent = currentPageRef.current !== "home";
+    const targetId = sectionId || "home";
+    pendingSectionRef.current = targetId;
     if (wasOnContent) {
-      contentScrollRef.current = window.scrollY;
-      setTransitionPhase("to-home");
+      if (reducedRef.current) {
+        setTransitionPhase("idle");
+        setContentMounted(false);
+      } else {
+        contentScrollRef.current = window.scrollY;
+        setTransitionPhase("to-home");
+      }
       lenisRef.current?.scrollTo(0, { immediate: true });
       window.scrollTo({ top: 0, behavior: "instant" });
     }
-    const targetId = sectionId || "home";
-    pendingSectionRef.current = targetId;
+    currentPageRef.current = "home";
     setCurrentPage("home");
     if (targetId === "home") {
       if (window.location.hash) {
@@ -231,22 +304,33 @@ function Portfolio() {
         window.history.replaceState(null, "", cleanBaseUrl());
       }
       const nextPage = isLinkedInHash(window.location.hash) ? "linkedin" : "home";
-      setCurrentPage((prev) => {
-        if (prev !== nextPage) {
-          if (nextPage === "linkedin") {
-            void loadLinkedInPostsPage();
-            homeScrollRef.current = window.scrollY;
-            setContentMounted(true);
-            setTransitionPhase("to-content");
-          } else {
-            contentScrollRef.current = window.scrollY;
-            setTransitionPhase("to-home");
-          }
-          lenisRef.current?.scrollTo(0, { immediate: true });
-          window.scrollTo({ top: 0, behavior: "instant" });
+      if (nextPage === currentPageRef.current) return;
+      if (nextPage === "linkedin") {
+        if (linkedInPageLoaded) {
+          commitToContent();
+          return;
         }
-        return nextPage;
-      });
+        const seq = ++navSeqRef.current;
+        void loadLinkedInPostsPage()
+          .catch(() => {})
+          .finally(() => {
+            if (navSeqRef.current !== seq || !isLinkedInHash(window.location.hash)) return;
+            commitToContent();
+          });
+        return;
+      }
+      ++navSeqRef.current;
+      if (reducedRef.current) {
+        setTransitionPhase("idle");
+        setContentMounted(false);
+      } else {
+        contentScrollRef.current = window.scrollY;
+        setTransitionPhase("to-home");
+      }
+      lenisRef.current?.scrollTo(0, { immediate: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      currentPageRef.current = "home";
+      setCurrentPage("home");
     };
     window.addEventListener("hashchange", onRouteChange);
     window.addEventListener("popstate", onRouteChange);
@@ -272,9 +356,17 @@ function Portfolio() {
       setTransitionPhase("idle");
       if (returningHome) {
         setContentMounted(false);
+        const pending = pendingSectionRef.current;
+        pendingSectionRef.current = null;
         requestAnimationFrame(() => {
           window.dispatchEvent(new Event("monitorinvalidate"));
           window.dispatchEvent(new Event("resize"));
+          if (pending && pending !== "home") {
+            const target = document.getElementById(pending === "profile" ? "about" : pending);
+            target?.scrollIntoView({ behavior: "instant", block: "start" });
+          } else if (pending === "home") {
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }
         });
       }
     }, 765);
@@ -321,8 +413,7 @@ function Portfolio() {
   const [active, setActive] = useState("home"),
     [copied, setCopied] = useState(false),
     [caseOpen, setCaseOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null),
-    { reduced } = useMotionPreference();
+  const dialog = useRef<HTMLDialogElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
   // Unified smooth-scroll authority via Lenis synced to Framer Motion's frame clock
@@ -364,11 +455,13 @@ function Portfolio() {
   }, []);
   useEffect(() => {
     if (currentPage !== "home") return;
-    const pending = pendingSectionRef.current;
-    pendingSectionRef.current = null;
-    const fragment = pending || window.location.hash.slice(1);
-    const target = document.getElementById(fragment === "profile" ? "about" : fragment);
+    const isSlidingHome = transitionPhaseRef.current === "to-home";
     const frame = requestAnimationFrame(() => {
+      if (isSlidingHome) return;
+      const pending = pendingSectionRef.current;
+      pendingSectionRef.current = null;
+      const fragment = pending || window.location.hash.slice(1);
+      const target = document.getElementById(fragment === "profile" ? "about" : fragment);
       if (target && fragment !== "home") {
         target.scrollIntoView({ behavior: "instant", block: "start" });
       } else if (pending === "home") {
