@@ -236,40 +236,40 @@
       "highlight": true
     },
     {
-      "id": "corpus",
-      "image": "assets/projects/corpus.webp",
-      "imageAlt": "Corpus landing page: 'Search your documents, query your tables.' over a green-to-violet WebGL shader canvas with a live interactive query preview",
-      "github": "https://github.com/adityamalviya04692/Project-Corpus",
-      "document": "documents/corpus-case-study.pdf",
-      "presentation": "documents/corpus-case-study.pptx",
-      "problem": "Document chat tools give fluent answers you cannot verify, keep reports and datasets in separate tools, and need files uploaded to a paid API.",
-      "approach": "I built a browser-native RAG and analytics workspace: hybrid retrieval with intent routing and sentence-level citations, plus DuckDB tables with profiling, natural-language SQL and dbt contract export.",
-      "title": "Corpus",
-      "subtitle": "Ask your documents, query your data — RAG + DuckDB in the browser",
-      "cardSummary": "Ask questions across documents or query structured data in your browser.",
-      "category": "AI Engineering · Data Engineering",
-      "description": "Cited answers across PDFs, Word and Markdown, side-by-side document comparison, and plain-English questions over CSV and Parquet that become guarded, self-correcting DuckDB SQL. Gemma 4 runs free on WebGPU; retrieval is scored live with hit@k and MRR.",
+      "id": "datalens",
+      "image": "assets/projects/datalens.webp",
+      "imageAlt": "DataLens quality score and computed insights in its yellow and black profiling workspace",
+      "github": "https://github.com/adityamalviya04692/Project-DataLens",
+      "document": "documents/datalens-case-study.pdf",
+      "presentation": "documents/datalens-case-study.pptx",
+      "problem": "A file can look ready for analysis while duplicates, missing values and type problems distort the result.",
+      "approach": "I built a local DuckDB profiling engine with explainable quality scores, adaptive charts and cleaning steps that generate reproducible SQL.",
+      "title": "DataLens",
+      "subtitle": "Browser-native data profiling and quality workspace",
+      "cardSummary": "Profile local datasets and pinpoint quality issues without uploading files.",
+      "category": "Data Quality · Analytics Engineering",
+      "description": "Privacy-first workspace for profiling CSV, Parquet, JSON and Excel files entirely in the browser. DuckDB-WASM powers set-based profiling, explainable quality scoring, adaptive visualizations, a SQL console and reproducible cleaning exports without uploading source data.",
       "stack": [
-        "Gemma 4",
-        "WebGPU",
-        "Transformers.js",
         "DuckDB-WASM",
-        "React",
         "TypeScript",
-        "ECharts"
+        "React 19",
+        "Apache ECharts",
+        "Apache Arrow",
+        "Vitest",
+        "GitHub Actions"
       ],
       "metrics": [
         {
-          "value": "1.00 MRR",
-          "label": "Hybrid retrieval on golden set"
+          "value": "4 formats",
+          "label": "CSV · Parquet · JSON · Excel"
         },
         {
-          "value": "0 servers",
-          "label": "Files never leave the browser"
+          "value": "0 uploads",
+          "label": "Runs locally in the browser"
         }
       ],
-      "year": "Oct 2026 — Present",
-      "link": "https://adityamalviya04692.github.io/Project-Corpus/",
+      "year": "Jul 2024 — Present",
+      "link": "https://adityamalviya04692.github.io/Project-DataLens/",
       "highlight": true
     },
     {
@@ -306,43 +306,6 @@
       ],
       "year": "Oct 2026 — Present",
       "link": "https://adityamalviya04692.github.io/Project-Orchestra/",
-      "highlight": true
-    },
-    {
-      "id": "flowforge",
-      "image": "assets/projects/flowforge.webp",
-      "imageAlt": "FlowForge green terminal-style workspace with a visual transformation graph and step inspector",
-      "github": "https://github.com/adityamalviya04692/Project-FlowForge",
-      "document": "documents/flowforge-case-study.pdf",
-      "presentation": "documents/flowforge-case-study.pptx",
-      "problem": "A visual pipeline is hard to trust when its transformations, intermediate results and exported code are hidden.",
-      "approach": "I built a graph-based workspace with step previews, topology validation, schema-aware joins and readable exports for SQL, PySpark and dbt.",
-      "title": "FlowForge",
-      "subtitle": "Visual ETL builder with production-code export",
-      "cardSummary": "Build ETL pipelines visually and export runnable SQL or PySpark code.",
-      "category": "Data Engineering · Developer Tooling",
-      "description": "Graph-based ETL designer with local DuckDB-WASM execution, schema-aware joins and data-quality checks. A pipeline graph generates DuckDB SQL, Spark SQL, PySpark and dbt project files that can be inspected before deployment.",
-      "stack": [
-        "DuckDB-WASM",
-        "TypeScript",
-        "React Flow",
-        "Spark SQL",
-        "PySpark",
-        "dbt",
-        "Vitest"
-      ],
-      "metrics": [
-        {
-          "value": "12",
-          "label": "Pipeline step types"
-        },
-        {
-          "value": "4 targets",
-          "label": "SQL · Spark · PySpark · dbt"
-        }
-      ],
-      "year": "Oct 2026 — Present",
-      "link": "https://adityamalviya04692.github.io/Project-FlowForge/",
       "highlight": true
     },
     {
@@ -383,40 +346,40 @@
       "highlight": true
     },
     {
-      "id": "datalens",
-      "image": "assets/projects/datalens.webp",
-      "imageAlt": "DataLens quality score and computed insights in its yellow and black profiling workspace",
-      "github": "https://github.com/adityamalviya04692/Project-DataLens",
-      "document": "documents/datalens-case-study.pdf",
-      "presentation": "documents/datalens-case-study.pptx",
-      "problem": "A file can look ready for analysis while duplicates, missing values and type problems distort the result.",
-      "approach": "I built a local DuckDB profiling engine with explainable quality scores, adaptive charts and cleaning steps that generate reproducible SQL.",
-      "title": "DataLens",
-      "subtitle": "Browser-native data profiling and quality workspace",
-      "cardSummary": "Profile local datasets and pinpoint quality issues without uploading files.",
-      "category": "Data Quality · Analytics Engineering",
-      "description": "Privacy-first workspace for profiling CSV, Parquet, JSON and Excel files entirely in the browser. DuckDB-WASM powers set-based profiling, explainable quality scoring, adaptive visualizations, a SQL console and reproducible cleaning exports without uploading source data.",
+      "id": "flowforge",
+      "image": "assets/projects/flowforge.webp",
+      "imageAlt": "FlowForge green terminal-style workspace with a visual transformation graph and step inspector",
+      "github": "https://github.com/adityamalviya04692/Project-FlowForge",
+      "document": "documents/flowforge-case-study.pdf",
+      "presentation": "documents/flowforge-case-study.pptx",
+      "problem": "A visual pipeline is hard to trust when its transformations, intermediate results and exported code are hidden.",
+      "approach": "I built a graph-based workspace with step previews, topology validation, schema-aware joins and readable exports for SQL, PySpark and dbt.",
+      "title": "FlowForge",
+      "subtitle": "Visual ETL builder with production-code export",
+      "cardSummary": "Build ETL pipelines visually and export runnable SQL or PySpark code.",
+      "category": "Data Engineering · Developer Tooling",
+      "description": "Graph-based ETL designer with local DuckDB-WASM execution, schema-aware joins and data-quality checks. A pipeline graph generates DuckDB SQL, Spark SQL, PySpark and dbt project files that can be inspected before deployment.",
       "stack": [
         "DuckDB-WASM",
         "TypeScript",
-        "React 19",
-        "Apache ECharts",
-        "Apache Arrow",
-        "Vitest",
-        "GitHub Actions"
+        "React Flow",
+        "Spark SQL",
+        "PySpark",
+        "dbt",
+        "Vitest"
       ],
       "metrics": [
         {
-          "value": "4 formats",
-          "label": "CSV · Parquet · JSON · Excel"
+          "value": "12",
+          "label": "Pipeline step types"
         },
         {
-          "value": "0 uploads",
-          "label": "Runs locally in the browser"
+          "value": "4 targets",
+          "label": "SQL · Spark · PySpark · dbt"
         }
       ],
-      "year": "Jul 2024 — Present",
-      "link": "https://adityamalviya04692.github.io/Project-DataLens/",
+      "year": "Oct 2026 — Present",
+      "link": "https://adityamalviya04692.github.io/Project-FlowForge/",
       "highlight": true
     },
     {
@@ -452,6 +415,43 @@
       ],
       "year": "Apr 2023 — Present",
       "link": "https://adityamalviya04692.github.io/Project-QueryRoom/",
+      "highlight": true
+    },
+    {
+      "id": "corpus",
+      "image": "assets/projects/corpus.webp",
+      "imageAlt": "Corpus landing page: 'Search your documents, query your tables.' over a green-to-violet WebGL shader canvas with a live interactive query preview",
+      "github": "https://github.com/adityamalviya04692/Project-Corpus",
+      "document": "documents/corpus-case-study.pdf",
+      "presentation": "documents/corpus-case-study.pptx",
+      "problem": "Document chat tools give fluent answers you cannot verify, keep reports and datasets in separate tools, and need files uploaded to a paid API.",
+      "approach": "I built a browser-native RAG and analytics workspace: hybrid retrieval with intent routing and sentence-level citations, plus DuckDB tables with profiling, natural-language SQL and dbt contract export.",
+      "title": "Corpus",
+      "subtitle": "Ask your documents, query your data — RAG + DuckDB in the browser",
+      "cardSummary": "Ask questions across documents or query structured data in your browser.",
+      "category": "AI Engineering · Data Engineering",
+      "description": "Cited answers across PDFs, Word and Markdown, side-by-side document comparison, and plain-English questions over CSV and Parquet that become guarded, self-correcting DuckDB SQL. Gemma 4 runs free on WebGPU; retrieval is scored live with hit@k and MRR.",
+      "stack": [
+        "Gemma 4",
+        "WebGPU",
+        "Transformers.js",
+        "DuckDB-WASM",
+        "React",
+        "TypeScript",
+        "ECharts"
+      ],
+      "metrics": [
+        {
+          "value": "1.00 MRR",
+          "label": "Hybrid retrieval on golden set"
+        },
+        {
+          "value": "0 servers",
+          "label": "Files never leave the browser"
+        }
+      ],
+      "year": "Oct 2026 — Present",
+      "link": "https://adityamalviya04692.github.io/Project-Corpus/",
       "highlight": true
     },
     {
