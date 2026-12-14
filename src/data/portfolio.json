@@ -238,7 +238,7 @@
     {
       "id": "corpus",
       "image": "assets/projects/corpus.webp",
-      "imageAlt": "Corpus landing page: 'Ask your documents. Query your data.' beside a chat preview with citations and a SQL bar chart",
+      "imageAlt": "Corpus landing page: 'Search your documents, query your tables.' over a green-to-violet WebGL shader canvas with a live interactive query preview",
       "github": "https://github.com/adityamalviya04692/Project-Corpus",
       "document": "documents/corpus-case-study.pdf",
       "presentation": "documents/corpus-case-study.pptx",
