@@ -4529,19 +4529,42 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
   .research-paper, .research-note { transition: none; }
 }
 
-/* A selected evidence note opens above the paper while the paper makes room. */
-.research-note { cursor: pointer; rotate: 0deg; transition: transform 620ms linear(0, .035, .13, .3, .5, .69, .84, .95, 1.025, 1.04, 1.025, 1), rotate 620ms ease, width 620ms ease, box-shadow 620ms ease, z-index 0s 620ms; }
+/* Drive the outward arc and the stacking order from one reversible timeline. */
+@property --sheet-lift {
+  syntax: "<number>";
+  initial-value: 0;
+  inherits: false;
+}
+.research-note { cursor: pointer; }
 .research-note:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-.research-note-skew { rotate: -7deg; }
-.research-note-aqe { rotate: 6deg; }
-.research-note-salt { rotate: 5deg; }
-.research-note-trigger { rotate: 4deg; }
-.research-note-replication { rotate: 7deg; }
-.research-note-method { rotate: -5deg; }
-.research-note-model { rotate: -4deg; }
-.research-paper.is-shifted { transform: translateX(26px) rotate(-1deg); }
-.research-note.is-open { z-index: 3; width: 60%; rotate: 0deg; transform: translate(17%, -10%); box-shadow: 0 28px 55px #102b7960; transition-delay: 0s, 0s, 0s, 0s, 180ms; }
-.research-note-aqe.is-open, .research-note-trigger.is-open, .research-note-replication.is-open { transform: translate(-28%, -10%); }
+@media (min-width: 761px) {
+  .research-note-skew { --tilt: -7deg; }
+  .research-note-aqe { --tilt: 6deg; }
+  .research-note-salt { --tilt: 5deg; }
+  .research-note-trigger { --tilt: 4deg; }
+  .research-note-replication { --tilt: 7deg; }
+  .research-note-method { --tilt: -5deg; }
+  .research-note-model { --tilt: -4deg; }
+  .research-note {
+    --side: -1;
+    --arc: sin(calc(var(--sheet-lift) * 180deg));
+    --lift: var(--sheet-lift);
+    z-index: calc(1 + 2 * round(nearest, var(--lift), 1));
+    transform: translate(
+      calc(var(--side) * (60% * var(--arc) - 38% * var(--lift))),
+      calc(-12% * var(--arc) - 5% * var(--lift)))
+      perspective(950px) rotateY(calc(var(--side) * -76deg * var(--arc)))
+      rotate(calc(var(--tilt) * (1 - var(--lift))))
+      scale(calc(1 + .23 * var(--lift)));
+    transition: --sheet-lift 820ms cubic-bezier(.38, 0, .24, 1), box-shadow 560ms ease;
+  }
+  .research-note:is(.research-note-aqe,.research-note-trigger,.research-note-replication) { --side: 1; }
+  .research-note.is-open { --sheet-lift: 1; box-shadow: 0 24px 46px #102b794d; }
+  .research-paper.is-shifted { transform: rotate(-1deg) scale(.98); }
+  @supports not (z-index: round(nearest, 1, 1)) {
+    .research-note.is-open { z-index: 3; transform: translateY(-8px); }
+  }
+}
 @media (min-width: 1024px) and (min-height: 700px) {
   .research-section { padding-block: 32px; }
   .research-section .section-heading { margin-bottom: 12px; }
@@ -4560,7 +4583,7 @@ html[data-theme='dark'] .research-note span { color: #554f47; }
   .research-note-method { bottom: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .research-note { transition: none; }
+  html:not([data-motion="on"]) .research-note { transition: none; }
 }
 
 #freelance {padding-inline:0;padding-top:0;overflow-x:clip;overflow-y:visible}
