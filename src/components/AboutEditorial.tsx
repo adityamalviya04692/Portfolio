@@ -67,7 +67,7 @@ export default function AboutEditorial({ onIntro }: { onIntro: (trigger: HTMLBut
             </figcaption>
           </figure>
           <div className="about-editorial-bio">
-            <p>I’m a <em>Senior Data Engineer at TCS</em> with nearly five years of experience across <em>Rolls-Royce Digital</em> and <em>Avery Dennison (Smartrac)</em>. I lead a four-person team and build Azure lakehouse pipelines with PySpark, Databricks, and Data Factory.</p>
+            <p>I’m a <em>Senior Data Engineer at TCS</em> with 5 years of experience across <em>Rolls-Royce Digital</em> and <em>Avery Dennison (Smartrac)</em>. I lead a four-person team and build Azure lakehouse pipelines with PySpark, Databricks, and Data Factory.</p>
             <p>My favorite kind of fix? A <em>skewed join</em> that gives everyone their evening back.</p>
             <a href={asset(data.profile.resume)} target="_blank" rel="noreferrer">Download résumé <ArrowUpRight size={13} /></a>
             <a href={asset(data.profile.resumeDocx)} download>Download DOCX for applications</a>
