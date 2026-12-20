@@ -4028,19 +4028,19 @@ html[data-theme="dark"] .showcase-film-play {
   position: absolute;
   inset: -0.5px 0 auto;
   padding-top: 2.4%;
-  background: #050505;
+  background: var(--thumbnail-bg);
   pointer-events: none;
 }
 .carousel-artwork img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 /* Accent and brand colors from the eight project sites. */
-.showcase-behaviorlab { --project-accent: #28766c; }
+.showcase-behaviorlab { --thumbnail-bg: #fafbf8; --project-accent: #28766c; }
 .showcase-reporeel { --project-accent: #ef392b; --project-on-accent: #0b0b0b; }
-.showcase-corpus { --project-accent: #0a7a5d; }
-.showcase-orchestra { --project-accent: #f59e0b; --project-on-accent: #211807; }
-.showcase-flowforge { --project-accent: #6d4aff; }
-.showcase-pipescope { --project-accent: #a34f25; }
-.showcase-datalens { --project-accent: #efe904; --project-on-accent: #191900; }
-.showcase-queryroom { --project-accent: #315f50; }
+.showcase-corpus { --thumbnail-bg: #121416; --project-accent: #0a7a5d; }
+.showcase-orchestra { --thumbnail-bg: #221710; --project-accent: #f59e0b; --project-on-accent: #211807; }
+.showcase-flowforge { --thumbnail-bg: #111411; --project-accent: #6d4aff; }
+.showcase-pipescope { --thumbnail-bg: #faf9ee; --project-accent: #a34f25; }
+.showcase-datalens { --thumbnail-bg: #fcfaf8; --project-accent: #efe904; --project-on-accent: #191900; }
+.showcase-queryroom { --thumbnail-bg: #f5f4eb; --project-accent: #315f50; }
 .project-card-grid .carousel-caption {
   background: var(--project-accent, #102b79);
   color: var(--project-on-accent, white);
