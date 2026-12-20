@@ -573,6 +573,9 @@ export default function DeltaNavbar({
 
     measureLayout();
 
+    let targetLeft = 0;
+    let targetRight = 0;
+
     // Pure arithmetic mapping from cached layout metrics — zero DOM reads during scroll
     const getSectionAlignedFill = (): { left: number; right: number; overall: number } => {
       if (!isHomeActiveRef.current) {
@@ -637,8 +640,8 @@ export default function DeltaNavbar({
     const nextHBuffer = new Float32Array(N + 1);
 
     const init = getSectionAlignedFill();
-    let targetLeft = init.left;
-    let targetRight = init.right;
+    targetLeft = init.left;
+    targetRight = init.right;
     let fillLeft = init.left;
     let fillRight = init.right;
     let velLeft = 0;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useId, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMotionPreference } from "./MotionSystem";
 import { completePrewarmTask } from "./PrewarmManager";
 import scene from "../data/livingDesk.json";
@@ -126,8 +126,15 @@ const motes = [
 const screenLeft = [[688, 223], [887, 250], [886, 415], [683, 378]];
 const screenRight = [[905, 267], [1105, 312], [1104, 477], [901, 425]];
 
+export function rustlePinnedSheet(sheet: HTMLElement) {
+  if (sheet.getAnimations().some(animation => animation.playState === "running")) return;
+  const [frames, duration] = reactions["note-1"];
+  sheet.animate(frames, { duration, easing: "ease-in-out", composite: "add" });
+}
+
 export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
   const { reduced } = useMotionPreference();
+  const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const busy = useRef(new Set<string>());
   const plate = src.replace(/\.webp$/, "-plate.webp");
@@ -319,57 +326,57 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
 
       <svg className="ld-overlay" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs>
-          <filter id="ld-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <filter id={uid + "-ld-soft"} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="2.6" />
           </filter>
-          <filter id="ld-glow" x="-200%" y="-200%" width="500%" height="500%">
+          <filter id={uid + "-ld-glow"} x="-200%" y="-200%" width="500%" height="500%">
             <feGaussianBlur stdDeviation="1.6" result="b" />
             <feMerge>
               <feMergeNode in="b" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <radialGradient id="ld-warm">
+          <radialGradient id={uid + "-ld-warm"}>
             <stop offset="0" stopColor="#fff1c4" stopOpacity="0.9" />
             <stop offset="1" stopColor="#ffc85a" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id="ld-bulb-off">
+          <radialGradient id={uid + "-ld-bulb-off"}>
             <stop offset="0" stopColor="#e4ddcf" />
             <stop offset="0.7" stopColor="#e2c891" />
             <stop offset="1" stopColor="#e7b45c" stopOpacity="0" />
           </radialGradient>
-          <filter id="ld-bloom" x="-200%" y="-200%" width="500%" height="500%">
+          <filter id={uid + "-ld-bloom"} x="-200%" y="-200%" width="500%" height="500%">
             <feGaussianBlur stdDeviation="3.5" />
           </filter>
-          <linearGradient id="ld-moon" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={uid + "-ld-moon"} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#dfe8ff" stopOpacity="0.75" />
             <stop offset="1" stopColor="#9fb6ff" stopOpacity="0.25" />
           </linearGradient>
-          <radialGradient id="ld-cool">
+          <radialGradient id={uid + "-ld-cool"}>
             <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
             <stop offset="1" stopColor="#9fe3ff" stopOpacity="0" />
           </radialGradient>
-          <linearGradient id="ld-screen" x1="0" x2="1">
+          <linearGradient id={uid + "-ld-screen"} x1="0" x2="1">
             <stop offset="0" stopColor="#2f3844" />
             <stop offset="1" stopColor="#2c3541" />
           </linearGradient>
         </defs>
 
         {/* Desk lamp: breathing light, and a dimmed bulb used when it blinks */}
-        <ellipse className="ld-lamp-off" cx="455" cy="301" rx="21" ry="10" fill="url(#ld-bulb-off)" opacity="0" />
-        <circle className="ld-lamp" cx="455" cy="302" r="58" fill="url(#ld-warm)" />
+        <ellipse className="ld-lamp-off" cx="455" cy="301" rx="21" ry="10" fill={`url(#${uid}-ld-bulb-off)`} opacity="0" />
+        <circle className="ld-lamp" cx="455" cy="302" r="58" fill={`url(#${uid}-ld-warm)`} />
 
         {/* Left monitor: the last line of code types itself out, cursor riding the edge */}
         <g transform="matrix(1 0.21 0 1 0 0)">
-          <rect className="ld-type-cover" x="740" y="206" width="117" height="15" fill="url(#ld-screen)" />
+          <rect className="ld-type-cover" x="740" y="206" width="117" height="15" fill={`url(#${uid}-ld-screen)`} />
           <rect className="ld-cursor" x="741" y="208.5" width="3.2" height="10" rx="1" fill="#f4efe4" />
         </g>
         <polygon className="ld-flash ld-flash-left" points={points(screenLeft)} />
 
         {/* Right monitor: packets flow through the pipeline into the cloud (zero per-frame SVG blur) */}
-        <ellipse className="ld-pulse" cx="958" cy="324" rx="22" ry="30" fill="url(#ld-cool)" />
-        <ellipse className="ld-pulse ld-pulse-b" cx="957" cy="394" rx="22" ry="30" fill="url(#ld-cool)" />
-        <ellipse className="ld-pulse ld-pulse-c" cx="1062" cy="392" rx="30" ry="24" fill="url(#ld-cool)" />
+        <ellipse className="ld-pulse" cx="958" cy="324" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
+        <ellipse className="ld-pulse ld-pulse-b" cx="957" cy="394" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
+        <ellipse className="ld-pulse ld-pulse-c" cx="1062" cy="392" rx="30" ry="24" fill={`url(#${uid}-ld-cool)`} />
         {pipes.flatMap((d, i) =>
           [0, 1].map((k) => {
             const begin = `${-(i * 0.65 + k * 1.3)}s`;
@@ -394,7 +401,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
         <g className="ld-nightonly">
           <g className="ld-moonlight">
             {panes.map((pane, i) => (
-              <polygon key={i} points={points(pane)} fill="url(#ld-moon)" />
+              <polygon key={i} points={points(pane)} fill={`url(#${uid}-ld-moon)`} />
             ))}
           </g>
           {swags.map(([a, c, b], i) => (

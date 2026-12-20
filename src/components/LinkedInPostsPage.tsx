@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
   Bookmark,
   Briefcase,
   Calendar,
@@ -12,7 +11,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Copy,
   Database,
   Eye,
@@ -49,8 +47,10 @@ import {
 } from "../data/linkedinPosts";
 import { RippleWords } from "./HeadingRipples";
 import LiquidSectionWave from "./LiquidSectionWave";
-import { Counter, Reveal, useMotionPreference } from "./MotionSystem";
+import { Reveal, useMotionPreference } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
+import { rustlePinnedSheet } from "./LivingDesk";
+import LinkedInPhoneStage from "./LinkedInPhoneStage";
 import "./LinkedInPostsPage.css";
 
 const asset = (path: string) =>
@@ -66,11 +66,6 @@ const LINKEDIN_PERFORMANCE = {
   peakImpressions: "258",
   medianPerPost: "71",
   sparkSqlMedian: "94.5",
-  publishedVerified: "70",
-  reactions: "41",
-  comments: "5",
-  interactionRate: "0.77%",
-  profileViewers: "152",
   snapshotDate: "Nov 28, 2026",
 };
 
@@ -485,7 +480,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const readerScrollRef = useRef<HTMLDivElement>(null);
-  const spotlightSectionRef = useRef<HTMLElement>(null);
+  const latestRef = useRef<HTMLButtonElement>(null);
   const feedSectionRef = useRef<HTMLElement>(null);
   const previousSectionRef = useRef<{
     category: CategoryFilter;
@@ -539,19 +534,11 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     });
   };
 
-  const scrollToSpotlight = () => {
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (spotlightSectionRef.current) {
-          spotlightSectionRef.current.scrollIntoView({
-            behavior: reduced ? "instant" : "smooth",
-            block: "center",
-          });
-        } else {
-          window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
-        }
-      });
+  const openLatest = () => {
+    latestRef.current?.closest(".lip-wrap")?.scrollIntoView({
+      block: "center", behavior: reduced ? "instant" : "smooth",
     });
+    latestRef.current?.click();
   };
 
   const toggleGroup = (key: string) => {
@@ -577,7 +564,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
         setActiveNavKey(nextNavKey);
         setLeavingSavedId(null);
         if (nextNavKey === "todays-pick") {
-          scrollToSpotlight();
+          openLatest();
         } else {
           scrollToFeed();
         }
@@ -670,13 +657,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     selectedMonth !== "All" ||
     Boolean(searchQuery.trim());
 
-  const includeSpotlight = !hasActiveFilters && sortMode === "newest" && Boolean(featuredPost);
-  const showSpotlight = includeSpotlight && currentPageNum === 1;
-
-  const gridPosts = useMemo(() => {
-    if (!includeSpotlight || !featuredPost) return filteredPosts;
-    return filteredPosts.filter((p) => p.id !== featuredPost.id);
-  }, [filteredPosts, includeSpotlight, featuredPost]);
+  const gridPosts = filteredPosts;
 
   const totalPages = Math.max(1, Math.ceil(gridPosts.length / PAGE_SIZE));
   const safePage = Math.min(currentPageNum, totalPages);
@@ -782,10 +763,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     setCurrentPageNum(1);
     setSortMode("newest");
     setActiveNavKey("todays-pick");
-    if (featuredPost?.video) {
-      setCardMediaMode(featuredPost.id, "video");
-    }
-    scrollToSpotlight();
+    openLatest();
   };
 
   const handleNavCategory = (cat: CategoryFilter) => {
@@ -894,7 +872,6 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     };
   }, [searchQuery, selectedCategory, selectedMonth, sortMode, filteredPosts.length]);
 
-  const featuredMode: MediaMode = inlineMediaMode[featuredPost?.id ?? ""] ?? "image";
   const feedTransitionKey = `${selectedCategory}|${selectedMonth}|${sortMode}|${viewMode}|${safePage}|${searchQuery.trim()}`;
 
   const renderSideActiveBg = (key: string) =>
@@ -946,7 +923,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
         </div>
 
         {/* Unified Scrollable Navigation */}
-        <div className="li-side-scroll" role="navigation" aria-label="Filter posts">
+        <div className="li-side-scroll" data-lenis-prevent role="navigation" aria-label="Filter posts">
           {/* Group 1: Browse */}
           <div className="li-side-group">
             {sidebarOpen && (
@@ -1294,7 +1271,12 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
             </div>
 
             <div className="li-hero-grid">
-              <div className="li-hero-copy">
+              <motion.div
+                className="li-hero-copy"
+                initial={reduced ? false : { opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1.35, ease: [0.16, 1, 0.3, 1] }}
+              >
                 <VaultSticker text="LINKEDIN POSTS" />
                 <h1 id="li-page-heading" className="li-hero-title">
                   <RippleWords text="Field notes from" />
@@ -1314,19 +1296,29 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                             opacity: [0, 1, 1, 1, 1, 1],
                           }
                     }
-                    transition={{ duration: 1.1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 1.45, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
                   >
                     .
                   </motion.span>
                 </h1>
-                <p className="li-hero-lead">
+                <motion.p
+                  className="li-hero-lead"
+                  initial={reduced ? false : { opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1.2, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                >
                   Real-world PySpark, Azure Databricks, and lakehouse lessons I share on
                   LinkedIn—built from production systems, not textbooks. Tap any post to watch the
                   short video or inspect the full diagram.
-                </p>
+                </motion.p>
 
                 {/* Real Performance Highlights + Follow CTA */}
-                <div className="li-hero-pills">
+                <motion.div
+                  className="li-hero-pills"
+                  initial={reduced ? false : { opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 1.15, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                >
                   <a
                     href={LINKEDIN_PROFILE.profileUrl}
                     target="_blank"
@@ -1337,395 +1329,36 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                     <span>Follow on LinkedIn</span>
                     <ArrowUpRight size={14} />
                   </a>
-                  <span className="li-perf-chip">
-                    <Eye size={13} />
-                    <strong>{LINKEDIN_PERFORMANCE.totalImpressions}</strong> impressions
-                  </span>
-                  <span className="li-perf-chip">
-                    <TrendingUp size={13} />
-                    <strong>{LINKEDIN_PERFORMANCE.peakImpressions}</strong> peak reach
-                  </span>
-                  <span className="li-perf-chip">
-                    <BarChart3 size={13} />
-                    <strong>{LINKEDIN_PERFORMANCE.sparkSqlMedian}</strong> Spark/SQL median
-                  </span>
-                </div>
-              </div>
+                </motion.div>
+              </motion.div>
 
-              {/* Redesigned Editorial Creator Telemetry Card */}
-              <motion.aside
-                className="li-author-card li-telemetry-card"
-                initial={reduced ? false : { opacity: 0, y: 24, rotate: 0.6 }}
-                animate={{ opacity: 1, y: 0, rotate: 0 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                aria-label="LinkedIn performance metrics"
-              >
-                {/* Royal-Blue Editorial Masthead */}
-                <div className="li-tel-masthead">
-                  <div className="li-tel-identity">
-                    <div className="li-tel-avatar-ring">
-                      <img
-                        src={asset(LINKEDIN_PROFILE.avatar)}
-                        alt={LINKEDIN_PROFILE.name}
-                        className="li-tel-avatar"
-                      />
-                      <span className="li-tel-live-dot" aria-hidden="true" />
-                    </div>
-                    <div className="li-tel-name-block">
-                      <span className="li-tel-kicker">
-                        LINKEDIN REACH · {LINKEDIN_PERFORMANCE.snapshotDate.toUpperCase()}
-                      </span>
-                      <strong>{LINKEDIN_PROFILE.name}</strong>
-                      <p>Senior Data Engineer · Databricks &amp; Spark</p>
-                    </div>
-                  </div>
-                  <a
-                    href={LINKEDIN_PROFILE.profileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="li-tel-li-badge"
-                    aria-label="Open LinkedIn profile"
-                    title="Open LinkedIn profile"
+              {/* Right-Side 3D Hand-to-Shoulder Holding Phone Stage */}
+              <div className="li-hero-phone-slot">
+                <LinkedInPhoneStage
+                  featuredPost={featuredPost}
+                  latestRef={latestRef}
+                  metrics={<aside
+                    className="lip-reach"
+                    aria-label="LinkedIn reach"
+                    onPointerEnter={event => !reduced && rustlePinnedSheet(event.currentTarget)}
+                    onPointerDown={event => !reduced && rustlePinnedSheet(event.currentTarget)}
                   >
-                    <Linkedin size={14} />
-                  </a>
-                </div>
-
-                {/* Dominant Hero KPI + Animated SVG Reach Sparkline */}
-                <div className="li-tel-hero-kpi">
-                  <div className="li-tel-hero-num">
-                    <span className="li-tel-kpi-label">TOTAL IMPRESSIONS</span>
-                    <div className="li-tel-big-value">
-                      <Counter value={LINKEDIN_PERFORMANCE.totalImpressions} />
-                    </div>
-                    <span className="li-tel-benchmark-pill">
-                      <TrendingUp size={11} />
-                      <span>{LINKEDIN_PERFORMANCE.sparkSqlMedian} Spark/SQL median</span>
-                    </span>
-                  </div>
-
-                  <div className="li-tel-sparkline-box" aria-hidden="true">
-                    <svg viewBox="0 0 132 54" className="li-tel-spark-svg">
-                      <defs>
-                        <linearGradient id="liSparkFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#ed8838" stopOpacity="0.32" />
-                          <stop offset="100%" stopColor="#ed8838" stopOpacity="0.0" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M4 44 C22 40, 32 22, 48 26 C64 30, 74 16, 92 18 C108 20, 116 8, 128 6 L128 52 L4 52 Z"
-                        fill="url(#liSparkFill)"
-                      />
-                      <motion.path
-                        d="M4 44 C22 40, 32 22, 48 26 C64 30, 74 16, 92 18 C108 20, 116 8, 128 6"
-                        fill="none"
-                        stroke="#ed8838"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        initial={reduced ? false : { pathLength: 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: 1.15, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                      <circle cx="128" cy="6" r="3.5" fill="#102b79" stroke="#fffdf7" strokeWidth="1.6" />
-                    </svg>
-                    <span className="li-tel-spark-caption">Peak 258 reach</span>
-                  </div>
-                </div>
-
-                {/* Clean 3-Column Scannable Metrics Strip */}
-                <div className="li-tel-tri-grid">
-                  <div className="li-tel-tri-cell">
-                    <div className="li-tel-tri-val">
-                      <Counter value={LINKEDIN_PERFORMANCE.peakImpressions} />
-                    </div>
-                    <span className="li-tel-tri-lbl">Peak Views</span>
-                  </div>
-                  <div className="li-tel-tri-cell">
-                    <div className="li-tel-tri-val">
-                      <Counter value={LINKEDIN_PERFORMANCE.medianPerPost} />
-                    </div>
-                    <span className="li-tel-tri-lbl">Median / Post</span>
-                  </div>
-                  <div className="li-tel-tri-cell">
-                    <div className="li-tel-tri-val">
-                      <Counter value={String(LINKEDIN_POSTS.length)} />
-                    </div>
-                    <span className="li-tel-tri-lbl">Posts</span>
-                  </div>
-                </div>
-
-                {/* Interactive Monthly Posting Activity Bars */}
-                <div className="li-tel-cadence" aria-label="Monthly posting activity">
-                  <div className="li-tel-cadence-head">
-                    <span>POSTING ACTIVITY</span>
-                    <span>MONTHLY POSTS</span>
-                  </div>
-                  <div className="li-tel-cadence-bars">
-                    {[...availableMonths].reverse().map((m) => {
-                      const maxCount = Math.max(...availableMonths.map((x) => x.count), 1);
-                      const pct = Math.max(18, Math.round((m.count / maxCount) * 100));
-                      const activeMonth = selectedMonth === m.key;
-                      return (
-                        <button
-                          key={m.key}
-                          type="button"
-                          className={`li-tel-bar-col ${activeMonth ? "is-active" : ""}`}
-                          onClick={() => handleNavMonth(m.key)}
-                          title={`${m.label}: ${m.count} posts — click to filter`}
-                        >
-                          <span className="li-tel-bar-count">{m.count}</span>
-                          <span className="li-tel-bar-track">
-                            <motion.span
-                              className="li-tel-bar-fill"
-                              initial={reduced ? false : { height: 0 }}
-                              animate={{ height: `${pct}%` }}
-                              transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                            />
-                          </span>
-                          <span className="li-tel-bar-lbl">{m.label.split(" ")[0]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Verification Footer Strip */}
-                <div className="li-tel-footer">
-                  <span>
-                    <strong>{LINKEDIN_PERFORMANCE.publishedVerified}</strong> verified
-                  </span>
-                  <span className="li-tel-dot">·</span>
-                  <span>
-                    <strong>{LINKEDIN_PERFORMANCE.reactions}</strong> reactions
-                  </span>
-                  <span className="li-tel-dot">·</span>
-                  <span>
-                    <strong>{LINKEDIN_PERFORMANCE.interactionRate}</strong> rate
-                  </span>
-                  <span className="li-tel-dot">·</span>
-                  <span>
-                    <strong>{LINKEDIN_PERFORMANCE.profileViewers}</strong> viewers
-                  </span>
-                </div>
-              </motion.aside>
+                    <header>LinkedIn reach <time>{LINKEDIN_PERFORMANCE.snapshotDate}</time></header>
+                    <strong>{LINKEDIN_PERFORMANCE.totalImpressions}</strong>
+                    <span>Total impressions</span>
+                    <dl>
+                      <div><dt>Peak views</dt><dd>{LINKEDIN_PERFORMANCE.peakImpressions}</dd></div>
+                      <div><dt>Median / post</dt><dd>{LINKEDIN_PERFORMANCE.medianPerPost}</dd></div>
+                      <div><dt>Posts</dt><dd>{LINKEDIN_POSTS.length}</dd></div>
+                      <div><dt>Spark/SQL median</dt><dd>{LINKEDIN_PERFORMANCE.sparkSqlMedian}</dd></div>
+                    </dl>
+                  </aside>}
+                />
+              </div>
             </div>
+
           </div>
         </section>
-
-        {/* Today's / Latest Featured Spotlight Card */}
-        <AnimatePresence initial={false}>
-          {showSpotlight && featuredPost && (
-            <motion.section
-              ref={spotlightSectionRef}
-              key="spotlight-section"
-              className="li-spotlight-section"
-              aria-label="Today's featured LinkedIn post"
-              initial={reduced ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -14 }}
-              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="li-rail">
-                <Reveal>
-                  <article className="li-spotlight-card">
-                    <div className="li-spotlight-body">
-                      <div className="li-card-badges">
-                        <span className="li-pin-badge">LATEST POST</span>
-                        <span className="li-format-badge">{featuredPost.format}</span>
-                        {featuredPost.highlightMetric && (
-                          <span className="li-metric-pill">{featuredPost.highlightMetric}</span>
-                        )}
-                      </div>
-                      <h2>
-                        <button
-                          type="button"
-                          className="li-title-btn"
-                          onClick={() =>
-                            featuredPost.video
-                              ? setCardMediaMode(
-                                  featuredPost.id,
-                                  featuredMode === "video" ? "image" : "video",
-                                )
-                              : openPost(featuredPost.id)
-                          }
-                        >
-                          {featuredPost.title}
-                        </button>
-                      </h2>
-                      <p className="li-spotlight-hook">{featuredPost.hook}</p>
-                      <p className="li-spotlight-excerpt">{featuredPost.body[0]}</p>
-
-                      <div className="li-tags">
-                        {featuredPost.tags.map((tag) => (
-                          <button
-                            type="button"
-                            key={tag}
-                            className="li-tag"
-                            onClick={() => handleNavTopic(tag)}
-                          >
-                            #{tag}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="li-spotlight-footer">
-                        <div className="li-meta-inline">
-                          <span>{featuredPost.date}</span>
-                          <span>·</span>
-                          <span>
-                            <Clock size={12} /> {featuredPost.readTime}
-                          </span>
-                        </div>
-                        <div className="li-card-actions">
-                          <button
-                            type="button"
-                            className={`li-icon-btn ${savedIds.includes(featuredPost.id) ? "is-saved" : ""}`}
-                            onClick={() => toggleSave(featuredPost.id)}
-                            aria-label={
-                              savedIds.includes(featuredPost.id) ? "Remove bookmark" : "Save post"
-                            }
-                            aria-pressed={savedIds.includes(featuredPost.id)}
-                          >
-                            <Bookmark
-                              size={15}
-                              fill={savedIds.includes(featuredPost.id) ? "currentColor" : "none"}
-                            />
-                          </button>
-                          <button
-                            type="button"
-                            className="li-icon-btn"
-                            onClick={() => copyPostShareLink(featuredPost)}
-                            aria-label="Copy link to post"
-                          >
-                            {copiedId === featuredPost.id ? <Check size={15} /> : <Copy size={15} />}
-                          </button>
-                          <button
-                            type="button"
-                            className="li-read-btn"
-                            onClick={() => openPost(featuredPost.id)}
-                          >
-                            <span>Read full post</span>
-                            <ArrowRight size={15} />
-                          </button>
-                          <a
-                            href={featuredPost.linkedinUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="li-ext-btn"
-                            aria-label="Open post on LinkedIn"
-                          >
-                            <Linkedin size={14} />
-                            <span>LinkedIn</span>
-                            <ArrowUpRight size={13} />
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Zero-crop Spotlight Media Stage with animated Video <-> Image switch */}
-                    {(featuredPost.image || featuredPost.video) && (
-                      <div className="li-spotlight-media">
-                        <div className="li-spotlight-browser">
-                          <span>FEATURED POST · {featuredPost.category.toUpperCase()}</span>
-                          {featuredPost.video && featuredPost.image && (
-                            <div className="li-media-switch" role="group" aria-label="Switch media view">
-                              <button
-                                type="button"
-                                className={featuredMode === "video" ? "is-active" : ""}
-                                onClick={() => setCardMediaMode(featuredPost.id, "video")}
-                              >
-                                {featuredMode === "video" && (
-                                  <motion.span
-                                    layoutId="li-spotlight-media-pill"
-                                    className="li-switch-pill-bg"
-                                    transition={reduced ? { duration: 0 } : SPRING_PILL}
-                                  />
-                                )}
-                                <span className="li-switch-label">
-                                  <Film size={12} />
-                                  <span>Video</span>
-                                </span>
-                              </button>
-                              <button
-                                type="button"
-                                className={featuredMode === "image" ? "is-active" : ""}
-                                onClick={() => setCardMediaMode(featuredPost.id, "image")}
-                              >
-                                {featuredMode === "image" && (
-                                  <motion.span
-                                    layoutId="li-spotlight-media-pill"
-                                    className="li-switch-pill-bg"
-                                    transition={reduced ? { duration: 0 } : SPRING_PILL}
-                                  />
-                                )}
-                                <span className="li-switch-label">
-                                  <ImageIcon size={12} />
-                                  <span>Image</span>
-                                </span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="li-spotlight-stage">
-                          <AnimatePresence mode="wait">
-                            {featuredMode === "video" && featuredPost.video ? (
-                              <motion.div
-                                key="spotlight-video"
-                                className="li-stage-motion"
-                                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -8 }}
-                                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                              >
-                                <ThemedVideoPlayer
-                                  src={asset(featuredPost.video)}
-                                  poster={featuredPost.image ? asset(featuredPost.image) : undefined}
-                                  title={featuredPost.title}
-                                />
-                              </motion.div>
-                            ) : (
-                              <motion.button
-                                key="spotlight-image"
-                                type="button"
-                                className="li-stage-trigger"
-                                onClick={() =>
-                                  featuredPost.video
-                                    ? setCardMediaMode(featuredPost.id, "video")
-                                    : openPost(featuredPost.id)
-                                }
-                                whileTap={reduced ? undefined : { scale: 0.985 }}
-                                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                                transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                                aria-label={`Play video for ${featuredPost.title}`}
-                              >
-                                {featuredPost.image && (
-                                  <img
-                                    src={asset(featuredPost.image)}
-                                    alt={featuredPost.imageAlt ?? featuredPost.title}
-                                    loading="eager"
-                                  />
-                                )}
-                                {featuredPost.video && (
-                                  <span className="li-play-badge">
-                                    <Play size={16} fill="currentColor" />
-                                    <span>Play video</span>
-                                  </span>
-                                )}
-                              </motion.button>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      </div>
-                    )}
-                  </article>
-                </Reveal>
-              </div>
-            </motion.section>
-          )}
-        </AnimatePresence>
 
         {/* Active Section Header + Filter Bar + Square Post Grid */}
         <section ref={feedSectionRef} className="li-feed-section" aria-label="All LinkedIn posts">
@@ -1950,7 +1583,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
             </div>
 
             {/* Smooth Animated Section Transition for Posts Grid / Stream */}
-            {paginatedPosts.length === 0 && (!showSpotlight || hasActiveFilters) ? (
+            {paginatedPosts.length === 0 ? (
               <motion.div
                 key={`empty-${feedTransitionKey}`}
                 className="li-empty-state"
@@ -2014,6 +1647,9 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                                 }
                           }
                         >
+                          {post.id === featuredPost?.id && (
+                            <span className="li-latest-badge">Latest</span>
+                          )}
                           {/* Square 1:1 Zero-Crop Media Box with Portfolio-Themed Video Player */}
                           {(post.image || post.video) && (
                             <div className="li-card-media-box">

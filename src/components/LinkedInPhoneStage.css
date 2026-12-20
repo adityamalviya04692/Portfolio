@@ -1,0 +1,869 @@
+.lip-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  z-index: 8;
+  transition: z-index 0s;
+}
+
+.lip-glass-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.04) 26%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+}
+
+/* --- Mobile OS Chrome (Light theme defaults) --- */
+.lip-phone-os {
+  --lip-bg: #f4f2ee;
+  --lip-card: #ffffff;
+  --lip-line: #e6e2da;
+  --lip-text: #191919;
+  --lip-muted: #5f6368;
+  --lip-accent: #0a66c2;
+  --lip-accent-ink: #ffffff;
+  --lip-search: #edf3f8;
+  --lip-pill-bg: #ffffff;
+  --lip-pill-border: #0a66c2;
+  --lip-island: #12151c;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--lip-card);
+  color: var(--lip-text);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
+}
+
+/* Splash statusbar flips cleanly to LinkedIn blue + white icons */
+.lip-phone-os.is-splash .lip-statusbar {
+  background: #0a66c2;
+}
+
+.lip-phone-os.is-splash .lip-time {
+  color: #ffffff;
+}
+
+.lip-phone-os.is-splash .lip-bars i,
+.lip-phone-os.is-splash .lip-battery i,
+.lip-phone-os.is-splash .lip-battery::after {
+  background: #ffffff;
+}
+
+.lip-phone-os.is-splash .lip-battery {
+  border-color: #ffffff;
+}
+
+.lip-statusbar {
+  position: relative;
+  z-index: 5;
+  height: 36px;
+  padding: 11px 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--lip-card);
+  flex-shrink: 0;
+  transition: background-color 0.35s ease;
+}
+
+.lip-time {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--lip-text);
+}
+
+.lip-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 76px;
+  height: 20px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--lip-island);
+}
+
+.lip-sys-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lip-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+}
+
+.lip-bars i {
+  display: block;
+  width: 2.2px;
+  border-radius: 1px;
+  background: var(--lip-text);
+}
+
+.lip-bars i:nth-child(1) {
+  height: 3px;
+}
+.lip-bars i:nth-child(2) {
+  height: 5px;
+}
+.lip-bars i:nth-child(3) {
+  height: 7px;
+}
+.lip-bars i:nth-child(4) {
+  height: 9px;
+}
+
+.lip-battery {
+  position: relative;
+  width: 17px;
+  height: 9px;
+  border: 1.2px solid var(--lip-text);
+  border-radius: 2.5px;
+  padding: 1.2px;
+}
+
+.lip-battery i {
+  display: block;
+  width: 84%;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--lip-text);
+}
+
+.lip-battery::after {
+  content: "";
+  position: absolute;
+  right: -2.8px;
+  top: 2px;
+  width: 1.6px;
+  height: 3.4px;
+  border-radius: 0 1px 1px 0;
+  background: var(--lip-text);
+}
+
+.lip-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--lip-bg);
+}
+
+.lip-app-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--lip-card);
+  overflow: hidden;
+}
+
+/* --- Phase 1: Authentic LinkedIn Blue Splash Loading Screen --- */
+.lip-splash-screen {
+  background: linear-gradient(165deg, #0a66c2 0%, #0856a6 52%, #004182 100%);
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+}
+
+.lip-splash-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.lip-splash-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.lip-splash-word {
+  color: #ffffff;
+}
+
+.lip-splash-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0a66c2;
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  box-shadow: 0 8px 20px rgba(0, 26, 61, 0.28);
+}
+
+.lip-splash-bar-track {
+  width: 142px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+}
+
+.lip-splash-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transform-origin: left center;
+}
+
+.lip-splash-url {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* --- Phase 2: LinkedIn Profile View (linkedin.com/in/adityamalviya04692) --- */
+.lip-url-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 4px 12px 7px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: var(--lip-search);
+  color: var(--lip-muted);
+  font-size: 9.2px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .lip-phone-os {
+  --lip-bg: #0b0d10;
+  --lip-card: #1b1f23;
+  --lip-line: #30363d;
+  --lip-text: #f0f2f5;
+  --lip-muted: #9aa3ae;
+  --lip-accent: #70b5f9;
+  --lip-accent-ink: #0f1724;
+  --lip-search: #2a3138;
+  --lip-pill-bg: transparent;
+  --lip-pill-border: #70b5f9;
+  --lip-island: #05070a;
+}
+
+.lip-stage-shell {
+  position: relative;
+  width: 116%;
+  margin-right: -16%;
+  height: clamp(480px, 44vw, 670px);
+  pointer-events: none;
+  overflow: visible;
+}
+.lip-hand {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1774px;
+  height: 887px;
+  transform-origin: 553px 413px;
+  will-change: transform;
+}
+.lip-hand:not([data-drawn]) {
+  visibility: hidden;
+}
+.lip-sleeve {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+.lip-sleeve {
+  clip-path: path(
+    evenodd,
+    "M0 0 H1774 V887 H0 Z M731 162 L737 277 L742 365 L777 405 Q806 382 875 397 L915 160 Z"
+  );
+}
+.lip-joint {
+  position: absolute;
+  /* Sample the palm below the hinge, keeping the outer knuckle opaque. */
+  left: 765px;
+  top: 359px;
+  width: 130px;
+  height: 128px;
+  background-position: -773px -491px;
+  clip-path: path("M0 52 Q16 1 58 1 C100 1 113 26 122 63 L130 128 H0 Z");
+  mask-image:
+    linear-gradient(black 52%, transparent 96%),
+    linear-gradient(90deg, transparent, black 9%);
+  mask-composite: intersect;
+  pointer-events: none;
+  z-index: 2;
+}
+.lip-thumb {
+  position: absolute;
+  left: 720px;
+  top: 170px;
+  width: 185px;
+  height: 306px;
+  background-position: -720px -170px;
+  clip-path: path(
+    "M12 21 L10 81 L18 147 L54 245 Q62 302 126 298 Q174 293 166 247 L117 128 L80 0 Z"
+  );
+  transform-origin: 106px 250px;
+  /* Keep the original skin opaque past the palm cut, then feather the overlap. */
+  mask-image: linear-gradient(
+    black var(--skin-start, 78%),
+    transparent var(--skin-end, 94%)
+  );
+  z-index: 3;
+}
+.lip-screen-plane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 280px;
+  height: 592px;
+  transform-origin: 0 0;
+  border-radius: 30px;
+  overflow: hidden;
+  z-index: 1;
+  transform: matrix(1.23, -0.051, 0.06, 1.21, 363, 61);
+  pointer-events: auto;
+}
+.lip-phone-os a,
+.lip-phone-os button {
+  cursor: pointer;
+  text-decoration: none;
+}
+.lip-phone-os :focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: -3px;
+}
+.lip-home {
+  background:
+    radial-gradient(ellipse at 0 80%, #efa476, transparent 60%),
+    linear-gradient(145deg, #0a66c2, #112456 66%, #403781);
+}
+.lip-home {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 90px;
+  align-content: start;
+  padding: 24px 20px 0;
+}
+.lip-home > span,
+.lip-home button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 5px;
+  text-shadow: 0 1px 3px #111939aa;
+}
+.lip-home :is(img, svg, b) {
+  width: 52px;
+  height: 52px;
+  padding: 8px;
+  object-fit: contain;
+  background: white;
+  border-radius: 13px;
+  box-shadow: 0 3px 8px #0b184338;
+}
+.lip-home svg {
+  background: #141720;
+}
+.lip-home b {
+  background: #0a66c2;
+  font:
+    900 42px/52px Arial,
+    sans-serif;
+  letter-spacing: -2px;
+  text-shadow: none;
+  padding: 0;
+}
+.lip-splash-screen {
+  gap: 18px;
+  transform-origin: 72% 58%;
+  transition:
+    transform 0.36s ease,
+    opacity 0.28s;
+}
+.lip-splash-screen[aria-hidden="true"] {
+  transform: scale(0.15);
+  opacity: 0;
+}
+.lip-splash-bar-fill {
+  transform: scaleX(0);
+}
+.lip-splash-screen[aria-hidden="false"] .lip-splash-bar-fill {
+  transform: scaleX(1);
+  transition: transform 0.94s ease;
+}
+.lip-app-screen[aria-hidden="true"] {
+  pointer-events: none;
+}
+.lip-profile {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+}
+.lip-profile[aria-hidden="true"] {
+  transform: translateX(101%);
+}
+[data-phase="profile"] .lip-splash-screen,
+[data-phase="tap"] .lip-splash-screen,
+[data-phase="post"] .lip-splash-screen {
+  opacity: 1;
+  transform: none;
+}
+[data-phase="profile"] .lip-profile,
+[data-phase="tap"] .lip-profile,
+[data-phase="post"] .lip-profile {
+  transform: translateX(calc(var(--cover, 101%) - 24% * var(--panel, 0)));
+  transition: none;
+}
+.lip-detail {
+  transform: translateX(calc(101% - 101% * var(--panel, 0)));
+}
+.lip-identity {
+  color: var(--lip-text);
+}
+.lip-cover {
+  width: 100%;
+  height: 85px;
+  object-fit: cover;
+}
+.lip-photo,
+.lip-reader a img {
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.lip-photo {
+  width: 76px;
+  height: 76px;
+  margin: -33px 14px 4px;
+  border: 3px solid var(--lip-card);
+  position: relative;
+}
+.lip-identity strong,
+.lip-reader a,
+.lip-detail > button,
+.lip-buttons a,
+.lip-buttons button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.lip-identity strong {
+  font-size: 21px;
+  margin: 0 15px;
+}
+.lip-profile p {
+  font-size: 14px;
+  line-height: 1.25;
+  margin: 4px 15px;
+}
+.lip-phone-os small {
+  font-size: 13px;
+  color: var(--lip-muted);
+}
+.lip-profile > small {
+  margin: 0 15px;
+}
+.lip-buttons {
+  position: absolute;
+  top: 294px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+.lip-buttons > * {
+  border: 2px solid var(--lip-accent);
+  border-radius: 26px;
+  justify-content: center;
+  height: 52px;
+  font-size: 17px;
+}
+.lip-buttons a {
+  color: var(--lip-accent);
+  width: 103px;
+}
+.lip-buttons button {
+  background: var(--lip-accent);
+  color: var(--lip-accent-ink);
+  flex: 1;
+}
+[data-phase="tap"] .lip-buttons button,
+[data-phase="launch"] .lip-home b {
+  transform: scale(0.94);
+  transition: transform 0.12s 0.18s;
+}
+.lip-preview {
+  position: absolute;
+  inset: 360px 0 0;
+  padding: 10px 14px;
+  border-top: 7px solid var(--lip-bg);
+}
+.lip-preview strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 5px 0 10px;
+}
+.lip-preview img {
+  width: 100%;
+  border-radius: 8px;
+}
+.lip-detail > button {
+  padding: 10px 12px;
+  font-size: 19px;
+  color: var(--lip-accent);
+  border-bottom: 1px solid var(--lip-line);
+}
+.lip-reader {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 26px;
+  line-height: 1.45;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+}
+.lip-reader a {
+  color: var(--lip-accent);
+  font-size: 16px;
+}
+.lip-reader a img {
+  width: 35px;
+  height: 35px;
+}
+.lip-reader h3,
+.lip-reader p,
+.lip-reader > img,
+.lip-reader video {
+  margin: 14px 0;
+  max-width: 100%;
+}
+.lip-reader h3 {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+html[data-motion="off"] .lip-wrap * {
+  transition: none !important;
+}
+@media (max-width: 960px) {
+  .lip-stage-shell {
+    height: min(130vw, 610px);
+    width: 100vw;
+    margin-right: 0;
+  }
+}
+
+.lip-reader {
+  padding-inline: 19px;
+}
+
+/* The timber frame continues past the viewport. Its paper and pin travel as one. */
+.lip-board {
+  position: absolute;
+  top: 36px;
+  right: 0;
+  width: min(42%, 280px);
+  padding: 32px 0 24px 29px;
+  will-change: transform;
+  pointer-events: none;
+}
+.lip-board::before,
+.lip-board::after {
+  content: "";
+  position: absolute;
+  right: min(-240px, -25vw);
+}
+.lip-board::before {
+  inset-block: 0;
+  left: 0;
+  border-radius: 20px;
+  background: linear-gradient(108deg, #eead70, #b4632d 48%, #eda867);
+  box-shadow:
+    inset 2px 3px 4px #ffdda5,
+    inset 0 -4px 5px #843d18,
+    0 10px 21px #63341538;
+}
+.lip-board::after {
+  inset-block: 13px;
+  left: 13px;
+  border-radius: 9px;
+  background:
+    linear-gradient(120deg, #b65b1e55, #7e36135c),
+    url("./cork.svg") repeat #bc7946;
+  box-shadow:
+    inset 2px 3px 6px #562507ae,
+    0 1px 1px #ffd9a2;
+}
+.lip-reach {
+  pointer-events: auto;
+  transform-origin: 50% 2px;
+  position: relative;
+  z-index: 1;
+  transform: rotate(2deg);
+  padding: 19px clamp(12px, 1vw, 16px) 14px;
+  border-radius: 3px 4px 6px 3px;
+  background: linear-gradient(117deg, #fffaf0, #f9e9cf 95%, #fff6de);
+  color: #352719;
+  box-shadow:
+    inset 0 2px 1px #fffef8,
+    1px 2px 1px #b38b63,
+    3px 6px 7px #51250f80;
+}
+.lip-reach::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 19px;
+  height: 21px;
+  border-radius: 50%;
+  transform: translateX(-50%) rotate(-24deg);
+  background: radial-gradient(
+    circle at 34% 22%,
+    #ffcb85,
+    #f58939 37%,
+    #bb4c12 80%
+  );
+  box-shadow:
+    1px 2px 1px #9b4616,
+    2px 5px 5px #74380773;
+}
+.lip-reach header,
+.lip-reach > span {
+  display: block;
+  font:
+    700 10px/1.5 "Space Mono",
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.lip-reach time {
+  display: block;
+  opacity: 0.65;
+  font-weight: 400;
+}
+.lip-reach strong {
+  display: block;
+  color: var(--blue);
+  font-size: clamp(32px, 3vw, 48px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin-top: 10px;
+}
+.lip-reach dl {
+  margin: 12px 0 0;
+  border-top: 1px solid #8a827744;
+  padding-top: 8px;
+}
+.lip-reach dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 5px 0;
+}
+.lip-reach dd {
+  font-weight: 800;
+  font-size: 16px;
+}
+.lip-reach dl div:last-child {
+  color: #aa4804;
+  font-weight: 700;
+  margin-bottom: 0;
+}
+html[data-theme="dark"] .lip-board::before,
+html[data-theme="dark"] .lip-board::after {
+  filter: brightness(0.68);
+}
+html[data-theme="dark"] .lip-reach {
+  color: #f5eddd;
+  background: linear-gradient(120deg, #28344e, #182238);
+  box-shadow:
+    inset 0 1px 1px #67738c,
+    2px 5px 8px #180d08a6;
+}
+html[data-theme="dark"] .lip-reach strong {
+  color: #aac3ff;
+}
+html[data-theme="dark"] .lip-reach dl div:last-child {
+  color: #ffa564;
+}
+@media (min-width: 961px) and (max-width: 1220px) {
+  .lip-board {
+    width: 44%;
+    padding: 27px 0 19px 23px;
+  }
+  .lip-reach {
+    padding: 15px 9px 10px;
+  }
+  .lip-reach dl div {
+    font-size: 11px;
+    margin: 2px 0;
+  }
+  .lip-reach dd {
+    font-size: 14px;
+  }
+}
+@media (max-width: 960px) {
+  .lip-board {
+    position: relative;
+    top: auto;
+    width: min(100%, 490px);
+    align-self: flex-end;
+    padding: 30px 3px 23px 24px;
+    margin-top: 18px;
+  }
+  .lip-reach {
+    transform: rotate(1deg);
+    padding: 15px 10px 11px;
+    display: grid;
+    grid-template-columns: 42% 58%;
+    align-items: center;
+  }
+  .lip-reach dl {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: 0;
+    padding: 0 0 0 12px;
+    border: 0;
+    border-left: 1px solid #8a827744;
+  }
+  .lip-reach strong {
+    margin: 0;
+  }
+  .lip-reach dl div {
+    font-size: 11px;
+  }
+}
+
+/* Clip the fill and its contrasting label together inside the original button. */
+.lip-buttons > * {
+  position: relative;
+  overflow: hidden;
+}
+.lip-beat {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  pointer-events: none;
+  clip-path: circle(0%);
+  background: #075bb5;
+  color: white;
+}
+.lip-buttons button .lip-beat {
+  background: white;
+  color: #064f9c;
+}
+html[data-motion="on"] .lip-wrap[data-phase="profile"] .lip-beat {
+  display: flex;
+}
+
+.lip-reader h3 {
+  margin-bottom: 4px;
+}
+.lip-more {
+  color: var(--lip-accent);
+  font-size: 17px;
+  font-weight: 700;
+  min-height: 40px;
+}
+.lip-enlarge {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 6px 0 14px;
+  cursor: zoom-in;
+}
+.lip-enlarge img {
+  width: 100%;
+  border-radius: 10px;
+}
+.lip-enlarge svg {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  padding: 6px;
+  background: #111b;
+  color: white;
+  border-radius: 8px;
+}
+.lip-image-viewer {
+  background: #080b12;
+  color: white;
+  transform: translateX(0);
+  transition: transform 0.42s cubic-bezier(0.22, 0.75, 0.25, 1);
+}
+.lip-image-viewer[aria-hidden="true"] {
+  transform: translateX(102%);
+  pointer-events: none;
+}
+.lip-image-viewer button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px;
+  font-size: 19px;
+  font-weight: 700;
+  color: white;
+}
+.lip-image-viewer img {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+  transition: transform 0.42s ease;
+}
+.lip-image-viewer[aria-hidden="true"] img {
+  transform: scale(0.92);
+}
