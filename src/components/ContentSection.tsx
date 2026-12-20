@@ -9,7 +9,10 @@ import { Reveal } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
 import "./LinkedInPostsPage.css";
 
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+const asset = (path: string) =>
+  path.startsWith("https://") || path.startsWith("http://")
+    ? path
+    : `${import.meta.env.BASE_URL}${path}`;
 
 interface ContentSectionProps {
   onExploreAll: (postId?: string) => void;

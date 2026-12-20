@@ -53,9 +53,12 @@ import { Counter, Reveal, useMotionPreference } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
 import "./LinkedInPostsPage.css";
 
-const asset = (path: string) => path.startsWith("https://") ? path : `${import.meta.env.BASE_URL}${path}`;
+const asset = (path: string) =>
+  path.startsWith("https://") || path.startsWith("http://")
+    ? path
+    : `${import.meta.env.BASE_URL}${path}`;
 const BOOKMARKS_KEY = "am-linkedin-bookmarks-v1";
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 20;
 
 // Real LinkedIn Performance metrics from Notion LinkedIn Performance snapshot (Nov 28, 2026)
 const LINKEDIN_PERFORMANCE = {
@@ -94,6 +97,7 @@ const VERIFIED_IMPRESSIONS: Record<string, number> = {
 
 interface LinkedInPostsPageProps {
   onBackToPortfolio: (sectionId?: string) => void;
+  onReaderOpenChange?: (open: boolean) => void;
 }
 
 type CategoryFilter = "All" | "Saved" | LinkedInCategory;
@@ -432,7 +436,7 @@ function ThemedDropdown({
   );
 }
 
-export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPageProps) {
+export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChange }: LinkedInPostsPageProps) {
   const { reduced } = useMotionPreference();
 
   // Single unified royal-blue side panel state
@@ -480,6 +484,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
   });
 
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const readerScrollRef = useRef<HTMLDivElement>(null);
   const spotlightSectionRef = useRef<HTMLElement>(null);
   const feedSectionRef = useRef<HTMLElement>(null);
   const previousSectionRef = useRef<{
@@ -692,18 +697,24 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
 
   useEffect(() => {
     const dlg = dialogRef.current;
+    onReaderOpenChange?.(Boolean(activePost));
     if (!dlg) return;
     if (activePost) {
       if (!dlg.open) dlg.showModal();
-      const prevOverflow = document.body.style.overflow;
+      readerScrollRef.current?.scrollTo({ top: 0 });
+      const prevBodyOverflow = document.body.style.overflow;
+      const prevHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = "hidden";
+      document.documentElement.style.overflow = "hidden";
       return () => {
-        document.body.style.overflow = prevOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        onReaderOpenChange?.(false);
       };
     } else if (dlg.open) {
       dlg.close();
     }
-  }, [activePost]);
+  }, [activePost, onReaderOpenChange]);
 
   useEffect(() => {
     if (!activePost) return;
@@ -2172,17 +2183,21 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
                           </div>
 
                           <footer className="li-card-footer">
-                            <div className="li-card-author-inline">
-                              <img
-                                src={asset(LINKEDIN_PROFILE.avatar)}
-                                alt={LINKEDIN_PROFILE.name}
-                                className="li-card-avatar-sm"
-                              />
-                              <div className="li-card-author-meta">
-                                <strong>{LINKEDIN_PROFILE.name}</strong>
-                                <span>{post.date}</span>
+                            {viewMode === "feed" ? (
+                              <div className="li-card-author-inline">
+                                <img
+                                  src={asset(LINKEDIN_PROFILE.avatar)}
+                                  alt={LINKEDIN_PROFILE.name}
+                                  className="li-card-avatar-sm"
+                                />
+                                <div className="li-card-author-meta">
+                                  <strong>{LINKEDIN_PROFILE.name}</strong>
+                                  <span>{post.date}</span>
+                                </div>
                               </div>
-                            </div>
+                            ) : (
+                              <span className="li-card-date-compact">{post.date}</span>
+                            )}
 
                             <div className="li-card-actions">
                               <button
@@ -2314,6 +2329,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
       {/* Full Post Reader Modal (with themed inline video player + Video/Image toggle) */}
       <dialog
         ref={dialogRef}
+        data-lenis-prevent
         className="li-reader-dialog"
         aria-labelledby="li-reader-title"
         onCancel={(event) => {
@@ -2328,6 +2344,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
           {activePost && (
             <motion.div
               key={activePost.id}
+              data-lenis-prevent
               className="li-reader-panel"
               initial={reduced ? { opacity: 0 } : { opacity: 0, y: 36, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -2374,85 +2391,102 @@ export default function LinkedInPostsPage({ onBackToPortfolio }: LinkedInPostsPa
                 </button>
               </div>
 
-              <div className="li-reader-scroll">
-                <div className="li-reader-author">
-                  <img
-                    src={asset(LINKEDIN_PROFILE.avatar)}
-                    alt={LINKEDIN_PROFILE.name}
-                    className="li-card-avatar"
-                  />
-                  <div>
-                    <strong>{LINKEDIN_PROFILE.name}</strong>
-                    <span>
-                      {activePost.date} · {activePost.readTime}
-                    </span>
-                  </div>
-                </div>
+              <div ref={readerScrollRef} data-lenis-prevent className="li-reader-scroll">
+                <div
+                  className={`li-reader-layout ${activePost.video || activePost.image ? "" : "is-single"}`}
+                >
+                  <div className="li-reader-left">
+                    <div className="li-reader-author">
+                      <img
+                        src={asset(LINKEDIN_PROFILE.avatar)}
+                        alt={LINKEDIN_PROFILE.name}
+                        className="li-card-avatar"
+                      />
+                      <div>
+                        <strong>{LINKEDIN_PROFILE.name}</strong>
+                        <span>
+                          {activePost.date} · {activePost.readTime}
+                        </span>
+                      </div>
+                    </div>
 
-                <h2 id="li-reader-title" className="li-reader-title">
-                  {activePost.title}
-                </h2>
-                <p className="li-reader-hook">{activePost.hook}</p>
+                    <div className="li-reader-topic-row">
+                      <span className="li-category-label">{activePost.category}</span>
+                      <span className="li-format-badge">{activePost.format}</span>
+                    </div>
 
-                {(activePost.video || activePost.image) && (
-                  <figure className="li-reader-figure">
-                    <AnimatePresence mode="wait">
-                      {readerMediaMode === "video" && activePost.video ? (
-                        <motion.div
-                          key="reader-video"
-                          initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                          transition={{ duration: 0.25 }}
+                    <h2 id="li-reader-title" className="li-reader-title">
+                      {activePost.title}
+                    </h2>
+                    {activePost.hook.trim() !== activePost.title.trim() && (
+                      <p className="li-reader-hook">{activePost.hook}</p>
+                    )}
+
+                    <div className="li-reader-body">
+                      {activePost.body.map((paragraph, idx) => (
+                        <p key={idx}>{paragraph}</p>
+                      ))}
+                    </div>
+
+                    {activePost.takeaway && activePost.takeaway.trim() && (
+                      <div className="li-reader-takeaway">
+                        <span>KEY TAKEAWAY</span>
+                        <p>{activePost.takeaway}</p>
+                      </div>
+                    )}
+
+                    <div className="li-tags">
+                      {activePost.tags.map((tag) => (
+                        <button
+                          type="button"
+                          key={tag}
+                          className="li-tag"
+                          onClick={() => {
+                            handleNavTopic(tag);
+                            closePost();
+                          }}
                         >
-                          <ThemedVideoPlayer
-                            src={asset(activePost.video)}
-                            poster={activePost.image ? asset(activePost.image) : undefined}
-                            title={activePost.title}
-                          />
-                        </motion.div>
-                      ) : (
-                        activePost.image && (
-                          <motion.img
-                            key="reader-image"
-                            src={asset(activePost.image)}
-                            alt={activePost.imageAlt ?? activePost.title}
-                            initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
-                            transition={{ duration: 0.25 }}
-                          />
-                        )
-                      )}
-                    </AnimatePresence>
-                  </figure>
-                )}
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                <div className="li-reader-body">
-                  {activePost.body.map((paragraph, idx) => (
-                    <p key={idx}>{paragraph}</p>
-                  ))}
-                </div>
-
-                <div className="li-reader-takeaway">
-                  <span>KEY TAKEAWAY</span>
-                  <p>{activePost.takeaway}</p>
-                </div>
-
-                <div className="li-tags">
-                  {activePost.tags.map((tag) => (
-                    <button
-                      type="button"
-                      key={tag}
-                      className="li-tag"
-                      onClick={() => {
-                        handleNavTopic(tag);
-                        closePost();
-                      }}
-                    >
-                      #{tag}
-                    </button>
-                  ))}
+                  {(activePost.video || activePost.image) && (
+                    <div className="li-reader-right">
+                      <figure className="li-reader-figure">
+                        <AnimatePresence mode="wait">
+                          {readerMediaMode === "video" && activePost.video ? (
+                            <motion.div
+                              key="reader-video"
+                              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                              transition={{ duration: 0.25 }}
+                            >
+                              <ThemedVideoPlayer
+                                src={asset(activePost.video)}
+                                poster={activePost.image ? asset(activePost.image) : undefined}
+                                title={activePost.title}
+                              />
+                            </motion.div>
+                          ) : (
+                            activePost.image && (
+                              <motion.img
+                                key="reader-image"
+                                src={asset(activePost.image)}
+                                alt={activePost.imageAlt ?? activePost.title}
+                                initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                                transition={{ duration: 0.25 }}
+                              />
+                            )
+                          )}
+                        </AnimatePresence>
+                      </figure>
+                    </div>
+                  )}
                 </div>
               </div>
 

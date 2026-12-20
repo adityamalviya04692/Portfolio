@@ -33,8 +33,12 @@ jobs:
             200) node --input-type=module -e '
               import fs from "node:fs";
               const path = "src/data/linkedinPublished.json";
-              const saved = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/feed.json"));
-              const seed = JSON.parse(fs.readFileSync(path));
+              const ex = JSON.parse(fs.readFileSync("src/data/linkedinExcluded.json", "utf8"));
+              const exIds = new Set(ex.excludedIds ?? []);
+              const exActs = new Set((ex.excludedActivityIds ?? []).map(String));
+              const keep = p => !exIds.has(p.id) && !exActs.has((String(p.linkedinUrl || "").match(/\d{16,}/) || [""])[0]);
+              const saved = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/feed.json")).filter(keep);
+              const seed = JSON.parse(fs.readFileSync(path)).filter(keep);
               const merged = new Map([...saved, ...seed].map(post => [post.id, post]));
               fs.writeFileSync(path, JSON.stringify([...merged.values()], null, 2) + "\n");' ;;
             404) echo "First deployment of the feed" ;;
@@ -50,6 +54,18 @@ jobs:
             echo "::error::Add the BUFFER_API_KEY repository secret."
             exit 1
           fi
+      - name: Apply excluded post tombstones
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const path = "src/data/linkedinPublished.json";
+            const ex = JSON.parse(fs.readFileSync("src/data/linkedinExcluded.json", "utf8"));
+            const exIds = new Set(ex.excludedIds ?? []);
+            const exActs = new Set((ex.excludedActivityIds ?? []).map(String));
+            const feed = JSON.parse(fs.readFileSync(path, "utf8")).filter(p =>
+              !exIds.has(p.id) && !exActs.has((String(p.linkedinUrl || "").match(/\d{16,}/) || [""])[0])
+            );
+            fs.writeFileSync(path, JSON.stringify(feed, null, 2) + "\n");'
       - run: cp src/data/linkedinPublished.json public/linkedin-published.json
       - run: npm ci
       - run: npm run build

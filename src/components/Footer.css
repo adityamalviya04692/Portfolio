@@ -10,6 +10,15 @@
 
 .contact:has(.footer-ring) > .section-wrap {
   position: relative;
+  pointer-events: none;
+}
+
+.contact:has(.footer-ring) > .section-wrap a,
+.contact:has(.footer-ring) > .section-wrap button,
+.contact:has(.footer-ring) > .section-wrap .social-links,
+.contact:has(.footer-ring) > .section-wrap .contact-actions,
+.contact:has(.footer-ring) > .section-wrap .email-line {
+  pointer-events: auto;
 }
 
 .footer-ring {
@@ -62,14 +71,70 @@
 .footer-ring-wheel {
   display: block;
   width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  will-change: transform;
+  animation: footer-ring-spin 26s linear infinite;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .footer-ring-wheel {
-    animation: footer-ring-spin 26s linear infinite;
+.footer-ring-logo {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.footer-ring-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.footer-ring-initial {
+  fill: #ffffff;
+  stroke: #102b79;
+  stroke-width: 14;
+  paint-order: stroke;
+}
+
+.footer-ring-accent {
+  fill: #ed8838;
+  stroke: #8e440e;
+  stroke-width: 10;
+  paint-order: stroke;
+}
+
+.footer-ring-a,
+.footer-ring-m {
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.footer-ring-logo:hover .footer-ring-a {
+  transform: translateX(-105px);
+}
+
+.footer-ring-logo:hover .footer-ring-m {
+  transform: translateX(105px);
+}
+
+html[data-motion="off"] .footer-ring-wheel {
+  animation: none;
+}
+
+html[data-motion="off"] .footer-ring-a,
+html[data-motion="off"] .footer-ring-m {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]) .footer-ring-wheel {
+    animation: none;
+  }
+  html:not([data-motion="on"]) .footer-ring-a,
+  html:not([data-motion="on"]) .footer-ring-m {
+    transition: none;
   }
 }
 
 @keyframes footer-ring-spin {
+  from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }

@@ -1,0 +1,9 @@
+{
+  "_note": "Tombstones for posts manually deleted on LinkedIn (where Buffer still keeps status=sent). Add the Buffer post id ('linkedin-<id>') and/or LinkedIn share/activity numeric id to keep it excluded across all syncs and deploys.",
+  "excludedIds": [
+    "linkedin-6b24c507c0c7ba1de17bbab9"
+  ],
+  "excludedActivityIds": [
+    "7539623110640046080"
+  ]
+}

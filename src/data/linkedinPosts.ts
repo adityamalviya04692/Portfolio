@@ -1,4 +1,5 @@
 import publishedPosts from "./linkedinPublished.json";
+import excludedPosts from "./linkedinExcluded.json";
 import portfolioData from "./portfolio.json";
 
 export type LinkedInCategory =
@@ -4862,7 +4863,57 @@ const archivedPosts: LinkedInPost[] = [
   }
 ];
 
-export const LINKEDIN_POSTS: LinkedInPost[] = [
+const excludedIds = new Set(excludedPosts.excludedIds ?? []);
+const excludedActivityIds = new Set((excludedPosts.excludedActivityIds ?? []).map(String));
+
+function getActivityId(url?: string): string | null {
+  return url?.match(/\d{16,}/)?.[0] ?? null;
+}
+
+function normalizeHookKey(post: LinkedInPost): string {
+  return String(post.title || post.hook || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 110);
+}
+
+function dedupeAndFilterPosts(posts: LinkedInPost[]): LinkedInPost[] {
+  const sorted = [...posts].sort(
+    (a, b) =>
+      b.isoDate.localeCompare(a.isoDate) ||
+      (b.sentAt ?? "").localeCompare(a.sentAt ?? ""),
+  );
+  const kept: LinkedInPost[] = [];
+  const seenIds = new Set<string>();
+  const seenActivities = new Set<string>();
+  const seenHooks = new Map<string, number[]>();
+
+  for (const post of sorted) {
+    if (excludedIds.has(post.id) || seenIds.has(post.id)) continue;
+    const act = getActivityId(post.linkedinUrl);
+    if (act && (excludedActivityIds.has(act) || seenActivities.has(act))) continue;
+
+    const hookKey = normalizeHookKey(post);
+    const ts = Date.parse(post.sentAt || `${post.isoDate}T00:00:00Z`) || 0;
+    const prevTsList = hookKey ? seenHooks.get(hookKey) ?? [] : [];
+    if (hookKey && prevTsList.some((prevTs) => Math.abs(prevTs - ts) <= 72 * 3600 * 1000)) {
+      continue;
+    }
+
+    kept.push(post);
+    seenIds.add(post.id);
+    if (act) seenActivities.add(act);
+    if (hookKey) {
+      prevTsList.push(ts);
+      seenHooks.set(hookKey, prevTsList);
+    }
+  }
+  return kept;
+}
+
+export const LINKEDIN_POSTS: LinkedInPost[] = dedupeAndFilterPosts([
   ...(publishedPosts as LinkedInPost[]),
   ...archivedPosts,
-].sort((a, b) => b.isoDate.localeCompare(a.isoDate) || (b.sentAt ?? "").localeCompare(a.sentAt ?? ""));
+]);

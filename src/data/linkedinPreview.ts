@@ -1,5 +1,7 @@
 import portfolioData from "./portfolio.json";
-import type { LinkedInCategory, LinkedInFormat } from "./linkedinPosts";
+import publishedPosts from "./linkedinPublished.json";
+import excludedPosts from "./linkedinExcluded.json";
+import type { LinkedInCategory, LinkedInFormat, LinkedInPost } from "./linkedinPosts";
 
 export interface LinkedInPreviewPost {
   id: string;
@@ -21,40 +23,58 @@ export const LINKEDIN_PREVIEW_PROFILE = {
   cadence: "4-Day Cycle · Deep Dives & Tech Radar",
 };
 
-export const LINKEDIN_TOTAL_COUNT = 131;
+const ARCHIVED_POST_COUNT = 131;
 
-export const LINKEDIN_PREVIEW_POSTS: LinkedInPreviewPost[] = [
-  {
-    id: "2026-11-28-scopeddeltarepair",
-    title: "Reprocess one bad business-day partition",
-    hook: "One day’s files were corrected. Do you really need to rewrite the whole month?",
-    category: "Spark & Databricks",
-    format: "Deep Dive",
-    date: "Nov 28, 2026",
-    readTime: "2 min read",
-    image: "content/2026-11-28-scopeddeltarepair.jpg",
-    imageAlt: "Reprocess one bad business-day partition — infographic visual",
-  },
-  {
-    id: "2026-11-27-missingfilegate",
-    title: "Find a missing file before downstream refresh",
-    hook: "The copy activity is green. The downstream refresh is still waiting on a third file.",
-    category: "Lakehouse & Architecture",
-    format: "Deep Dive",
-    date: "Nov 27, 2026",
-    readTime: "2 min read",
-    image: "content/2026-11-27-missingfilegate.jpg",
-    imageAlt: "Find a missing file before downstream refresh — infographic visual",
-  },
-  {
-    id: "2026-11-26-schemadrift",
-    title: "Keep schema drift from reaching Silver",
-    hook: "A supplier adds currency and starts sending \"N/A\" in amount. Should either change reach Silver?",
-    category: "Spark & Databricks",
-    format: "Deep Dive",
-    date: "Nov 26, 2026",
-    readTime: "2 min read",
-    image: "content/2026-11-26-schemadrift.jpg",
-    imageAlt: "Keep schema drift from reaching Silver — infographic visual",
-  },
-];
+const excludedIds = new Set(excludedPosts.excludedIds ?? []);
+const excludedActivityIds = new Set((excludedPosts.excludedActivityIds ?? []).map(String));
+
+function normalizeHookKey(post: LinkedInPost): string {
+  return String(post.title || post.hook || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 110);
+}
+
+const activePublished = (() => {
+  const sorted = [...(publishedPosts as LinkedInPost[])].sort(
+    (a, b) =>
+      (b.isoDate ?? "").localeCompare(a.isoDate ?? "") ||
+      (b.sentAt ?? "").localeCompare(a.sentAt ?? ""),
+  );
+  const kept: LinkedInPost[] = [];
+  const seenHooks = new Map<string, number[]>();
+  for (const post of sorted) {
+    if (excludedIds.has(post.id)) continue;
+    const act = post.linkedinUrl?.match(/\d{16,}/)?.[0];
+    if (act && excludedActivityIds.has(act)) continue;
+    const key = normalizeHookKey(post);
+    const ts = Date.parse(post.sentAt || `${post.isoDate}T00:00:00Z`) || 0;
+    const prev = key ? seenHooks.get(key) ?? [] : [];
+    if (key && prev.some((t) => Math.abs(t - ts) <= 72 * 3600 * 1000)) continue;
+    kept.push(post);
+    if (key) {
+      prev.push(ts);
+      seenHooks.set(key, prev);
+    }
+  }
+  return kept;
+})();
+
+export const LINKEDIN_TOTAL_COUNT = ARCHIVED_POST_COUNT + activePublished.length;
+
+export const LINKEDIN_PREVIEW_POSTS: LinkedInPreviewPost[] = activePublished
+  .slice(0, 3)
+  .map((post) => ({
+    id: post.id,
+    title: post.title,
+    hook: post.hook,
+    category: post.category,
+    format: post.format,
+    date: post.date,
+    readTime: post.readTime,
+    highlightMetric: post.highlightMetric,
+    image: post.image,
+    imageAlt: post.imageAlt ?? post.title,
+  }));

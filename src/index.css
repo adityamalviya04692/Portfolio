@@ -2162,12 +2162,12 @@ footer > a:not(.monogram) {
 .showcase-browser { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; font: 11px "Space Mono", monospace; }
 .showcase-browser > span:last-child { display: inline-flex; align-items: center; gap: 6px; }
 .showcase-orchestra .showcase-browser { background: #14123a; color: #fbbf24; }
-.showcase-reporeel .showcase-browser { background: #000; color: #ffdc80; }
-.showcase-corpus .showcase-browser { background: #07261e; color: #7ae9c9; }
+.showcase-reporeel .showcase-browser { background: #08080b; color: #ef392b; }
+.showcase-corpus .showcase-browser { background: #0c0d10; color: #c8d2ff; }
 .showcase-datalens .showcase-browser { background: #efe904; color: #111; }
-.showcase-flowforge .showcase-browser { background: #0b160d; color: #a4efaa; }
-.showcase-pipescope .showcase-browser { background: #251c2b; color: #faf7ef; }
-.showcase-behaviorlab .showcase-browser { background: #284f40; color: #c1e3a2; }
+.showcase-flowforge .showcase-browser { background: #0a0f0a; color: #f97316; }
+.showcase-pipescope .showcase-browser { background: #172112; color: #95e356; }
+.showcase-behaviorlab .showcase-browser { background: #0a212b; color: #7dd3fc; }
 .showcase-queryroom .showcase-browser { background: #18392f; color: #c9f16c; }
 .showcase-visual img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 645; object-fit: cover; object-position: top center; }
 .showcase-copy { display: flex; flex: 1; flex-direction: column; padding: 30px; }
@@ -4033,14 +4033,14 @@ html[data-theme="dark"] .showcase-film-play {
 }
 .carousel-artwork img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 /* Accent and brand colors from the eight project sites. */
-.showcase-behaviorlab { --thumbnail-bg: #fafbf8; --project-accent: #28766c; }
+.showcase-behaviorlab { --thumbnail-bg: #fafbf8; --project-accent: #17aacd; --project-on-accent: #062027; }
 .showcase-reporeel { --project-accent: #ef392b; --project-on-accent: #0b0b0b; }
-.showcase-corpus { --thumbnail-bg: #121416; --project-accent: #0a7a5d; }
-.showcase-orchestra { --thumbnail-bg: #221710; --project-accent: #f59e0b; --project-on-accent: #211807; }
-.showcase-flowforge { --thumbnail-bg: #111411; --project-accent: #6d4aff; }
-.showcase-pipescope { --thumbnail-bg: #faf9ee; --project-accent: #a34f25; }
-.showcase-datalens { --thumbnail-bg: #fcfaf8; --project-accent: #efe904; --project-on-accent: #191900; }
-.showcase-queryroom { --thumbnail-bg: #f5f4eb; --project-accent: #315f50; }
+.showcase-corpus { --thumbnail-bg: #121416; --project-accent: #14b88f; --project-on-accent: #04241c; }
+.showcase-orchestra { --thumbnail-bg: #221710; --project-accent: #ffae43; --project-on-accent: #1d1404; }
+.showcase-flowforge { --thumbnail-bg: #111411; --project-accent: #f3a22b; --project-on-accent: #170c02; }
+.showcase-pipescope { --thumbnail-bg: #faf9ee; --project-accent: #a8d650; --project-on-accent: #122106; }
+.showcase-datalens { --thumbnail-bg: #fcfaf8; --project-accent: #efe904; --project-on-accent: #141400; }
+.showcase-queryroom { --thumbnail-bg: #f5f4eb; --project-accent: #315f4f; --project-on-accent: #f7f9f2; }
 .project-card-grid .carousel-caption {
   background: var(--project-accent, #102b79);
   color: var(--project-on-accent, white);

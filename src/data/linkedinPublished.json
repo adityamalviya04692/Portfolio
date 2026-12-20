@@ -1,5 +1,424 @@
 [
   {
+    "id": "linkedin-6b2610ef87352906beff8749",
+    "title": "Your RAG pipeline retrieves five chunks—and somehow the vaguest corporate boilerplate ranks #1. ⚡",
+    "hook": "Your RAG pipeline retrieves five chunks—and somehow the vaguest corporate boilerplate ranks #1. ⚡",
+    "body": [
+      "Drop a 💬 below if pure vector search has ever buried an exact SKU or error code on you 👇",
+      "In my Vertex AI Vector Search and ChromaDB RAG work—and later testing hybrid BM25 plus vector retrieval in Corpus—dense embeddings alone consistently tripped on exact identifiers and generic phrasing. Here is how I design Databricks AI Search retrieval to escape that centroid trap:",
+      "1. Switch off pure ANN defaults → Enable query_type=\"hybrid\" so HNSW vector similarity runs alongside Okapi BM25 keyword search, merged via Reciprocal Rank Fusion (rrf_param=60, max 200 results). Databricks benchmarks show hybrid search reaches 0.90 recall with 40 chunks instead of 50.",
+      "2. Filter early, and watch storage-optimized post-filtering → Metadata filtering can prune 90%+ of the search space. Standard endpoints apply filters cleanly, whereas storage-optimized endpoints rank by relevance first, overfetch, and post-filter—meaning rare matching rows can return zero results unless you widen num_results or move to Standard.",
+      "3. Guard DatabricksReranker's 2,000-char window → The cross-encoder re-scores the top 50 candidates (~5 QPS out of the box) and reads only the first 2,000 characters of concatenated columns_to_rerank. Put title and core text first, or noisy metadata silently clips your chunk.",
+      "4. Route high-QPS traffic and gate on Hit@1 → Serve production queries via Service Principal OAuth and status.index_url (PATs cap at tens of QPS and 429 fast). Before cutover, inspect debug_info latencies and roll back if golden-set recall slips.",
+      "Trade-off: you give up sub-50ms single-pass ANN simplicity for hybrid + reranker latency (~250ms–1s) and tighter endpoint sizing—in exchange for exact-match precision and predictable filtering.",
+      "What breaks your RAG retrieval first in production: exact IDs, post-filter empty results, or silent reranker truncation?",
+      "#DataEngineering #Databricks #RAG #VectorSearch #AIEngineering"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-19T12:30:50.977Z",
+    "isoDate": "2026-12-19",
+    "date": "Dec 19, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "1",
+      "DataEngineering",
+      "Databricks",
+      "RAG",
+      "VectorSearch",
+      "AIEngineering"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7540030887476883456",
+    "image": "https://buffer-media-uploads.s3.amazonaws.com/6aeed29f48ec9c0f4c8f9ce1/6b2610e27ca606f0dc9b4b11"
+  },
+  {
+    "id": "linkedin-6b251df03eb12fc3b6ed1722",
+    "title": "For years, Delta Lake coordinated writes through JSON files on object storage. Why did Delta Lake 4.0 and Unity Catalog move commit control out of the filesystem?",
+    "hook": "For years, Delta Lake coordinated writes through JSON files on object storage. Why did Delta Lake 4.0 and Unity Catalog move commit control out of the filesystem?",
+    "body": [
+      "In my Azure Databricks work, I have built Delta Lake pipelines on ADLS Gen2 and governed tables through Unity Catalog. Traditional Delta tables resolve concurrency per table inside _delta_log. Here is how I evaluate catalogManaged tables before upgrading production workloads.",
+      "1. Move commit authority from object storage to the catalog. Setting delta.feature.catalogManaged = 'supported' on Unity Catalog managed tables (including streaming tables and materialized views) makes the catalog the single source of truth for table state. Clients receive metadata directly without listing cloud directories, external engines coordinate safely, and SQL blocks like BEGIN TRANSACTION or BEGIN ATOMIC can commit across multiple tables together.",
+      "2. Respect runtime floors and upgrade lock-in. Catalog commits activate Reader v3+ and Writer v7+ protocol features alongside companion checks like in-commit timestamps. Reading or writing requires Databricks Runtime 16.4+ (17.3+ for streaming tables and materialized views), while enabling or disabling the feature on existing managed tables requires DBR 18.0+. You cannot toggle it with CREATE OR REPLACE TABLE, and interrupting an upgrade or downgrade mid-flight can leave a table locked.",
+      "3. Understand history-preserving DROP FEATURE before enabling. Starting in DBR 16.3+, ALTER TABLE ... DROP FEATURE removes supported features and downgrades the protocol while preserving history via protected checkpoints and the checkpointProtection writer feature. The catch: dropping a feature conflicts with concurrent writes and forces streaming reads to restart. Only legacy external writers that cannot read checkpointProtection need the two-step TRUNCATE HISTORY path, 24 hours apart, which removes history older than 24 hours.",
+      "4. Pair Deletion Vectors with physical GDPR purge gates. Modern tables often rely on deletion vectors, where DELETE only records a soft-delete marker instead of rewriting Parquet files immediately. For true regulatory erasure, run DELETE, then REORG TABLE ... APPLY (PURGE) to rewrite clean Parquet files, followed by VACUUM after retention expires.",
+      "The trade-off is clear: you gain multi-table ACID and governed metadata speed, at the cost of strict DBR 16.4+ to 18.0+ engine alignment and zero direct storage-path shortcuts.",
+      "Which gate would you test in staging first: multi-table ACID commits, DROP FEATURE rollback, or GDPR purge latency?",
+      "#DataEngineering #DeltaLake #UnityCatalog #AzureDatabricks #Lakehouse"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-18T11:50:30.377Z",
+    "isoDate": "2026-12-18",
+    "date": "Dec 18, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "DeltaLake",
+      "UnityCatalog",
+      "AzureDatabricks",
+      "Lakehouse"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7539658345029238784",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-18/c7e8a5620f95cfd16ad92edd2f6a0e5353a3c5a68ee9dda13ca8a48a3b2bc4f0.gif"
+  },
+  {
+    "id": "linkedin-6b236e807f34d5a51fd8bceb",
+    "title": "Two dashboards report different Monthly Active Revenue—and your AI agent just invented a third.",
+    "hook": "Two dashboards report different Monthly Active Revenue—and your AI agent just invented a third.",
+    "body": [
+      "In my Azure Databricks work, I have modeled 50 to 60 Gold Star Schema tables for Power BI and governed tables in Unity Catalog. When BI tools, SQL notebooks, and AI agents each re-implement KPI math over the same tables, metric drift is inevitable. Here is how I evaluate Unity Catalog Metric Views as one semantic contract across all three.",
+      "1. Decouple measures from query-time grain in YAML. Rather than locking aggregations into fixed summary tables, define joins, dimensions (fields), and measures once using CREATE VIEW ... WITH METRICS LANGUAGE YAML. Queries must call MEASURE(...) instead of SELECT *, so the engine compiles exact aggregation at the requested grouping without double-counting across joins.",
+      "2. Compose ratios and window metrics with safe hierarchies. Build derived KPIs through MEASURE(a) / MEASURE(b) and declarative window blocks instead of raw OVER() clauses. Derive date hierarchy fields like month or year from the named order field rather than the raw source column—otherwise grouping a window measure returns wrong results.",
+      "3. Serve Genie, AI/BI, and Power BI from one contract. AI/BI Dashboards and Genie read YAML synonyms, descriptions, and formats and apply MEASURE() natively. Power BI cannot emit MEASURE(), so publishing converts eligible measures to DAX over DirectQuery. Every column a measure reads must be exposed in fields, or Power BI drops that measure during publish.",
+      "4. Accelerate queries with materialization within security limits. Adding a materialization block runs a serverless Lakeflow pipeline for pre-computed views, and the optimizer transparently rewrites matching queries. However, you cannot materialize a metric view if any source table enforces row filters, column masks, or ABAC policies, because pre-computation runs as the owner.",
+      "5. Validate parity and cost before cutover. Check the Query Profile for materialization match hits versus live fallbacks, confirm no measures were dropped in Power BI, and tag the creating SQL warehouse so refresh DBUs track in system.billing.usage.",
+      "The trade-off is clear: you eliminate duplicated KPI logic across BI and AI, at the cost of strict field-exposure rules for Power BI and runtime-only execution whenever row or ABAC policies apply.",
+      "Where does KPI drift hit your stack hardest today—Power BI DAX overrides, SQL dashboards, or AI agent prompts?",
+      "#DataEngineering #AzureDatabricks #UnityCatalog #SemanticLayer #PowerBI"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-17T11:31:12.201Z",
+    "isoDate": "2026-12-17",
+    "date": "Dec 17, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "AzureDatabricks",
+      "UnityCatalog",
+      "SemanticLayer",
+      "PowerBI"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7539291099429769216",
+    "image": "https://buffer-media-uploads.s3.amazonaws.com/6aeed29f48ec9c0f4c8f9ce1/6b236e6a7b9b6b6731b76551"
+  },
+  {
+    "id": "linkedin-6b2228dfff6a692064718ed5",
+    "title": "Sub-second lakehouse reads, cross-cloud catalog federation, and multi-agent PR gates all shipped in the past 72 hours.",
+    "hook": "Sub-second lakehouse reads, cross-cloud catalog federation, and multi-agent PR gates all shipped in the past 72 hours.",
+    "body": [
+      "Here are 10 primary-source updates from 14–16 December worth taking into your next platform review.",
+      "1. 16 Dec · Databricks Lakehouse Real-Time (Lakehouse//RT) entered Public Preview. It serves sub-second SQL reads on Unity Catalog tables for high-concurrency apps. Enable the preview toggle in staging and benchmark p99 latency against your SQL warehouse.",
+      "2. 15 Dec · Databricks Unity Gateway added AI Functions usage tracking to system.ai_gateway.usage. It logs caller, latency, failures, and ai_parse_document page counts. Query this table to catch silent parse drops and attribute batch AI spend.",
+      "3. 15 Dec · Microsoft OneLake Catalog Federation reached GA. OneLake now federates AWS Glue, Iceberg REST, and Google Lakehouse Runtime catalogs without copying bytes. Test cross-cloud permission mapping and read latency before retiring sync jobs.",
+      "4. 14 Dec · Microsoft Fabric Iceberg path rewriting for OneLake shortcuts hit GA. Snowflake and PyIceberg read S3, ADLS, or GCS Iceberg tables via OneLake with paths rewritten on read. Verify snapshot consistency on a staging shortcut first.",
+      "5. 14 Dec · Databricks system.lakeflow.pipeline_events reached GA. It retains regional Lakeflow lifecycle, quality, and error logs even after pipeline deletion. Repoint monitoring queries off the preview schema to system.lakeflow.pipeline_events.",
+      "6. 14 Dec · AWS Managed Service for Apache Flink cut update and scaling downtime by 70% on Flink 2.2+. Blue/green deploys prepare the new job before handing off exactly-once state. Test sink idempotency during a staging scale event.",
+      "7. 14 Dec · Google BigQuery Pipelines & Connections and Pipeline Property Graphs hit GA. The unified UI replaces separate transfers and scheduling pages alongside GA custom policy constraints. Update runbooks tied to the retired menu paths.",
+      "8. 14 Dec · Snowflake opened its Snowsight Data Quality Dashboard to all Enterprise+ users in Public Preview. It adds dbt/OpenLineage checks and cuts table-level FRESHNESS DMF credit multipliers from 2.0 to 0.9. Audit RBAC monitor visibility first.",
+      "9. 15 Dec · Indian e-commerce platform Meesho detailed mReview, built with GPT-6.1 Sol and the Codex SDK. Agents detect bugs, verify call-path proof, and catch no-op tests before clearing low-risk PRs. Require code-path evidence on AI review gates.",
+      "10. 14 Dec · L&T Vyoma.AI and Nvidia infused Rs 1,457.1 crore into LTN Compute (SEBI Reg 30 filing). Nvidia took 14.04% (Rs 218.60 crore) for India AI compute while Vyoma holds 85.96% and board control. Track Chennai capacity milestones.",
+      "Which would you test first: Lakehouse//RT serving, zero-copy catalog federation, or Flink blue/green scaling?",
+      "#DataEngineering #Databricks #MicrosoftFabric #ApacheFlink #IndiaTech"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-16T10:30:33.800Z",
+    "isoDate": "2026-12-16",
+    "date": "Dec 16, 2026",
+    "readTime": "3 min",
+    "tags": [
+      "DataEngineering",
+      "Databricks",
+      "MicrosoftFabric",
+      "ApacheFlink",
+      "IndiaTech"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7538913452552130560",
+    "image": "https://buffer-media-uploads.s3.amazonaws.com/6aeed29f48ec9c0f4c8f9ce1/6b22349e050c50a4e49ec7e7"
+  },
+  {
+    "id": "linkedin-6b20c7eb54d6a426ba9cef6a",
+    "title": "Why do analytical lakehouses still rely on fragile CDC pipelines just to read operational state?",
+    "hook": "Why do analytical lakehouses still rely on fragile CDC pipelines just to read operational state?",
+    "body": [
+      "In traditional lakehouse stacks, operational apps write to an isolated database while separate CDC jobs copy changes into Delta Lake. Databricks Lakebase and its LTAP architecture split the Postgres monolith from storage up to remove that seam. Here is how I evaluate the path end to end.",
+      "1. Keep Postgres compute stateless. Compute nodes run standard Postgres with memory buffers and a local cache, holding no durable disk state. That lets compute autoscale, attach read replicas, or restart after a failure without moving database files.",
+      "2. Commit writes through a Safekeeper WAL quorum. Instead of relying on a single local fsync, compute streams Write-Ahead Log records to three Safekeepers across availability zones. Once a quorum acknowledges the record, the transaction commits with RPO=0 durability.",
+      "3. Reconstruct pages asynchronously on Pageservers. Pageservers consume the WAL stream off the hot commit path, rebuild requested pages at any Log Sequence Number (LSN), and flush immutable page layers to cloud object storage.",
+      "4. Branch with copy-on-write and unify via LTAP. Because storage keeps versioned LSN layers, CI/CD staging branches are metadata operations in seconds instead of full copies. Under LTAP, storage transcodes Postgres data into columnar Parquet for open formats and read-only Unity Catalog access—enforcing a strict single-writer rule per table.",
+      "5. Verify high availability and failure boundaries before cutover. Zone-redundant HA pairs a primary with 1 to 3 cross-AZ secondaries under a 99.99% uptime SLA versus 99.9% for single compute, keeping the endpoint string unchanged on failover. Before shipping, confirm scale-to-zero is off when HA is active, reserve connection headroom for synced tables, and test failover replay.",
+      "The trade-off is clear. You eliminate custom CDC lag and gain instant staging branches, at the cost of always-on HA compute spend and strict single-writer ownership between Lakebase and the lakehouse.",
+      "Where would removing the OLTP-to-lakehouse CDC layer simplify your stack—or which failure check would you test first?",
+      "#DataEngineering #Databricks #Lakebase #PostgreSQL #Lakehouse"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-15T10:30:31.475Z",
+    "isoDate": "2026-12-15",
+    "date": "Dec 15, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "Databricks",
+      "Lakebase",
+      "PostgreSQL",
+      "Lakehouse"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7538551055152881665",
+    "image": "https://buffer-media-uploads.s3.amazonaws.com/6aeed29f48ec9c0f4c8f9ce1/6b20c7e24933d99e17657cae"
+  },
+  {
+    "id": "linkedin-6b1e3239cc218f1d97881377",
+    "title": "A streaming job restarts after a worker failure. Where does it resume?",
+    "hook": "A streaming job restarts after a worker failure. Where does it resume?",
+    "body": [
+      "In an illustrative Azure Databricks pipeline reading partitioned events from Event Hubs or Kafka into a Delta Lake sink, a crash mid-batch tests whether your checkpoint and sink actually agree. Here is how I trace recovery before letting the stream run again.",
+      "1. Check source retention before restarting. Spark records offset ranges in the checkpoint’s offsets/ log before processing batch 42. If the job stayed down longer than Event Hubs or Kafka retention, those offsets are gone and a blind restart fails or loses data.",
+      "2. Inspect offsets/ versus commits/. Structured Streaming writes the offset log first and writes to commits/ only after the sink finishes. If batch 42 exists in offsets/ with no matching commit entry, Spark knows batch 42 never completed.",
+      "3. Scope state/ and query changes. For stateful aggregations or deduplication, the checkpoint’s state/ folder stores operator state and schema alongside the query metadata ID. Reusing the checkpoint preserves state across restarts, while changing stateful logic or deleting the checkpoint forces a fresh start.",
+      "4. Pair replay with an idempotent Delta sink. A direct Delta streaming sink records the query ID and batch version in _delta_log so replaying batch 42 does not duplicate rows. If you write through foreachBatch, pass txnAppId and txnVersion explicitly—and rotate txnAppId if you ever reset the checkpoint from batch 0.",
+      "5. Validate recovery before releasing downstream reads. After restart, confirm batch 42 appears in commits/, match the committed epoch in Delta history, and check expected row counts against the replayed offset range. Keep a dedicated backup checkpoint rule rather than editing checkpoint files by hand.",
+      "The trade-off is simple. Reusing a strict checkpoint protects exactly-once state and prevents duplicate writes, at the cost of tighter rules on compatible code and schema changes.",
+      "What check do you run first before restarting a failed streaming job from its checkpoint?",
+      "#DataEngineering #AzureDatabricks #SparkStructuredStreaming #DeltaLake #ApacheSpark"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-14T11:31:15.692Z",
+    "isoDate": "2026-12-14",
+    "date": "Dec 14, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "AzureDatabricks",
+      "SparkStructuredStreaming",
+      "DeltaLake",
+      "ApacheSpark"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7538203951314391041",
+    "image": "https://buffer-media-uploads.s3.amazonaws.com/6aeed29f48ec9c0f4c8f9ce1/6b1e39fcf11c6c145ecf209a"
+  },
+  {
+    "id": "linkedin-6b1e18e82efac0defcf530cd",
+    "title": "A new release can make ingestion faster and still break the alert your team relies on.",
+    "hook": "A new release can make ingestion faster and still break the alert your team relies on.",
+    "body": [
+      "Here are 10 updates from 7–13 December worth taking into your next data platform review.",
+      "1. 9 Dec · Lakewatch can start cloud storage ingestion when files arrive. Check that file events are enabled on the Unity Catalog volume or external location.",
+      "2. 10 Dec · Databricks on AWS added notifications for feature materialization jobs. Test delivery for a failed run and a run that exceeds the expected duration.",
+      "3. 10 Dec · Lakewatch exports to tools like Jira, ServiceNow and webhooks now use regional serverless outbound IPs. Check destination allowlists and send a test notification.",
+      "4. 11 Dec · Serverless Private Git went GA. It’s off by default. Have a workspace admin test a private repository clone before retiring a Git proxy.",
+      "5. 11 Dec · Lakewatch can send alerts and system errors to Slack. Test a workspace notification destination and confirm the on-call team sees the alert.",
+      "6. 9 Dec · Base environments entered public preview for classic compute. Test pinned Python dependencies on Databricks Runtime 19 or later with standard access mode.",
+      "7. 8 Dec · Lakeflow Connect added a TeamDesk connector in beta. Compare discovered tables and column metadata with the source before onboarding consumers.",
+      "8. 8 Dec · Publishing Unity Catalog metric views to Power BI went GA. Reconcile converted DAX measures against the metric view under the same filters.",
+      "9. 8 Dec · The European Commission designated AWS and Azure under the Digital Markets Act. If you run EU workloads, inventory provider-specific dependencies for your portability review.",
+      "10. 7 Dec · Delhi’s IT department issued a circular allowing full advance payment to NICSI for identified staffing and NGC Cloud projects. Public-sector teams should check project eligibility and conditions before changing procurement assumptions.",
+      "Which would you test first: file-arrival ingestion, alert delivery, or Power BI measure parity?",
+      "#DataEngineering #Databricks #Lakeflow #PowerBI #CloudInfrastructure"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-13T15:31:09.541Z",
+    "isoDate": "2026-12-13",
+    "date": "Dec 13, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "Databricks",
+      "Lakeflow",
+      "PowerBI",
+      "CloudInfrastructure"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7537901936248025088",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-13/620417f307798e1b2425c22dae4b1a2fa03ef2afe458fc52b80a530c5b2b3ab4.png"
+  },
+  {
+    "id": "linkedin-6b1ccd29669944ad5fb34707",
+    "title": "Your Delta write finished on time. Why did the next dashboard refresh get slower?",
+    "hook": "Your Delta write finished on time. Why did the next dashboard refresh get slower?",
+    "body": [
+      "In an illustrative Azure Databricks pipeline, frequent small ADF-triggered batches leave a Delta table with many small active files. Here’s how I’d decide where to fix it.",
+      "1. Check the input. Measure bytes per run and per target partition. A tiny batch spread across many partitions gives each task little data to write. If freshness allows, test fewer, larger batches before tuning Spark.",
+      "2. Inspect write distribution. Compare the number of tasks and their output sizes. Optimized writes can add a shuffle to improve file sizes. Measure that cost against the batch SLA and check which optimizations your runtime and table already enable.",
+      "3. Read the Delta commit. Use DESCRIBE DETAIL to compare active file count and total bytes, then inspect per-write file metrics in table history when available. Treat average size as a clue. A handful of large files can hide thousands of tiny ones.",
+      "4. Compact where it pays. If extra work on the write path threatens freshness, test OPTIMIZE in a separate maintenance window. On eligible Unity Catalog managed tables, check whether predictive optimization already handles it. Compaction can improve layout without changing logical rows, but it still consumes compute.",
+      "5. Validate the next read. On a stable test snapshot, compare row counts and key totals, then run the same representative query with comparable cache conditions. Check files read, scan time and write duration. If the write SLA slips, roll back the optional tuning and remeasure.",
+      "The trade-off is simple. Pay for better file layout at write time when readers need it immediately. Move compaction off the critical path when ingestion latency matters more.",
+      "Which signal would make you change the write path instead of scheduling maintenance?",
+      "#DataEngineering #AzureDatabricks #DeltaLake #ApacheSpark #DataArchitecture"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-12T12:30:47.086Z",
+    "isoDate": "2026-12-12",
+    "date": "Dec 12, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "AzureDatabricks",
+      "DeltaLake",
+      "ApacheSpark",
+      "DataArchitecture"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7537494154063314944",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-12/25b42ed83cdd191bc5923ef88340073f813456d3ebba7d1fb2e0c597f3885c9c.png"
+  },
+  {
+    "id": "linkedin-6b1b8291661563a3c2848467",
+    "title": "A small Parquet scan can still produce a Spark aggregation that spills. First find the operator that spilled, then decide what to tune.",
+    "hook": "A small Parquet scan can still produce a Spark aggregation that spills. First find the operator that spilled, then decide what to tune.",
+    "body": [
+      "Here’s an illustrative Databricks batch that calculates daily order totals by region.",
+      "1. Start at the scan. In the Spark SQL tab, verify the date filter and projected columns. Compressed input bytes tell you about the scan. The number of groups and the state retained for each group drive aggregation memory.",
+      "2. Inspect the partial aggregate. Read the executed plan and look for HashAggregate below the Exchange. Compare output groups, peak memory and spill. If partial aggregation barely reduces the rows, check key cardinality. If it retains large collections, check the size of the state per group.",
+      "3. Follow the exchange. Compare shuffle read, spill and task duration across the downstream stage. Heavy reads and spills across many tasks suggest testing smaller partitions. One unusually loaded task calls for a closer look at key distribution and the final aggregate.",
+      "4. Change one thing. If the report only needs totals, keep SUM and COUNT instead of collecting all order IDs. If state is already compact and most post-shuffle tasks are overloaded, test more initial shuffle partitions and check what AQE actually coalesced. Extra partitions can add task overhead, so compare elapsed time as well as spill.",
+      "5. Gate the write. For input A: 10, A: 20, B: 5, expect two groups, A = 30 and B = 5. On the same production-like snapshot, compare per-key results, spill and runtime. If results diverge, roll back before writing the output.",
+      "Which operator would you inspect first if a daily rollup started spilling?",
+      "#DataEngineering #ApacheSpark #PySpark #AzureDatabricks #SparkSQL"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-11T09:30:28.889Z",
+    "isoDate": "2026-12-11",
+    "date": "Dec 11, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "ApacheSpark",
+      "PySpark",
+      "AzureDatabricks",
+      "SparkSQL"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7537086392796057601",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-11/6926c0d313903c2d3307e057321faf78311a0bc44033203bae448b85799d3307.png"
+  },
+  {
+    "id": "linkedin-6b1a3472263843d08b4101da",
+    "title": "Most Spark tasks finish in seconds. One partition keeps the job alive. Before you salt a key, check whether Spark already split the work.",
+    "hook": "Most Spark tasks finish in seconds. One partition keeps the job alive. Before you salt a key, check whether Spark already split the work.",
+    "body": [
+      "I built a Spark join benchmark from event logs to compare join strategies. Here’s a simplified example of how I’d test a hot-key fix in Databricks.",
+      "1. Confirm the skew. Look for a straggler with unusually high shuffle read and compare it with the stage median. Then count rows by join key on both sides. A slow task by itself could be an executor problem.",
+      "2. Try Adaptive Query Execution (AQE) first. Compare the initial and final physical plans and check whether Spark split a skewed shuffle partition. A partition must exceed both a size threshold and a multiple of the median for the skew-join rule to flag it. Compare maximum task duration, spill and shuffle bytes with the baseline.",
+      "3. Salt selectively if the straggler remains. Say an inner join has three fact rows for K with amounts 10, 20 and 30, one fact row for J with amount 5, and one lookup row per key. Assign each K fact row one stable bucket from a hash of its row ID. With three buckets, replicate the K lookup row for salts 0, 1 and 2. Keep J at salt 0. Join on both key and salt.",
+      "4. Verify that the rewrite preserves the join. The example must return four rows and a total of 65, with K = 60 and J = 5. Also compare per-key match counts on real data. Salting helps distribute work but preserves an existing many-to-many explosion.",
+      "5. Run both plans on the same snapshot and compute. Compare the slowest task, shuffle bytes and elapsed time. If parity fails, revert. Keep the simpler plan if the salted version offers little improvement.",
+      "The trade-off is simple. Salting can shorten the longest task, but each extra bucket adds lookup replication and maintenance. Start with the adaptive plan and make the rewrite earn its place.",
+      "What would convince you a hot key is worth salting?",
+      "#DataEngineering #ApacheSpark #PySpark #AzureDatabricks #SparkSQL"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "sentAt": "2026-12-10T11:30:42.196Z",
+    "isoDate": "2026-12-10",
+    "date": "Dec 10, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "ApacheSpark",
+      "PySpark",
+      "AzureDatabricks",
+      "SparkSQL"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7536754260479393792",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-10/2de05e8b8a7f327c9bc9a03645646faa599b2e76649eabf0ec81cf08df4c7f32.png"
+  },
+  {
+    "id": "linkedin-6b178fdcca111b1e873135e0",
+    "title": "A lookup can look small in the plan and still put every executor under memory pressure. A broadcast hint can make that worse by overriding the automatic size threshold.",
+    "hook": "A lookup can look small in the plan and still put every executor under memory pressure. A broadcast hint can make that worse by overriding the automatic size threshold.",
+    "body": [
+      "Here’s an illustrative Spark design for joining daily orders to a region lookup in Azure Databricks. The infographic uses example metrics to show where to look.",
+      "1. Shape the lookup before the join. Filter to the relevant snapshot and select only region_id and the attributes the output needs. Verify there’s one row per region_id if you expect a many-to-one join. A duplicated key can inflate order totals on either join strategy.",
+      "2. Compare the estimate with the workload. Use EXPLAIN COST to see the planner’s size estimate. Check whether it reflects the current snapshot. A compact Parquet file is a poor proxy for the memory needed to hold a hashed relation.",
+      "3. Read the executed plan. In the Spark UI, look for BroadcastHashJoin and BroadcastExchange, and confirm the intended side is built. With adaptive query execution enabled, compare the initial and final plans. Use the actual broadcast data size as a signal alongside executor memory behavior.",
+      "4. Test headroom under representative concurrency. Check broadcast time, executor GC and memory failures. If the build side grows or executors struggle, remove the hint and inspect the new plan. Where supported, test a shuffle-based alternative on the same input. Raising the timeout alone won’t fix memory pressure.",
+      "5. Validate recovery before releasing the output. Compare row count, unmatched keys, multiplicity per order and amount totals against the baseline. Then compare runtime, shuffle and GC so you know what the fallback costs.",
+      "The trade-off is simple. Broadcasting can avoid shuffling the large side, but each executor needs room for the lookup. A shuffle spends network and disk to distribute the join work.",
+      "What check would you require before forcing a broadcast in production?",
+      "#DataEngineering #ApacheSpark #PySpark #AzureDatabricks #SparkSQL"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "isoDate": "2026-12-08",
+    "date": "Dec 8, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "ApacheSpark",
+      "PySpark",
+      "AzureDatabricks",
+      "SparkSQL"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7536014363493847040",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-08/74247ac73eb93aec9443f040bc3cf00e48567719bc5be785c90a551586c12b43.png",
+    "sentAt": "2026-12-08T10:30:37.088Z"
+  },
+  {
+    "id": "linkedin-6b1641fbf99f6face4098558",
+    "title": "One Spark join stage eats most of the batch window. Is everyone moving too much data, or is one task keeping the stage open?",
+    "hook": "One Spark join stage eats most of the batch window. Is everyone moving too much data, or is one task keeping the stage open?",
+    "body": [
+      "I built a join benchmark using Spark event logs to compare strategies. Here’s a simplified diagnostic workflow for a slow Databricks batch.",
+      "1. Start at the scans. In the SQL tab, trace the inputs to the join. Compare scan bytes and rows, then confirm the date filter and needed columns are applied before the exchange where the plan allows it.",
+      "2. Read the executed physical plan. Identify the join operator and its child exchanges. If adaptive execution is on, compare the initial and final plans. A broadcast chosen at runtime may come after Spark has already paid for shuffle work.",
+      "3. Inspect the stage’s task distribution. Compare median and maximum task duration, shuffle read, spill and GC time. Many similarly slow tasks with heavy reads point toward broad shuffle pressure. One task with much higher shuffle read suggests uneven partition sizes. Confirm with key frequencies and check whether one executor was slow across unrelated tasks.",
+      "4. Change the part that explains the delay. For broad shuffle, reduce rows and columns upstream where semantics allow. For a hot key, confirm AQE skew handling and inspect whether it actually split the partition. If you test broadcasting, verify build-side size and memory headroom. If the join still misses the batch window, hold downstream release and rerun the same input with the last known-good settings.",
+      "5. Validate the output before shipping. Compare row counts, per-key multiplicity and control totals against the baseline. Then compare runtime, shuffle read and spill on the same input and compute.",
+      "The trade-off is simple. Broadcasting spends executor memory, and splitting skew can replicate data. The task distribution tells you which cost is worth testing.",
+      "Which Spark UI metric has helped you explain a slow join?",
+      "#DataEngineering #ApacheSpark #PySpark #AzureDatabricks #SparkSQL"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "isoDate": "2026-12-07",
+    "date": "Dec 7, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "ApacheSpark",
+      "PySpark",
+      "AzureDatabricks",
+      "SparkSQL"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7535667195327205376",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-07/6f177723ea9f668c3a11208b3959195e2e2e6f01bc25049de8907b9d3534f42d.png",
+    "sentAt": "2026-12-07T11:31:05.810Z"
+  },
+  {
+    "id": "linkedin-6b1508b1917a597feb98456f",
+    "title": "Unity Catalog can now restore a dropped catalog or schema. I’d rehearse the recovery in staging before adding it to an on-call runbook.",
+    "hook": "Unity Catalog can now restore a dropped catalog or schema. I’d rehearse the recovery in staging before adding it to an on-call runbook.",
+    "body": [
+      "10 India and global data engineering updates · Nov 30–Dec 6",
+      "1. Dec 3 · Unity Catalog recovery (GA). Platform teams can use UNDROP in Databricks SQL or Runtime 19+. Rehearse discovery, recovery and downstream access. [A]\n2. Dec 3 · Databricks external knowledge sources (GA) add Power BI lineage. BI owners can trace a known report and compare it with its source model. [A]\n3. Dec 4 · Genie now lets users choose a model and reasoning effort. For coding or analytics, compare settings on a fixed task set and track usage. [A]\n4. Dec 3 · GScale and Schneider Electric signed an MoU for modular data center power systems in Hyderabad. Indian infrastructure teams should track factory and delivery milestones before counting on capacity. [B]\n5. Dec 2 · Databricks Runtime 19 changes view replacement defaults to retain grants, comments and tags. Deployment teams should test permission retention and tagged-column removal. [C]\n6. Dec 2 · Governance Hub storage reporting (Beta) shows Unity Catalog table usage and growth. FinOps teams can identify fast-growing tables, then check access and retention before cleanup. [A]\n7. Dec 1 · Lakeflow REPLACE USING (GA) applies keyed partial snapshots on Runtime 18.2+. Test a late older snapshot to confirm the higher sequence wins. [A]\n8. Dec 2 · Aurora PostgreSQL can replicate to S3 Tables as Iceberg (Preview). Analytics teams should measure lag and verify inserts, updates and deletes on a test table. [D]\n9. Dec 1 · Amazon EC2 Rubin instances and UltraServers (GA). AI platform teams should check regional availability and quotas before benchmarking cost per job. [E]\n10. Dec 1 · NVIDIA and Cerebras announced a split inference design. Teams running long-context jobs can measure prompt-processing latency and token generation separately. [F]",
+      "Sources\n[A] https://lnkd.in/eBci-udj\n[B] https://lnkd.in/egYK-Hh3\n[C] https://lnkd.in/ewVRiH3C\n[D] https://lnkd.in/e4CKF5Tt\n[E] https://lnkd.in/eKd-iU_4\n[F] https://lnkd.in/eBKUuam4",
+      "Which of these would you put through a staging test first?",
+      "#DataEngineering #Databricks #UnityCatalog #AWS #ApacheIceberg"
+    ],
+    "takeaway": "",
+    "category": "Deep Dives",
+    "format": "Breakdown",
+    "isoDate": "2026-12-06",
+    "date": "Dec 6, 2026",
+    "readTime": "2 min",
+    "tags": [
+      "DataEngineering",
+      "Databricks",
+      "UnityCatalog",
+      "AWS",
+      "ApacheIceberg"
+    ],
+    "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7535365129870176256",
+    "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-06/da0cd681cb2e460a330e09432df27e50746354c1b0af670dad7d23fd470475a2.png",
+    "sentAt": "2026-12-06T15:30:48.006Z"
+  },
+  {
     "id": "linkedin-6b13a2f0eaa13026b641780c",
     "title": "Reconcile a corrected batch before BI refresh",
     "hook": "The row count matches. The finance total is still wrong. Would you let Power BI refresh?",
@@ -29,7 +448,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534957363984986112",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-05/835f6d00dade447da316c0f20addbbf827b82073323b415ef16ba1f7386a1fdb.png",
-    "imageAlt": "Reconcile a corrected batch before BI refresh"
+    "imageAlt": "Reconcile a corrected batch before BI refresh",
+    "sentAt": "2026-12-05T12:30:28.982Z"
   },
   {
     "id": "linkedin-6b1262ddd62958052293c002",
@@ -61,7 +481,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534549693104713728",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-04/b7df885f1ad2e64be9c3d9ac5498cba7a05d9afc8a028f352a505551d25d45b3.png",
-    "imageAlt": "Diagnose concurrent Delta writes"
+    "imageAlt": "Diagnose concurrent Delta writes",
+    "sentAt": "2026-12-04T09:30:32.921Z"
   },
   {
     "id": "linkedin-6b10f4a8d3dcc50e951628dd",
@@ -93,7 +514,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7534217623811592192",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-03/8b9a8007c6ada84053eb3d4a3467aaf8a435e3d6934ce25347152e0c7f2e2c70.png",
-    "imageAlt": "Process delete events without losing audit history"
+    "imageAlt": "Process delete events without losing audit history",
+    "sentAt": "2026-12-03T11:31:01.178Z"
   },
   {
     "id": "linkedin-6b0fb06b5cc14d2c86cc2b11",
@@ -120,7 +542,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7533840078012616704",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-12-02/e0085b27d520c04893d8719dfa1e5daffeded4c21dc1636ee1bec29e3e13f45c.png",
-    "imageAlt": "Midweek recap · 2 Dec"
+    "imageAlt": "Midweek recap · 2 Dec",
+    "sentAt": "2026-12-02T10:30:47.032Z"
   },
   {
     "id": "linkedin-6b0cfb58ccd88670285d317f",
@@ -152,7 +575,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7533130385766010882",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-30/25619559a02186ec6ad37df26a55ceda04cf4a4d4530bf4ae5ae4067448ec332.png",
-    "imageAlt": "Apply partial source corrections with Delta MERGE"
+    "imageAlt": "Apply partial source corrections with Delta MERGE",
+    "sentAt": "2026-11-30T11:30:43.779Z"
   },
   {
     "id": "linkedin-6b0bb684c2c05b6cf4cd893c",
@@ -188,7 +612,8 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7532828411925417984",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-29/eaf91fdb84057cf65eb0760a14915dcd26b6ae0f794b50d70379f60eb0b33e78.png",
-    "imageAlt": "Weekly recap · 29 Nov"
+    "imageAlt": "Weekly recap · 29 Nov",
+    "sentAt": "2026-11-29T15:30:47.164Z"
   },
   {
     "id": "linkedin-6b014b9ad9cbb430a12b02cb",
@@ -220,6 +645,7 @@
     ],
     "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:share:7529811843167715330",
     "image": "https://raw.githubusercontent.com/adityamalviya04692/linkedin-content-media/main/images/2026-11-21/2cd2b389d33f15e7d38cdb67bf5ab44085bb2688e28f50e48b2f8c45b3f82b7e.gif",
-    "imageAlt": "A successful copy job is only the first handoff."
+    "imageAlt": "A successful copy job is only the first handoff.",
+    "sentAt": "2026-11-21T07:44:01.733Z"
   }
 ]
