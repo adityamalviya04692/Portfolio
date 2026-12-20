@@ -4019,6 +4019,18 @@ html[data-theme="dark"] .showcase-film-play {
 }
 .carousel-face .showcase-browser, .carousel-caption .showcase-category { display: none; }
 .carousel-artwork { display: block; overflow: hidden; }
+/* RepoReel already includes the separator in its artwork. */
+.carousel-artwork:has(img:not([src*="reporeel-portrait"])) + .carousel-caption {
+  position: relative;
+}
+.carousel-artwork:has(img:not([src*="reporeel-portrait"])) + .carousel-caption::before {
+  content: "";
+  position: absolute;
+  inset: -0.5px 0 auto;
+  padding-top: 2.4%;
+  background: #050505;
+  pointer-events: none;
+}
 .carousel-artwork img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 /* Accent and brand colors from the eight project sites. */
 .showcase-behaviorlab { --project-accent: #28766c; }
