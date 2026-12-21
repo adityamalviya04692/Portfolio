@@ -275,7 +275,7 @@
     {
       "id": "orchestra",
       "image": "assets/projects/orchestra.webp",
-      "imageAlt": "Orchestra scheduler: a lakehouse DAG graph with a Spark join waiting to retry, DAG list and event feed",
+      "imageAlt": "Orchestra pipeline simulator landing page showing a dark tablet DAG view of lakehouse_daily running",
       "github": "https://github.com/adityamalviya04692/Project-Orchestra",
       "document": "documents/orchestra-case-study.pdf",
       "presentation": "documents/orchestra-case-study.pptx",
@@ -311,7 +311,7 @@
     {
       "id": "pipescope",
       "image": "assets/projects/pipescope.webp",
-      "imageAlt": "PipeScope Spark Doctor with execution metrics and warm plum and cream interface",
+      "imageAlt": "PipeScope landing page with translucent 3D glass pipeline modules for Spark Doctor, Lineage Explorer, Pipeline Map, Open Files, and Documentation",
       "github": "https://github.com/adityamalviya04692/Project-PipeScope",
       "document": "documents/pipescope-case-study.pdf",
       "presentation": "documents/pipescope-case-study.pptx",
@@ -348,7 +348,7 @@
     {
       "id": "flowforge",
       "image": "assets/projects/flowforge.webp",
-      "imageAlt": "FlowForge green terminal-style workspace with a visual transformation graph and step inspector",
+      "imageAlt": "FlowForge visual ETL workstation landing page with animated green and amber dot-matrix pipeline waveform",
       "github": "https://github.com/adityamalviya04692/Project-FlowForge",
       "document": "documents/flowforge-case-study.pdf",
       "presentation": "documents/flowforge-case-study.pptx",

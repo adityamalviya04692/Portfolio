@@ -86,6 +86,22 @@ export function attachProjectCardMotion(grid: HTMLDivElement) {
 }
 
 export function prepareProjectDeck(trigger: HTMLElement, reduced: boolean) {
+  const radialCard = trigger.closest<HTMLElement>(".radial-card");
+  const radialStage = radialCard?.closest<HTMLElement>(".radial-carousel-stage");
+  if (radialCard && radialStage) {
+    const projectId = radialCard.id.replace(/^project-/, "");
+    const setCompact = (compact: boolean, keepHidden = false) => {
+      radialStage.dispatchEvent(
+        new CustomEvent("radial-deck-compact", { detail: { compact, keepHidden, projectId, reduced } }),
+      );
+    };
+    setCompact(true, true);
+    return {
+      openSlot: () => setCompact(false, true),
+      restore: () => setCompact(false, false),
+    };
+  }
+
   const selected = trigger.closest<HTMLElement>(".carousel-card");
   const grid = selected?.closest<HTMLElement>(".project-card-grid");
   if (!selected || !grid) return;

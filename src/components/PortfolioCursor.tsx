@@ -5,7 +5,7 @@ import { useMotionPreference } from "./MotionSystem";
 
 const controls = "a[href], button, input, [role='button']";
 const media = ".portrait-play, .carousel-thumb, .research-figure a, .project-play-cover, video, .ld-hits polygon";
-const freeControls = media + ", .lip-wrap button, .lip-wrap a, .motion-accordion button, .email-link, .preview-open, .hero-bottom a, .skip-link, .pause-toggle, .delta-wave-pill, .research-note, input, .fms-arrow-key";
+const freeControls = media + ", .lip-wrap button, .lip-wrap a, .motion-accordion button, .email-link, .preview-open, .hero-bottom a, .skip-link, .pause-toggle, .delta-wave-pill, .research-note, input, .fms-arrow-key, .radial-discover-btn";
 const fittedShapes = ".skills-content .tags > span, .project-play-stamp, .portrait-play-icon";
 const primary = ".button, .contact-pill, .delta-contact-pill, .showcase-primary";
 const normal: IpadCursorStyle = {
@@ -18,6 +18,7 @@ const surfaces = {
   text: { ...normal, width: 3, height: 17, radius: 2, border: "0", background: "var(--cursor-ink)" },
   ripple: { ...normal, width: 8, height: 8, border: "1px solid #cb772e", background: "#fff8ee60" },
   media: { ...normal, width: 30, height: 30, backdropBlur: 0.65, background: "#ed883824", border: "2px solid #ed8838" },
+  drag: { ...normal, width: 68, height: 68, radius: "50%", backdropBlur: 0, background: "var(--orange, #ed8838)", border: "1.5px solid #57351e", durationBase: 280 },
   seek: { ...normal, width: 5, height: 19, radius: 3, background: "#ed8838" },
 };
 
@@ -65,6 +66,36 @@ export default function PortfolioCursor() {
     };
 
     let mutationTimer = 0;
+    let scrollHideTimer = 0;
+    let popTimer = 0;
+    const triggerPop = () => {
+      if (!cursor) return;
+      document.documentElement.dataset.customPop = "true";
+      window.clearTimeout(popTimer);
+      popTimer = window.setTimeout(() => {
+        popTimer = 0;
+        delete document.documentElement.dataset.customPop;
+      }, 360);
+    };
+    const setScrolling = (active: boolean) => {
+      if (active) {
+        delete document.documentElement.dataset.customPop;
+        document.documentElement.dataset.customScrolling = "true";
+      } else {
+        const wasScrolling = Boolean(document.documentElement.dataset.customScrolling);
+        delete document.documentElement.dataset.customScrolling;
+        if (wasScrolling) triggerPop();
+      }
+    };
+    const onScroll = () => {
+      if (!cursor) return;
+      setScrolling(true);
+      window.clearTimeout(scrollHideTimer);
+      scrollHideTimer = window.setTimeout(() => {
+        scrollHideTimer = 0;
+        setScrolling(false);
+      }, 180);
+    };
     const observer = new MutationObserver((records) => {
       let changed = false;
       let dialogChanged = false;
@@ -127,22 +158,37 @@ export default function PortfolioCursor() {
         positionLayer();
         observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
       }
-      if (document.documentElement.dataset.customPointer !== "on") document.documentElement.dataset.customPointer = "on";
+      const wasIdle = document.documentElement.dataset.customPointer !== "on";
+      if (wasIdle) {
+        document.documentElement.dataset.customPointer = "on";
+        triggerPop();
+      }
+      if (document.documentElement.dataset.customScrolling) {
+        window.clearTimeout(scrollHideTimer);
+        scrollHideTimer = 0;
+        setScrolling(false);
+      }
       const el = event.target;
       if (!(el instanceof Element)) return;
       fitShape(el.closest(fittedShapes));
+      const radialStage = el.closest(".radial-carousel-stage");
+      const inDragZone = Boolean(
+        radialStage && (radialStage.classList.contains("is-dragging") || !el.closest("button, a[href]")),
+      );
       let next: keyof typeof surfaces = "normal";
-      if (el.closest(media)) next = "media";
+      if (inDragZone) next = "drag";
+      else if (el.closest(media)) next = "media";
       else if (el.closest("input[type=range]")) next = "seek";
       else if (!el.closest("[data-cursor=block]")) {
         if (el.closest("[data-ripple]")) next = "ripple";
         else if (el.closest(freeControls)) next = "media";
         else if (el.closest("p, li, h1, h2, h3, h4, dd, dt, figcaption, code")) next = "text";
       }
+      cursor.toggleAttribute("data-drag", next === "drag");
       if (surface !== next) {
         surface = next;
         updateConfig({ normalStyle: surfaces[next] });
-        if (!el.closest("[data-cursor=block]")) resetCursor();
+        if (!el.closest("[data-cursor=block]") || next === "drag") resetCursor();
       }
     };
 
@@ -150,14 +196,23 @@ export default function PortfolioCursor() {
       if (cursor && document.documentElement.dataset.customPointer !== "idle") {
         document.documentElement.dataset.customPointer = "idle";
       }
-      if (cursor && cursor.hasAttribute("data-fit")) {
-        fitShape(null);
+      if (cursor) {
+        cursor.removeAttribute("data-drag");
+        if (cursor.hasAttribute("data-fit")) {
+          fitShape(null);
+        }
       }
     };
     const key = (e: KeyboardEvent) => { if (e.key === "Tab") hide(); };
     const stop = () => {
       window.clearTimeout(mutationTimer);
       mutationTimer = 0;
+      window.clearTimeout(scrollHideTimer);
+      scrollHideTimer = 0;
+      window.clearTimeout(popTimer);
+      popTimer = 0;
+      delete document.documentElement.dataset.customPop;
+      setScrolling(false);
       observer.disconnect();
       if (cursor) {
         resetCursor();
@@ -179,7 +234,7 @@ export default function PortfolioCursor() {
     document.addEventListener("keydown", key);
     document.addEventListener("fullscreenchange", positionLayer);
     window.addEventListener("blur", hide);
-    window.addEventListener("scroll", hide, { capture: true, passive: true });
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     eligible.addEventListener("change", stop);
     return () => {
       stop();
@@ -188,7 +243,7 @@ export default function PortfolioCursor() {
       document.removeEventListener("keydown", key);
       document.removeEventListener("fullscreenchange", positionLayer);
       window.removeEventListener("blur", hide);
-      window.removeEventListener("scroll", hide, { capture: true });
+      window.removeEventListener("scroll", onScroll, { capture: true });
       eligible.removeEventListener("change", stop);
     };
   }, [reduced]);

@@ -4236,6 +4236,35 @@ html[data-custom-pointer="idle"] .portfolio-cursor {
   visibility: hidden;
 }
 
+html[data-custom-pointer="on"][data-custom-scrolling="true"] .portfolio-cursor {
+  opacity: 0;
+  scale: 0.35;
+  transition: opacity 0.14s ease, scale 0.16s ease;
+}
+
+@keyframes cursor-bubble-pop {
+  0% {
+    opacity: 0;
+    scale: 0.25;
+  }
+  58% {
+    opacity: 1;
+    scale: 1.18;
+  }
+  82% {
+    opacity: 1;
+    scale: 0.96;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+html[data-custom-pointer="on"][data-custom-pop="true"] .portfolio-cursor {
+  animation: cursor-bubble-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .portfolio-cursor[popover] {
   margin: 0;
   padding: 0;
@@ -4252,6 +4281,36 @@ html[data-custom-pointer="idle"] .portfolio-cursor {
   background-color: var(--cursor-tint);
   border: 1px solid var(--cursor-outline);
   --cursor-position-duration: 175ms;
+}
+
+.portfolio-cursor::after {
+  content: "Drag";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fffdf7;
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.portfolio-cursor[data-drag] {
+  background-color: var(--orange, #ed8838) !important;
+  border-color: color-mix(in srgb, var(--orange, #ed8838) 62%, #1c150f) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--orange, #ed8838) 38%, transparent);
+}
+
+.portfolio-cursor[data-drag]::after {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .skills-panel { align-items: start; max-width: none; gap: 24px 48px; }

@@ -1,0 +1,463 @@
+/* ==========================================================================
+   Osmo-inspired Radial (Curved) Draggable Card Carousel
+   Orbital arc geometry, rotating radial tick track, 1:1 pointer drag,
+   momentum inertia physics, magnetic 0° snap, and floating "Drag" badge.
+   ========================================================================== */
+
+/* Extend the projects section cleanly down to the spiral seam of #research */
+#projects.showcase-section {
+  padding-top: clamp(78px, 8vh, 92px);
+  padding-bottom: 0;
+  overflow: clip;
+  scroll-margin-top: 0;
+}
+
+#projects .section-heading {
+  margin-bottom: 12px;
+}
+
+.radial-carousel-root {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.radial-carousel-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(495px, 64vh, 600px);
+  overflow-x: clip;
+  overflow-y: visible;
+  touch-action: pan-y;
+  cursor: grab;
+  isolation: isolate;
+  outline: none;
+}
+
+.radial-carousel-stage:focus-visible {
+  outline: 2px solid var(--orange, #ed8838);
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+
+.radial-carousel-stage.is-dragging {
+  cursor: grabbing;
+}
+
+
+/* Faint circular radial-tick orbital track behind the cards */
+.radial-orbit-track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+}
+
+.radial-orbit-svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.radial-orbit-ring {
+  transform-box: view-box;
+  will-change: transform;
+}
+
+.radial-orbit-ticks {
+  fill: none;
+  stroke: rgba(41, 40, 32, 0.22);
+  stroke-width: 12;
+  stroke-dasharray: 1.5 14.5;
+  stroke-linecap: butt;
+}
+
+.radial-orbit-hairline {
+  fill: none;
+  stroke: rgba(41, 40, 32, 0.08);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+}
+
+html[data-theme="dark"] .radial-orbit-ticks {
+  stroke: rgba(236, 230, 216, 0.2);
+}
+
+html[data-theme="dark"] .radial-orbit-hairline {
+  stroke: rgba(236, 230, 216, 0.08);
+}
+
+/* Orbital card layer */
+.radial-cards-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.radial-card {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: var(--radial-card-w, clamp(248px, 24vw, 320px));
+  height: var(--radial-card-h, clamp(425px, 55vh, 520px));
+  margin-left: calc(var(--radial-card-w, clamp(248px, 24vw, 320px)) / -2);
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  pointer-events: auto;
+}
+
+/* Card surface — distinct vibrant palette per project, Osmo-inspired */
+.radial-card-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 18px 18px 0;
+  background: var(--rc-bg, #121214);
+  color: var(--rc-fg, #f7f6f2);
+  border: 1px solid var(--rc-border, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    0 2px 6px rgba(15, 16, 20, 0.12),
+    0 22px 48px -14px rgba(15, 16, 20, 0.34);
+  transition: box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease;
+}
+
+.radial-card[data-active="true"] .radial-card-surface {
+  box-shadow:
+    0 4px 12px rgba(15, 16, 20, 0.16),
+    0 32px 68px -16px rgba(15, 16, 20, 0.44);
+}
+
+.radial-card[data-active="false"] .radial-card-surface {
+  cursor: pointer;
+}
+
+/* Per-project themes matched to each project's real brand identity */
+.radial-theme-behaviorlab {
+  --rc-bg: #0b1a22;
+  --rc-fg: #f7f9fa;
+  --rc-muted: rgba(247, 249, 250, 0.76);
+  --rc-pill-bg: rgba(56, 189, 248, 0.15);
+  --rc-pill-fg: #bae6fd;
+  --rc-mark: #38bdf8;
+  --rc-mark-accent: #7dd3fc;
+  --rc-border: rgba(56, 189, 248, 0.2);
+  --rc-btn-bg: #f7f9fa;
+  --rc-btn-fg: #0b1a22;
+  --rc-frame-border: rgba(56, 189, 248, 0.22);
+}
+
+.radial-theme-reporeel {
+  --rc-bg: #ef392b;
+  --rc-fg: #ffffff;
+  --rc-muted: rgba(255, 255, 255, 0.86);
+  --rc-pill-bg: rgba(11, 11, 14, 0.22);
+  --rc-pill-fg: #ffffff;
+  --rc-mark: #ffffff;
+  --rc-mark-accent: #0b0b0e;
+  --rc-border: rgba(255, 255, 255, 0.2);
+  --rc-btn-bg: #0b0b0e;
+  --rc-btn-fg: #ffffff;
+  --rc-frame-border: rgba(11, 11, 14, 0.28);
+}
+
+.radial-theme-datalens {
+  --rc-bg: #efe904;
+  --rc-fg: #141400;
+  --rc-muted: rgba(20, 20, 0, 0.78);
+  --rc-pill-bg: rgba(20, 20, 0, 0.1);
+  --rc-pill-fg: #141400;
+  --rc-mark: #141400;
+  --rc-mark-accent: #6d28d9;
+  --rc-border: rgba(20, 20, 0, 0.14);
+  --rc-btn-bg: #141400;
+  --rc-btn-fg: #f7f6f2;
+  --rc-frame-border: rgba(20, 20, 0, 0.18);
+}
+
+.radial-theme-orchestra {
+  --rc-bg: #5b46f6;
+  --rc-fg: #ffffff;
+  --rc-muted: rgba(255, 255, 255, 0.84);
+  --rc-pill-bg: rgba(255, 255, 255, 0.16);
+  --rc-pill-fg: #ffffff;
+  --rc-mark: #fff2d9;
+  --rc-mark-accent: #ffad29;
+  --rc-border: rgba(255, 255, 255, 0.18);
+  --rc-btn-bg: #ffffff;
+  --rc-btn-fg: #181340;
+  --rc-frame-border: rgba(255, 255, 255, 0.22);
+}
+
+.radial-theme-pipescope {
+  --rc-bg: #f8f5ee;
+  --rc-fg: #192017;
+  --rc-muted: rgba(25, 32, 23, 0.72);
+  --rc-pill-bg: rgba(25, 32, 23, 0.08);
+  --rc-pill-fg: #192017;
+  --rc-mark: #192017;
+  --rc-mark-accent: #b3ef70;
+  --rc-border: rgba(25, 32, 23, 0.14);
+  --rc-btn-bg: #192017;
+  --rc-btn-fg: #f8f5ee;
+  --rc-frame-border: rgba(25, 32, 23, 0.16);
+}
+
+.radial-theme-flowforge {
+  --rc-bg: #6ce85a;
+  --rc-fg: #0a160b;
+  --rc-muted: rgba(10, 22, 11, 0.78);
+  --rc-pill-bg: rgba(10, 22, 11, 0.12);
+  --rc-pill-fg: #0a160b;
+  --rc-mark: #0a160b;
+  --rc-mark-accent: #0a160b;
+  --rc-border: rgba(10, 22, 11, 0.14);
+  --rc-btn-bg: #0a160b;
+  --rc-btn-fg: #f3fff1;
+  --rc-frame-border: rgba(10, 22, 11, 0.2);
+}
+
+.radial-theme-queryroom {
+  --rc-bg: #18392f;
+  --rc-fg: #f4f7f2;
+  --rc-muted: rgba(244, 247, 242, 0.78);
+  --rc-pill-bg: rgba(201, 241, 108, 0.16);
+  --rc-pill-fg: #d7f88d;
+  --rc-mark: #c9f16c;
+  --rc-mark-accent: #c9f16c;
+  --rc-border: rgba(201, 241, 108, 0.2);
+  --rc-btn-bg: #f4f7f2;
+  --rc-btn-fg: #18392f;
+  --rc-frame-border: rgba(201, 241, 108, 0.22);
+}
+
+.radial-theme-corpus {
+  --rc-bg: #6d4aff;
+  --rc-fg: #ffffff;
+  --rc-muted: rgba(255, 255, 255, 0.84);
+  --rc-pill-bg: rgba(255, 255, 255, 0.16);
+  --rc-pill-fg: #ffffff;
+  --rc-mark: #ffffff;
+  --rc-mark-accent: #6ee7b7;
+  --rc-border: rgba(255, 255, 255, 0.18);
+  --rc-btn-bg: #ffffff;
+  --rc-btn-fg: #19123b;
+  --rc-frame-border: rgba(255, 255, 255, 0.22);
+}
+
+/* Split pill eyebrow (like Osmo's PART OF THE | MEMBERSHIP) */
+.radial-card-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: "Space Mono", monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.radial-card-pills span {
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--rc-pill-bg);
+  color: var(--rc-pill-fg);
+  white-space: nowrap;
+}
+
+.radial-card-pills .radial-pill-latest {
+  background: var(--orange, #ed8838);
+  color: #14110c;
+}
+
+/* Transparent project brand logo */
+.radial-card-mark {
+  color: var(--rc-mark);
+  height: 32px;
+  margin-bottom: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.radial-card-mark svg {
+  width: auto;
+  height: 30px;
+}
+
+/* Title & summary */
+.radial-card-title {
+  font-size: clamp(26px, 2.5vw, 36px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-align: center;
+  margin: 0 0 8px;
+  color: var(--rc-fg);
+}
+
+.radial-card-desc {
+  font-size: clamp(12px, 0.92vw, 13.5px);
+  line-height: 1.42;
+  text-align: center;
+  max-width: 30ch;
+  color: var(--rc-muted);
+  margin: 0 0 14px;
+}
+
+/* Bottom preview frame peeking up cleanly */
+.radial-card-media {
+  position: relative;
+  width: calc(100% + 12px);
+  flex: 1 1 auto;
+  min-height: 140px;
+  margin-top: auto;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--rc-frame-border);
+  border-bottom: 0;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.radial-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.radial-card-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, transparent 48%);
+  pointer-events: none;
+}
+
+/* Floating centered Explore project CTA button with rotation-proof highlight wrap */
+.radial-discover-btn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  margin-inline: auto;
+  width: fit-content;
+  white-space: nowrap;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rc-btn-bg);
+  color: var(--rc-btn-fg);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.radial-discover-btn::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(10px + 3px);
+  background: var(--cursor-tint, rgba(237, 136, 56, 0.14));
+  border: 1.5px solid var(--cursor-outline, rgba(216, 116, 39, 0.92));
+  opacity: 0;
+  scale: 0.94;
+  pointer-events: none;
+  transition: opacity 0.18s ease, scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.radial-discover-btn:hover::after,
+.radial-discover-btn:focus-visible::after {
+  opacity: 1;
+  scale: 1;
+}
+
+.radial-discover-btn:hover {
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+}
+
+html[data-custom-pointer="on"]:has(.radial-discover-btn:hover) .portfolio-cursor {
+  visibility: hidden;
+}
+
+.radial-discover-btn:focus-visible {
+  outline: 3px solid var(--orange, #ed8838);
+  outline-offset: 3px;
+}
+
+.radial-card[data-active="false"] .radial-discover-btn {
+  opacity: 0.78;
+}
+
+
+/* Responsive sizing */
+@media (max-width: 900px) {
+  #projects.showcase-section {
+    padding-top: 76px;
+  }
+  #projects .section-heading {
+    margin-bottom: 10px;
+  }
+  .radial-carousel-stage {
+    height: clamp(470px, 74vw, 550px);
+  }
+  .radial-card {
+    --radial-card-w: clamp(236px, 55vw, 305px);
+    --radial-card-h: clamp(410px, 67vw, 488px);
+    top: 10px;
+  }
+  .radial-card-surface {
+    padding: 16px 15px 0;
+    border-radius: 18px;
+  }
+  .radial-card-pills {
+    margin-bottom: 12px;
+    font-size: 9px;
+  }
+  .radial-card-title {
+    font-size: clamp(24px, 5.2vw, 30px);
+  }
+  .radial-card-desc {
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .radial-carousel-stage {
+    height: 500px;
+  }
+  .radial-card {
+    --radial-card-w: min(76vw, 275px);
+    --radial-card-h: 444px;
+  }
+  .radial-discover-btn {
+    bottom: 16px;
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+}

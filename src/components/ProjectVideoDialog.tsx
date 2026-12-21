@@ -20,6 +20,8 @@ export type ProjectDetails = {
   metrics?: { value: string; label: string }[];
   link: string;
   github?: string;
+  image?: string;
+  imageAlt?: string;
   document?: string;
   presentation?: string;
 };
@@ -43,29 +45,51 @@ const panelFlip = [
   { transform: "perspective(1400px) rotateY(0deg)" },
 ];
 
-function makeCardFlight(card: HTMLElement, from: DOMRect, to: DOMRect) {
+function getCardPose(card: HTMLElement) {
+  const radialCard = card.closest<HTMLElement>(".radial-card");
+  const transformEl = radialCard ?? card;
+  const style = getComputedStyle(transformEl).transform;
+  const matrix = new DOMMatrix(style === "none" ? undefined : style);
+  const angle = radialCard?.dataset.angle != null
+    ? (Number(radialCard.dataset.angle) * Math.PI) / 180
+    : Math.atan2(matrix.b, matrix.a);
+  const scale = radialCard?.dataset.scale != null
+    ? Number(radialCard.dataset.scale) || 1
+    : Math.hypot(matrix.a, matrix.b) || 1;
+  return { angle, scale, radialCard };
+}
+
+function makeCardFlight(card: HTMLElement, from: DOMRect, to: DOMRect, poseOverride?: { angle: number; scale: number }) {
+  const { angle: liveAngle, scale: liveScale, radialCard } = getCardPose(card);
+  const angle = poseOverride?.angle ?? liveAngle;
+  const scale = poseOverride?.scale ?? liveScale;
   const ghost = card.cloneNode(true) as HTMLElement;
   ghost.className += " project-flip-ghost";
+  if (radialCard) {
+    for (const cls of radialCard.classList) {
+      if (cls.startsWith("radial-theme-")) ghost.classList.add(cls);
+    }
+  }
   ghost.setAttribute("aria-hidden", "true");
-  const style = getComputedStyle(card).transform;
-  const matrix = new DOMMatrix(style === "none" ? undefined : style);
-  const angle = Math.atan2(matrix.b, matrix.a);
   const width = card.offsetWidth;
   const height = card.offsetHeight;
-  // Recover the rotated corner from the bounding box so the moving copy aligns with the deck.
-  const left = from.left - Math.min(0, width * Math.cos(angle)) - Math.min(0, -height * Math.sin(angle));
-  const top = from.top - Math.min(0, width * Math.sin(angle)) - Math.min(0, height * Math.cos(angle));
+  // Center the unrotated ghost on the rotated card's true center so origin matches at every angle.
+  const cx = from.left + from.width / 2;
+  const cy = from.top + from.height / 2;
+  const left = cx - width / 2;
+  const top = cy - height / 2;
   Object.assign(ghost.style, {
     left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+    transformOrigin: "center center",
   });
-  const x = to.left - left;
-  const y = to.top - top;
+  const x = to.left + to.width / 2 - cx;
+  const y = to.top + to.height / 2 - cy;
   const frames = [
-    { transform: `perspective(1400px) rotateZ(${angle}rad)`, offset: 0 },
-    { transform: `perspective(1400px) translate(${x * 0.38}px, ${y * 0.38 - 18}px) rotateY(20deg) scale(1.06)`, offset: 0.34 },
-    { transform: `translate(${x}px, ${y}px) perspective(1400px) scale(${to.width / width}, ${to.height / height}) rotateY(89deg)`, offset: 1 },
+    { transform: `perspective(1400px) translate(0px, 0px) rotateZ(${angle}rad) scale(${scale})`, offset: 0 },
+    { transform: `perspective(1400px) translate(${x * 0.38}px, ${y * 0.38 - 18}px) rotateZ(${angle * 0.32}rad) rotateY(22deg) scale(${scale * 1.06})`, offset: 0.34 },
+    { transform: `perspective(1400px) translate(${x}px, ${y}px) rotateZ(0rad) scale(${to.width / width}, ${to.height / height}) rotateY(89deg)`, offset: 1 },
   ];
-  return { ghost, frames };
+  return { ghost, frames, angle, scale };
 }
 
 export default function ProjectVideoDialog({ project, details, autoPlay = true, eyebrow = "PROJECT WALKTHROUGH", kind, index, request, returnFocusTo, onClose }: Props) {
@@ -77,6 +101,7 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
   const flipAnimation = useRef<Animation>();
   const flipGhost = useRef<HTMLElement>();
   const deck = useRef<ReturnType<typeof prepareProjectDeck>>();
+  const originPose = useRef<{ cx: number; cy: number; angle: number; scale: number; width: number; height: number } | null>(null);
   const close = () => {
     if (closing) return;
     const element = dialog.current;
@@ -87,21 +112,24 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
     deck.current?.openSlot();
 
     const card = details && !reduced && visible
-      ? returnFocusTo?.querySelector<HTMLElement>(".carousel-face")
+      ? (returnFocusTo?.querySelector<HTMLElement>(".carousel-face")
+        ?? returnFocusTo?.closest<HTMLElement>(".radial-card")?.querySelector<HTMLElement>(".radial-card-surface"))
       : undefined;
-    const destination = card?.getBoundingClientRect();
-    if (element && card && destination?.width && destination.height) {
+    const liveDest = card?.getBoundingClientRect();
+    const saved = originPose.current;
+    if (element && card && (saved || (liveDest?.width && liveDest.height))) {
       const box = element.getBoundingClientRect();
       const scrollTop = element.scrollTop;
       const front = element.querySelector<HTMLElement>(".project-dialog-front");
-      const { ghost } = makeCardFlight(card, destination, box);
-      const width = card.offsetWidth;
-      const height = card.offsetHeight;
-      const dx = destination.left + destination.width / 2 - (box.left + box.width / 2);
-      const dy = destination.top + destination.height / 2 - (box.top + box.height / 2);
-      const style = getComputedStyle(card).transform;
-      const matrix = new DOMMatrix(style === "none" ? undefined : style);
-      const angle = Math.atan2(matrix.b, matrix.a);
+      const width = saved?.width ?? card.offsetWidth;
+      const height = saved?.height ?? card.offsetHeight;
+      const cx = saved?.cx ?? (liveDest!.left + liveDest!.width / 2);
+      const cy = saved?.cy ?? (liveDest!.top + liveDest!.height / 2);
+      const pose = saved ? { angle: saved.angle, scale: saved.scale } : undefined;
+      const destRect = liveDest ?? new DOMRect(cx - width / 2, cy - height / 2, width, height);
+      const { ghost, angle, scale } = makeCardFlight(card, destRect, box, pose);
+      const dx = cx - (box.left + box.width / 2);
+      const dy = cy - (box.top + box.height / 2);
       const background = getComputedStyle(element).backgroundColor;
       const duration = 620;
 
@@ -109,7 +137,8 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
       back.className = "project-dialog-back";
       back.setAttribute("aria-hidden", "true");
       Object.assign(ghost.style, {
-        left: "0px", top: "0px",
+        left: "0px", top: "0px", width: `${width}px`, height: `${height}px`,
+        transformOrigin: "top left",
         transform: `scale(${box.width / width}, ${box.height / height})`,
       });
       back.append(ghost);
@@ -123,7 +152,7 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
 
       flipAnimation.current = element.animate([
         { transform: "perspective(1800px) translate(0px, 0px) rotateZ(0rad) scale(1, 1) rotateY(0deg)" },
-        { transform: `perspective(1800px) translate(${dx}px, ${dy}px) rotateZ(${angle}rad) scale(${width / box.width}, ${height / box.height}) rotateY(180deg)` },
+        { transform: `perspective(1800px) translate(${dx}px, ${dy}px) rotateZ(${angle}rad) scale(${(width * scale) / box.width}, ${(height * scale) / box.height}) rotateY(180deg)` },
       ], { duration, easing: "cubic-bezier(.35,.05,.28,1)", fill: "forwards" });
       flipAnimation.current.onfinish = onClose;
       return;
@@ -137,7 +166,10 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
     const element = dialog.current;
     const trigger = returnFocusTo || document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
-    const card = details && !reduced ? trigger?.querySelector<HTMLElement>(".carousel-face") : undefined;
+    const card = details && !reduced
+      ? (trigger?.querySelector<HTMLElement>(".carousel-face")
+        ?? trigger?.closest<HTMLElement>(".radial-card")?.querySelector<HTMLElement>(".radial-card-surface"))
+      : undefined;
     const from = card?.getBoundingClientRect();
     if (element && from?.width && from.height) element.dataset.cardFlip = "true";
     element?.showModal();
@@ -145,7 +177,15 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
     let nextFrame = 0;
     let frame = 0;
     if (element && card && from?.width && from.height) {
-      const { ghost, frames } = makeCardFlight(card, from, element.getBoundingClientRect());
+      const { ghost, frames, angle, scale } = makeCardFlight(card, from, element.getBoundingClientRect());
+      originPose.current = {
+        cx: from.left + from.width / 2,
+        cy: from.top + from.height / 2,
+        angle,
+        scale,
+        width: card.offsetWidth,
+        height: card.offsetHeight,
+      };
       flipGhost.current = ghost;
       element.append(ghost);
       flipAnimation.current = ghost.animate(frames, {
