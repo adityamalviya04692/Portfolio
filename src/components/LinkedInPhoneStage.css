@@ -303,6 +303,7 @@ html[data-theme="dark"] .lip-phone-os {
 .lip-hand:not([data-drawn]) {
   visibility: hidden;
 }
+.lip-fingertips,
 .lip-sleeve {
   position: absolute;
   inset: 0;
@@ -316,6 +317,11 @@ html[data-theme="dark"] .lip-phone-os {
     evenodd,
     "M0 0 H1774 V887 H0 Z M731 162 L737 277 L742 365 L777 405 Q806 382 875 397 L915 160 Z"
   );
+}
+/* Trace the three finger pads in the artwork above the glass, leaving taps unobstructed. */
+.lip-fingertips {
+  z-index: 2;
+  clip-path: path("M325 363 C361 358 384 392 384 417 C384 447 363 467 325 463 Z M325 465 C372 465 395 486 395 515 C395 546 371 565 325 556 Z M340 567 C376 562 396 578 396 607 C396 635 376 656 340 652 Z");
 }
 .lip-joint {
   position: absolute;

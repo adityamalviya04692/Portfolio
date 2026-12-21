@@ -547,6 +547,7 @@ export default function LinkedInPhoneStage({
               <div className="lip-glass-sheen" />
             </div>
           </div>
+          <img className="lip-fingertips" src={handArt} alt="" draggable={false} />
           <img className="lip-sleeve" src={handArt} alt="" draggable={false} />
           <div
             className="lip-joint"
