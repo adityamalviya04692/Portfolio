@@ -4,6 +4,7 @@ import { ArrowUpRight, Linkedin, Menu, X } from "lucide-react";
 import { RippleWord } from "./HeadingRipples";
 import ThemeToggle from "./ThemeToggle";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
+import { buildRouteUrl, getRouteHref } from "../utils/routes";
 import "./DeltaNavbar.css";
 
 const LEFT_NAV = [
@@ -462,14 +463,19 @@ export default function DeltaNavbar({
   };
 
   const handleSectionLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     triggerBurst(sectionId);
-    if (currentPage === "linkedin" && onNavigatePage) {
-      event.preventDefault();
+    event.preventDefault();
+    if (onNavigatePage) {
       onNavigatePage("home", sectionId);
+    } else {
+      window.history.pushState(null, "", buildRouteUrl(sectionId));
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
     }
   };
 
   const handleOpenPosts = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     triggerBurst("posts");
     if (onNavigatePage) {
       event.preventDefault();
@@ -1226,7 +1232,7 @@ export default function DeltaNavbar({
               return (
                 <motion.a
                   key={item.id}
-                  href={`#${item.id}`}
+                  href={getRouteHref(item.id)}
                   aria-current={isActive ? "location" : undefined}
                   className={`delta-nav-link ${isActive ? "is-active" : ""}`}
                   onClick={(e) => handleSectionLinkClick(e, item.id)}
@@ -1309,9 +1315,7 @@ export default function DeltaNavbar({
                     if (currentPage === "linkedin" && onNavigatePage) {
                       onNavigatePage("home");
                     } else {
-                      if (window.location.hash) {
-                        window.history.replaceState(null, "", window.location.pathname + window.location.search);
-                      }
+                      window.history.replaceState(null, "", buildRouteUrl(null));
                       window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
                     }
                   }}
@@ -1408,7 +1412,7 @@ export default function DeltaNavbar({
               return (
                 <motion.a
                   key={item.id}
-                  href={`#${item.id}`}
+                  href={getRouteHref(item.id)}
                   aria-current={isActive ? "location" : undefined}
                   className={`delta-nav-link ${isActive ? "is-active" : ""}`}
                   onClick={(e) => handleSectionLinkClick(e, item.id)}
@@ -1463,7 +1467,7 @@ export default function DeltaNavbar({
           transition={pillSpring}
         >
           <a
-            href="#/content"
+            href={getRouteHref("content")}
             aria-current={currentPage === "linkedin" ? "page" : undefined}
             className={`delta-pill-btn delta-posts-pill ${currentPage === "linkedin" ? "is-active" : ""}`}
             onClick={handleOpenPosts}
@@ -1533,7 +1537,7 @@ export default function DeltaNavbar({
               {ALL_NAV.map((item, idx) => (
                 <motion.a
                   key={item.id}
-                  href={`#${item.id}`}
+                  href={getRouteHref(item.id)}
                   className={currentPage === "home" && active === item.id ? "is-active" : ""}
                   onClick={(e) => {
                     setMobileOpen(false);
@@ -1553,7 +1557,7 @@ export default function DeltaNavbar({
                 </motion.a>
               ))}
               <motion.a
-                href="#/content"
+                href={getRouteHref("content")}
                 className={`delta-mobile-posts-link ${currentPage === "linkedin" ? "is-active" : ""}`}
                 onClick={(e) => {
                   setMobileOpen(false);

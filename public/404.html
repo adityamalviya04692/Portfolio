@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aditya Malviya | Senior Data Engineer</title>
+    <script>
+      // Fallback SPA redirect for any unknown deep route under /Portfolio/ (known routes serve 200 OK directly).
+      (function () {
+        var base = "/Portfolio/";
+        var path = location.pathname;
+        var rel = path.indexOf(base) === 0 ? path.slice(base.length) : "";
+        try {
+          rel = decodeURIComponent(rel);
+        } catch (e) {}
+        rel = rel.replace(/^\/+|\/+$/g, "");
+        var qs = location.search ? location.search.slice(1) : "";
+        var params = new URLSearchParams(qs);
+        if (rel) params.set("__route", rel);
+        var next = base + (params.toString() ? "?" + params.toString() : "") + (location.hash || "");
+        location.replace(next);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

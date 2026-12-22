@@ -22,6 +22,18 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Aditya Malviya","jobTitle":"Senior Data Engineer","worksFor":{"@type":"Organization","name":"Tata Consultancy Services"},"address":{"@type":"PostalAddress","addressLocality":"Mumbai","addressCountry":"IN"},"url":"https://adityamalviya04692.github.io/Portfolio/","sameAs":["https://www.linkedin.com/in/adityamalviya04692/","https://github.com/adityamalviya04692"],"knowsAbout":["PySpark","Azure Databricks","Azure Data Factory","Delta Lake","Unity Catalog","SQL","Data Engineering"]}</script>
     <script>
+      // Restore clean URL if redirected through 404.html fallback (e.g. unknown or encoded sub-route).
+      try {
+        var rParams = new URLSearchParams(location.search);
+        var pendingRoute = rParams.get("__route");
+        if (pendingRoute) {
+          rParams.delete("__route");
+          var cleanRoute = pendingRoute.replace(/^#\/?/, "").replace(/^\/+|\/+$/g, "").toLowerCase();
+          var rqs = rParams.toString();
+          var nextPath = cleanRoute ? "/Portfolio/" + cleanRoute : "/Portfolio/";
+          history.replaceState(null, "", nextPath + (rqs ? "?" + rqs : "") + (location.hash || ""));
+        }
+      } catch (e) {}
       // Apply the saved (or system) theme before first paint so the page never flashes.
       try {
         var qs = new URLSearchParams(location.search);

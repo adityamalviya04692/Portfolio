@@ -23,6 +23,7 @@ import ExperienceTimeline from "./components/ExperienceTimeline";
 import "./components/Footer.css";
 import LivingDesk from "./components/LivingDesk";
 import AboutEditorial from "./components/AboutEditorial";
+import { buildRouteUrl, getRouteHref, parseRoute } from "./utils/routes";
 import SkillsPanel from "./components/SkillsPanel";
 import SkillsShowcase from "./components/SkillsShowcase";
 import "./components/SkillsShowcase.css";
@@ -160,26 +161,14 @@ function SkillsSection() {
   );
 }
 
-function isLinkedInHash(hash: string): boolean {
-  const clean = hash.split("?")[0].toLowerCase();
-  return (
-    clean === "#/content" ||
-    clean === "#/linkedin" ||
-    clean === "#linkedin" ||
-    clean === "#/posts"
-  );
-}
-
-const cleanBaseUrl = () => window.location.pathname + window.location.search;
-
 function Portfolio() {
   const { reduced } = useMotionPreference();
   const { introPhase } = useIntroState();
   const [currentPage, setCurrentPage] = useState<"home" | "linkedin">(() =>
-    isLinkedInHash(window.location.hash) ? "linkedin" : "home",
+    parseRoute().page === "linkedin" ? "linkedin" : "home",
   );
   const [contentMounted, setContentMounted] = useState(() =>
-    isLinkedInHash(window.location.hash),
+    parseRoute().page === "linkedin",
   );
   const [transitionPhase, setTransitionPhase] = useState<"idle" | "to-content" | "to-home">("idle");
   const currentPageRef = useRef(currentPage);
@@ -193,10 +182,14 @@ function Portfolio() {
   const contentScrollRef = useRef(0);
   const pendingSectionRef = useRef<string | null>(null);
 
-  // Strip redundant #home hash on initial load so home always uses the clean base URL
+  // Normalize legacy #section, #/content, %23section, or trailing-slash URLs to clean paths on initial load.
   useEffect(() => {
-    if (window.location.hash.toLowerCase() === "#home") {
-      window.history.replaceState(null, "", cleanBaseUrl());
+    const parsed = parseRoute();
+    if (parsed.needsCanonicalReplace) {
+      window.history.replaceState(null, "", parsed.canonicalPath);
+    }
+    if (parsed.page === "home" && parsed.section && parsed.section !== "home") {
+      pendingSectionRef.current = parsed.section;
     }
   }, []);
 
@@ -225,7 +218,7 @@ function Portfolio() {
     };
   }, [introPhase]);
 
-  const commitToContent = (nextHash?: string) => {
+  const commitToContent = (nextUrl?: string) => {
     if (currentPageRef.current !== "linkedin") {
       homeScrollRef.current = window.scrollY;
       setContentMounted(true);
@@ -235,9 +228,10 @@ function Portfolio() {
       currentPageRef.current = "linkedin";
       setCurrentPage("linkedin");
     }
-    if (nextHash) {
-      if (window.location.hash !== nextHash) {
-        window.location.hash = nextHash;
+    if (nextUrl) {
+      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+      if (currentUrl !== nextUrl) {
+        window.history.pushState(null, "", nextUrl);
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -246,11 +240,9 @@ function Portfolio() {
 
   const navigatePage = (page: "home" | "linkedin", sectionId?: string) => {
     if (page === "linkedin") {
-      const nextHash = sectionId
-        ? `#/content?post=${encodeURIComponent(sectionId)}`
-        : "#/content";
+      const nextUrl = buildRouteUrl("content", { postId: sectionId ?? null });
       if (linkedInPageLoaded || currentPageRef.current === "linkedin") {
-        commitToContent(nextHash);
+        commitToContent(nextUrl);
         return;
       }
       const seq = ++navSeqRef.current;
@@ -258,7 +250,7 @@ function Portfolio() {
         .catch(() => {})
         .finally(() => {
           if (navSeqRef.current !== seq) return;
-          commitToContent(nextHash);
+          commitToContent(nextUrl);
         });
       return;
     }
@@ -279,32 +271,49 @@ function Portfolio() {
     }
     currentPageRef.current = "home";
     setCurrentPage("home");
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
     if (targetId === "home" || targetId === "__restore__") {
-      if (window.location.hash) {
+      const homeUrl = buildRouteUrl(null);
+      if (currentUrl !== homeUrl) {
         if (wasOnContent) {
-          window.history.pushState(null, "", cleanBaseUrl());
+          window.history.pushState(null, "", homeUrl);
         } else {
-          window.history.replaceState(null, "", cleanBaseUrl());
+          window.history.replaceState(null, "", homeUrl);
         }
       }
       if (!wasOnContent) {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } else {
-      const nextHash = `#${targetId}`;
-      if (window.location.hash !== nextHash) {
-        window.location.hash = nextHash;
+      const nextUrl = buildRouteUrl(targetId);
+      if (currentUrl !== nextUrl) {
+        window.history.pushState(null, "", nextUrl);
+      }
+      if (!wasOnContent) {
+        const target = document.getElementById(targetId === "profile" ? "about" : targetId);
+        target?.scrollIntoView({ behavior: reducedRef.current ? "instant" : "smooth", block: "start" });
       }
     }
   };
 
   useEffect(() => {
     const onRouteChange = () => {
-      if (window.location.hash.toLowerCase() === "#home") {
-        window.history.replaceState(null, "", cleanBaseUrl());
+      const parsed = parseRoute();
+      if (parsed.needsCanonicalReplace) {
+        window.history.replaceState(null, "", parsed.canonicalPath);
       }
-      const nextPage = isLinkedInHash(window.location.hash) ? "linkedin" : "home";
-      if (nextPage === currentPageRef.current) return;
+      const nextPage = parsed.page === "linkedin" ? "linkedin" : "home";
+      if (nextPage === currentPageRef.current) {
+        if (nextPage === "home" && parsed.section) {
+          const target = document.getElementById(parsed.section === "profile" ? "about" : parsed.section);
+          if (target && parsed.section !== "home") {
+            target.scrollIntoView({ behavior: reducedRef.current ? "instant" : "smooth", block: "start" });
+          } else if (parsed.section === "home") {
+            window.scrollTo({ top: 0, behavior: reducedRef.current ? "instant" : "smooth" });
+          }
+        }
+        return;
+      }
       if (nextPage === "linkedin") {
         if (linkedInPageLoaded) {
           commitToContent();
@@ -314,14 +323,13 @@ function Portfolio() {
         void loadLinkedInPostsPage()
           .catch(() => {})
           .finally(() => {
-            if (navSeqRef.current !== seq || !isLinkedInHash(window.location.hash)) return;
+            if (navSeqRef.current !== seq || parseRoute().page !== "linkedin") return;
             commitToContent();
           });
         return;
       }
       ++navSeqRef.current;
-      const hashFragment = window.location.hash.slice(1);
-      pendingSectionRef.current = hashFragment || "__restore__";
+      pendingSectionRef.current = parsed.section || "__restore__";
       if (reducedRef.current) {
         setTransitionPhase("idle");
         setContentMounted(false);
@@ -479,7 +487,7 @@ function Portfolio() {
         window.dispatchEvent(new Event("scroll"));
         return;
       }
-      const fragment = pending || window.location.hash.slice(1);
+      const fragment = pending || parseRoute().section || "";
       const target = document.getElementById(fragment === "profile" ? "about" : fragment);
       if (target && fragment !== "home") {
         target.scrollIntoView({ behavior: "instant", block: "start" });
@@ -566,7 +574,15 @@ function Portfolio() {
   }
   return (
     <>
-      <a className="skip-link" href="#about">
+      <a
+        className="skip-link"
+        href={getRouteHref("about")}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          navigatePage("home", "about");
+        }}
+      >
         Skip to content
       </a>
       <PortfolioCursor />
@@ -644,7 +660,15 @@ function Portfolio() {
               </div>
               <p>{profile.tagline}</p>
               <div className="hero-links">
-                <a className="text-link" href="#experience">
+                <a
+                  className="text-link"
+                  href={getRouteHref("experience")}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    navigatePage("home", "experience");
+                  }}
+                >
                   Explore my work <ArrowUpRight size={20} />
                 </a>
                 <button
@@ -677,7 +701,15 @@ function Portfolio() {
               <span>
                 <MapPin size={14} /> MUMBAI, INDIA
               </span>
-              <a href="#about" aria-label="Scroll to about">
+              <a
+                href={getRouteHref("about")}
+                aria-label="Scroll to about"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  navigatePage("home", "about");
+                }}
+              >
                 <ArrowDown size={23} />
               </a>
               <span>SCROLL TO EXPLORE</span>
@@ -993,9 +1025,7 @@ function Portfolio() {
             className="back-top"
             onClick={(e) => {
               e.preventDefault();
-              if (window.location.hash) {
-                window.history.replaceState(null, "", cleanBaseUrl());
-              }
+              window.history.replaceState(null, "", buildRouteUrl(null));
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
@@ -1131,15 +1161,16 @@ function Portfolio() {
     </>
   );
 }
-function isFreelanceDraftHash(hash: string): boolean {
-  const clean = hash.split("?")[0].toLowerCase();
-  return clean === "#/freelance-draft" || clean === "#freelance-draft";
-}
-
 export default function App() {
-  const [isDraft, setIsDraft] = useState(() => isFreelanceDraftHash(window.location.hash));
+  const [isDraft, setIsDraft] = useState(() => parseRoute().page === "draft");
   useEffect(() => {
-    const sync = () => setIsDraft(isFreelanceDraftHash(window.location.hash));
+    const sync = () => {
+      const parsed = parseRoute();
+      if (parsed.page === "draft" && parsed.needsCanonicalReplace) {
+        window.history.replaceState(null, "", parsed.canonicalPath);
+      }
+      setIsDraft(parsed.page === "draft");
+    };
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
     return () => {
@@ -1152,7 +1183,7 @@ export default function App() {
       <MotionSystem>
         <FreelanceSavviaDraft
           onBackToPortfolio={() => {
-            window.history.pushState(null, "", cleanBaseUrl());
+            window.history.pushState(null, "", buildRouteUrl(null));
             setIsDraft(false);
             window.scrollTo({ top: 0, behavior: "instant" });
           }}

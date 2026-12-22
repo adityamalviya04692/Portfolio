@@ -204,7 +204,7 @@ export default function FreelanceSavviaDraft({
               </p>
               <a
                 className="text-link"
-                href="#freelance"
+                href={`${import.meta.env.BASE_URL}freelance`}
                 onClick={(e) => {
                   e.preventDefault();
                   document.getElementById("freelance")?.scrollIntoView({ behavior: "smooth" });

@@ -136,13 +136,11 @@ function getPostTopScore(post: LinkedInPost): number {
   return verifiedImpressions * 10 + statsScore + hasDirectPermalink + categoryWeight + depthScore;
 }
 
+import { buildRouteUrl, parseRoute } from "../utils/routes";
+
 function getInitialPostIdFromHash(): string | null {
   try {
-    const hash = window.location.hash;
-    const queryIdx = hash.indexOf("?");
-    if (queryIdx === -1) return null;
-    const params = new URLSearchParams(hash.slice(queryIdx + 1));
-    return params.get("post");
+    return parseRoute().postId;
   } catch {
     return null;
   }
@@ -724,9 +722,10 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     setReaderMediaMode(preferredMode ?? (target?.video ? "video" : "image"));
     setActivePostId(id);
     try {
-      const nextHash = `#/content?post=${encodeURIComponent(id)}`;
-      if (window.location.hash !== nextHash) {
-        window.history.replaceState(null, "", nextHash);
+      const nextUrl = buildRouteUrl("content", { postId: id });
+      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+      if (currentUrl !== nextUrl) {
+        window.history.replaceState(null, "", nextUrl);
       }
     } catch {
       /* ignore history failures */
@@ -736,8 +735,10 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
   const closePost = () => {
     setActivePostId(null);
     try {
-      if (window.location.hash.includes("?post=")) {
-        window.history.replaceState(null, "", "#/content");
+      const nextUrl = buildRouteUrl("content", { postId: null });
+      const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+      if (currentUrl !== nextUrl) {
+        window.history.replaceState(null, "", nextUrl);
       }
     } catch {
       /* ignore history failures */
@@ -812,7 +813,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
   };
 
   const copyPostShareLink = async (post: LinkedInPost) => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}#/content?post=${encodeURIComponent(post.id)}`;
+    const shareUrl = `${window.location.origin}${buildRouteUrl("content", { postId: post.id, preserveSearch: false })}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedId(post.id);

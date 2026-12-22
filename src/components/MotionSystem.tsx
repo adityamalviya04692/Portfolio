@@ -724,16 +724,19 @@ export function Accordion({
   const open = expanded ?? localOpen;
   const id = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}${useId().replace(/:/g, "")}`;
   useEffect(() => {
-    const syncHash = () => {
-      if (
-        title === "Skills & capabilities" &&
-        window.location.hash === "#skills"
-      )
-        setOpen(true);
+    const syncRoute = () => {
+      const isSkills =
+        window.location.hash === "#skills" ||
+        window.location.pathname.toLowerCase().replace(/\/+$/, "").endsWith("/skills");
+      if (title === "Skills & capabilities" && isSkills) setOpen(true);
     };
-    syncHash();
-    window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
+    syncRoute();
+    window.addEventListener("hashchange", syncRoute);
+    window.addEventListener("popstate", syncRoute);
+    return () => {
+      window.removeEventListener("hashchange", syncRoute);
+      window.removeEventListener("popstate", syncRoute);
+    };
   }, [title]);
   return (
     <div className={`motion-accordion ${className}`.trim()}>
