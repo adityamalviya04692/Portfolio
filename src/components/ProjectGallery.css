@@ -382,12 +382,17 @@ html[data-theme="dark"] .radial-orbit-hairline {
   position: absolute;
   inset: -3px;
   border-radius: calc(10px + 3px);
-  background: var(--cursor-tint, rgba(237, 136, 56, 0.14));
-  border: 1.5px solid var(--cursor-outline, rgba(216, 116, 39, 0.92));
+  background: rgba(237, 136, 56, 0.14);
+  border: 1.5px solid #d87427;
   opacity: 0;
   scale: 0.94;
   pointer-events: none;
   transition: opacity 0.18s ease, scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"] .radial-discover-btn::after {
+  background: rgba(237, 136, 56, 0.18);
+  border-color: rgba(255, 190, 130, 0.78);
 }
 
 .radial-discover-btn:hover::after,

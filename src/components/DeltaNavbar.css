@@ -307,6 +307,56 @@ html[data-theme="dark"] .delta-header.on-blue {
   pointer-events: none;
 }
 
+.delta-header .delta-left-slot,
+.delta-header .delta-center-assembly,
+.delta-header .delta-right-slot {
+  transition:
+    translate 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.54s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: translate, scale, opacity;
+}
+
+.delta-header .delta-left-slot[data-card-dodge="true"] {
+  translate: -14px -130%;
+  scale: 0.9;
+  opacity: 0;
+}
+
+.delta-header .delta-center-assembly[data-card-dodge="true"] {
+  translate: 0 -132%;
+  scale: 0.95;
+  opacity: 0;
+}
+
+.delta-header .delta-right-slot[data-card-dodge="true"] {
+  translate: 14px -130%;
+  scale: 0.92;
+  opacity: 0;
+}
+
+.delta-header [data-card-dodge="true"],
+.delta-header [data-card-dodge="true"] a,
+.delta-header [data-card-dodge="true"] button,
+.delta-header [data-card-dodge="true"] .delta-pill-btn {
+  pointer-events: none !important;
+}
+
+.delta-header.is-card-dodging::before {
+  opacity: 0 !important;
+}
+
+html[data-motion="off"] .delta-header .delta-left-slot,
+html[data-motion="off"] .delta-header .delta-center-assembly,
+html[data-motion="off"] .delta-header .delta-right-slot {
+  transition: opacity 0.16s ease;
+}
+
+html[data-motion="off"] .delta-header [data-card-dodge="true"] {
+  translate: none;
+  scale: none;
+}
+
 .delta-left-slot {
   display: flex;
   align-items: center;

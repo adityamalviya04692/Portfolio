@@ -12,6 +12,14 @@
   isolation: isolate;
 }
 
+.vault-sticker-front-track {
+  position: relative;
+  z-index: 3;
+  display: inline-block;
+  transform-origin: 18% 85%;
+  will-change: transform;
+}
+
 .vault-sticker-stage .label-sticker.vault-sticker-front {
   position: relative;
   z-index: 3;
@@ -21,10 +29,20 @@
   will-change: transform, opacity;
 }
 
+.vault-chrono-wm-track {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+}
+
 /* Same-sized chronological watermark cards stacked tightly above (passed) & below (upcoming) */
 .vault-sticker-stage .label-sticker.vault-chrono-wm {
   position: absolute;
   left: 0;
+  top: 0;
   min-width: 100%;
   width: max-content;
   margin-bottom: 0;

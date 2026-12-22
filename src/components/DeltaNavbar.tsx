@@ -396,6 +396,13 @@ export default function DeltaNavbar({
   const [logoShiftX, setLogoShiftX] = useState(0);
   const logoSlotRef = useRef<HTMLDivElement>(null);
   const wavePillRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const leftSlotRef = useRef<HTMLDivElement>(null);
+  const centerNavRef = useRef<HTMLElement>(null);
+  const rightSlotRef = useRef<HTMLDivElement>(null);
+  const [cardDodge, setCardDodge] = useState({ left: false, center: false, right: false });
+  const cardDodgeRef = useRef(cardDodge);
+  cardDodgeRef.current = cardDodge;
   const bounceTimer = useRef<number | null>(null);
   const suppressWaveHoverRef = useRef(false);
 
@@ -1095,6 +1102,150 @@ export default function DeltaNavbar({
     };
   }, [mobileOpen]);
 
+  // Smoothly part navbar & header button groups out of the way whenever a project card
+  // overlaps or underlaps them, then glide each group back into place once clear.
+  useEffect(() => {
+    const clearDodge = () => {
+      if (cardDodgeRef.current.left || cardDodgeRef.current.center || cardDodgeRef.current.right) {
+        setCardDodge({ left: false, center: false, right: false });
+      }
+    };
+
+    if (currentPage === "linkedin" || mobileOpen || introPhase !== "complete") {
+      clearDodge();
+      return;
+    }
+
+    let rafId = 0;
+    const restingX: Record<"left" | "center" | "right", { left: number; right: number } | null> = {
+      left: null,
+      center: null,
+      right: null,
+    };
+
+    const overlapsRect = (
+      a: { left: number; right: number; top: number; bottom: number },
+      b: DOMRect,
+      padX: number,
+      padY: number,
+    ) =>
+      b.right > a.left - padX &&
+      b.left < a.right + padX &&
+      b.bottom > a.top &&
+      b.top < a.bottom + padY;
+
+    const measureTightX = (el: HTMLElement | null, key: "left" | "center" | "right") => {
+      if (!el) return null;
+      if (key === "center") {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 10 ? { left: rect.left, right: rect.right } : null;
+      }
+      const items = Array.from(el.querySelectorAll<HTMLElement>("a, button, .delta-theme-shell")).filter(
+        (node) => node.getBoundingClientRect().width > 4,
+      );
+      if (items.length === 0) return null;
+      let left = Infinity;
+      let right = -Infinity;
+      for (const node of items) {
+        const r = node.getBoundingClientRect();
+        if (r.left < left) left = r.left;
+        if (r.right > right) right = r.right;
+      }
+      return Number.isFinite(left) ? { left, right } : null;
+    };
+
+    const checkOverlap = () => {
+      rafId = 0;
+      const header = headerRef.current;
+      const stage = document.querySelector<HTMLElement>("#projects .radial-carousel-stage");
+      if (!header || !stage) {
+        clearDodge();
+        return;
+      }
+
+      // Use unshifted offsetHeight so dodging translate never feeds back into the hit band.
+      const headerBottom = header.offsetHeight || 78;
+      const stageRect = stage.getBoundingClientRect();
+      if (stageRect.top > headerBottom + 36 || stageRect.bottom < 0) {
+        clearDodge();
+        return;
+      }
+
+      const cards = Array.from(stage.querySelectorAll<HTMLElement>(".radial-card")).filter((el) => {
+        if (el.style.visibility === "hidden") return false;
+        const opacity = el.style.opacity === "" ? 1 : Number(el.style.opacity);
+        return opacity > 0.08;
+      });
+      if (cards.length === 0) {
+        clearDodge();
+        return;
+      }
+
+      const cardRects = cards.map((el) => el.getBoundingClientRect());
+      const prev = cardDodgeRef.current;
+
+      const checkZone = (
+        key: "left" | "center" | "right",
+        el: HTMLElement | null,
+        wasDodged: boolean,
+      ) => {
+        // Refresh cached horizontal bounds only when the group is at rest (unshifted).
+        if (!wasDodged || !restingX[key]) {
+          restingX[key] = measureTightX(el, key);
+        }
+        const xBounds = restingX[key];
+        if (!xBounds) return false;
+        const box = { left: xBounds.left, right: xBounds.right, top: 0, bottom: headerBottom };
+        // Hysteresis prevents flicker when resting right on the edge of the header band.
+        const padX = wasDodged ? 18 : 6;
+        const padY = wasDodged ? 26 : 10;
+        return cardRects.some((rect) => overlapsRect(box, rect, padX, padY));
+      };
+
+      const nextLeft = checkZone("left", leftSlotRef.current, prev.left);
+      const nextCenter = checkZone("center", centerNavRef.current, prev.center);
+      const nextRight = checkZone("right", rightSlotRef.current, prev.right);
+
+      if (nextLeft !== prev.left || nextCenter !== prev.center || nextRight !== prev.right) {
+        setCardDodge({ left: nextLeft, center: nextCenter, right: nextRight });
+      }
+    };
+
+    const scheduleCheck = () => {
+      if (!rafId) rafId = requestAnimationFrame(checkOverlap);
+    };
+    const onResize = () => {
+      restingX.left = null;
+      restingX.center = null;
+      restingX.right = null;
+      scheduleCheck();
+    };
+
+    checkOverlap();
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("wheel", scheduleCheck, { passive: true });
+    window.addEventListener("pointerup", scheduleCheck, { passive: true });
+    window.addEventListener("keyup", scheduleCheck, { passive: true });
+    const stageEl = document.querySelector<HTMLElement>("#projects .radial-carousel-stage");
+    const onStagePointerMove = () => {
+      if (stageEl?.classList.contains("is-dragging")) scheduleCheck();
+    };
+    stageEl?.addEventListener("pointermove", onStagePointerMove, { passive: true });
+    stageEl?.addEventListener("radial-deck-compact", scheduleCheck);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("wheel", scheduleCheck);
+      window.removeEventListener("pointerup", scheduleCheck);
+      window.removeEventListener("keyup", scheduleCheck);
+      stageEl?.removeEventListener("pointermove", onStagePointerMove);
+      stageEl?.removeEventListener("radial-deck-compact", scheduleCheck);
+    };
+  }, [currentPage, introPhase, mobileOpen]);
+
   // Scroll-velocity inertia physics: pure 2D GPU translateY avoids re-rasterizing fixed backdrop-filter blur
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
@@ -1128,12 +1279,17 @@ export default function DeltaNavbar({
   return (
     <>
       <motion.header
+        ref={headerRef}
         data-intro={introPhase}
-        className={`delta-header ${onBlue ? "on-blue" : ""} ${scrolled ? "is-scrolled" : ""}`}
+        className={`delta-header ${onBlue ? "on-blue" : ""} ${scrolled ? "is-scrolled" : ""} ${cardDodge.left || cardDodge.center || cardDodge.right ? "is-card-dodging" : ""}`}
         style={reduced ? undefined : { y: navInertiaY }}
       >
         {/* Far-left Cell-Division Wave ↔ Pause Pill (decoupled curl + split physics) */}
-        <div className="delta-left-slot">
+        <div
+          ref={leftSlotRef}
+          className="delta-left-slot"
+          data-card-dodge={cardDodge.left ? "true" : "false"}
+        >
           <motion.div
             initial={reduced ? false : { opacity: 0, transform: "translateX(-28px) scale(0.82)" }}
             animate={
@@ -1176,7 +1332,12 @@ export default function DeltaNavbar({
         </div>
 
         {/* Center Unified Split-Wing Assembly + Flush Circular "am." Logo Dock */}
-        <nav className="delta-center-assembly" aria-label="Main navigation">
+        <nav
+          ref={centerNavRef}
+          className="delta-center-assembly"
+          aria-label="Main navigation"
+          data-card-dodge={cardDodge.center ? "true" : "false"}
+        >
           {/* Left Glass Wing — collapses smoothly into am. on Content page and blooms back out on click */}
           <motion.div
             ref={leftWingRef}
@@ -1457,7 +1618,9 @@ export default function DeltaNavbar({
 
         {/* Far-right Theme Pill (self-explanatory eclipse hover anticipation) + Get in Touch CTA */}
         <motion.div
+          ref={rightSlotRef}
           className="delta-right-slot"
+          data-card-dodge={cardDodge.right ? "true" : "false"}
           initial={reduced ? false : { opacity: 0, transform: "translateX(22px) scale(0.88)" }}
           animate={
             isDocked
