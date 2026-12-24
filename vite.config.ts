@@ -42,19 +42,19 @@ function serveLinkedInVideos(): Plugin {
 }
 
 const STATIC_ROUTES = [
-    { slug: 'about', title: 'About — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'skills', title: 'Skills — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'education', title: 'Education — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'experience', title: 'Experience — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'projects', title: 'Projects — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'research', title: 'Research — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'freelance', title: 'Freelance — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'contact', title: 'Contact — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'content', title: 'Content & Posts — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'freelance-draft', title: 'Freelance — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'profile', title: 'About — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'linkedin', title: 'Content & Posts — Aditya Malviya | Senior Data Engineer' },
-    { slug: 'posts', title: 'Content & Posts — Aditya Malviya | Senior Data Engineer' },
+    { slug: 'about', title: 'Aditya Malviya' },
+    { slug: 'skills', title: 'Aditya Malviya' },
+    { slug: 'education', title: 'Aditya Malviya' },
+    { slug: 'experience', title: 'Aditya Malviya' },
+    { slug: 'projects', title: 'Aditya Malviya' },
+    { slug: 'research', title: 'Aditya Malviya' },
+    { slug: 'freelance', title: 'Aditya Malviya' },
+    { slug: 'contact', title: 'Aditya Malviya' },
+    { slug: 'content', title: 'Aditya Malviya' },
+    { slug: 'freelance-draft', title: 'Aditya Malviya' },
+    { slug: 'profile', title: 'Aditya Malviya' },
+    { slug: 'linkedin', title: 'Aditya Malviya' },
+    { slug: 'posts', title: 'Aditya Malviya' },
 ]
 
 function generateStaticRoutePages(): Plugin {
