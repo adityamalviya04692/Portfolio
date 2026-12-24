@@ -18,13 +18,43 @@ export default function LiquidTop({
       last = 0,
       frame = 0,
       phase = 0;
+    // Drive travel separately from hover and the site's global CSS transitions.
+    // Bound each step so a busy scroll frame cannot skip the entrance.
+    const travel = el.parentElement!;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false,
+      progress = 0;
+    function ripple() {
+      energy = 1;
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
     function paint(now: number) {
       const dt = Math.min(50, now - last);
       last = now;
+      const still = reduced || motion.matches;
+      const destination = visible ? 1 : 0;
+      progress = still
+        ? destination
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              progress + Math.min(dt, 34) * (visible ? 1 / 960 : -1 / 480),
+            ),
+          );
+      // Cross the edge, glide 22px past the resting point, then settle.
+      const t = Math.min(1, progress / 0.68);
+      const glide = 1 - (1 - t) ** 2;
+      const settle = (progress - 0.68) / 0.32;
+      const x =
+        progress < 0.68
+          ? 84 - 106 * glide
+          : -22 * (1 - settle * settle * (3 - 2 * settle));
+      travel.style.transform = `translate3d(${x}px,0,0)`;
       level += (target - level) * (1 - Math.exp(-dt / 85));
       energy *= Math.exp(-dt / 370);
-      if (reduced || Math.abs(level - target) < 0.0005) level = target;
-      if (reduced || energy < 0.01) energy = 0;
+      if (still || Math.abs(level - target) < 0.0005) level = target;
+      if (still || energy < 0.01) energy = 0;
       phase += dt * 0.009;
       const y = 44 * (1 - level);
       const scale = Math.min(1, level * 8, (1 - level) * 8);
@@ -48,12 +78,15 @@ export default function LiquidTop({
       front.setAttribute("d", surface(1));
       back.setAttribute("d", surface(-1));
       el.style.setProperty("--fill", level * 100 + "%");
-      frame = energy || level !== target ? requestAnimationFrame(paint) : 0;
+      frame =
+        progress !== destination || energy || level !== target
+          ? requestAnimationFrame(paint)
+          : 0;
     }
     function update() {
       const range = document.documentElement.scrollHeight - innerHeight;
       const next = range > 0 ? Math.min(1, Math.max(0, scrollY / range)) : 0;
-      const visible = scrollY > innerHeight * 0.65;
+      visible = scrollY > (visible ? 68 : 160);
       el.classList.toggle("shown", visible);
       el.disabled = !visible;
       energy = Math.min(1, energy + Math.abs(next - target) * 35);
@@ -62,49 +95,55 @@ export default function LiquidTop({
     }
     const observer = new ResizeObserver(update);
     observer.observe(document.body);
+    el.addEventListener("pointerenter", ripple);
+    motion.addEventListener("change", update);
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     update();
     return () => {
       observer.disconnect();
+      el.removeEventListener("pointerenter", ripple);
+      motion.removeEventListener("change", update);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
   }, [reduced]);
   return (
-    <button
-      type="button"
-      ref={button}
-      className="liquid-top"
-      aria-label="Scroll to top"
-      onClick={onTop}
-    >
-      <svg viewBox="0 0 44 44" aria-hidden="true">
-        <defs>
-          <linearGradient id="top-water" x1="0%" y1="100%" x2="40%" y2="0%">
-            <stop />
-            <stop offset="100%" />
-          </linearGradient>
-          <path
-            id="top-arrow"
-            d="M22 31V13 M14 21L22 13L30 21"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <clipPath id="top-level">
-            <path className="surface" />
-          </clipPath>
-        </defs>
-        <use href="#top-arrow" stroke="currentColor" />
-        <path className="surface" fill="url(#top-water)" opacity=".48" />
-        <g clipPath="url(#top-level)">
-          <rect width="44" height="44" fill="url(#top-water)" />
-          <use href="#top-arrow" stroke="white" />
-        </g>
-      </svg>
-    </button>
+    <div className="liquid-top-travel">
+      <button
+        type="button"
+        ref={button}
+        className="liquid-top"
+        aria-label="Scroll to top"
+        onClick={onTop}
+      >
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <defs>
+            <linearGradient id="top-water" x1="0%" y1="100%" x2="40%" y2="0%">
+              <stop />
+              <stop offset="100%" />
+            </linearGradient>
+            <path
+              id="top-arrow"
+              d="M22 31V13 M14 21L22 13L30 21"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <clipPath id="top-level">
+              <path className="surface" />
+            </clipPath>
+          </defs>
+          <use href="#top-arrow" stroke="currentColor" />
+          <path className="surface" fill="url(#top-water)" opacity=".48" />
+          <g clipPath="url(#top-level)">
+            <rect width="44" height="44" fill="url(#top-water)" />
+            <use href="#top-arrow" stroke="white" />
+          </g>
+        </svg>
+      </button>
+    </div>
   );
 }
