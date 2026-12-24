@@ -13,6 +13,7 @@ export default function NoticeRibbon({ reduced }: { reduced: boolean }) {
       if (!canvas || !ctx) return;
       cancelAnimationFrame(frame);
       const phone = narrow.matches;
+      if (phone && canvas.clientWidth < 1) return;
       canvas.width = phone ? canvas.clientWidth * 2 : 692;
       canvas.height = phone ? 130 : 692;
       const tick = (now: number) => {

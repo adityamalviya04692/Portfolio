@@ -21,7 +21,6 @@ export default function LiquidTop({
     // Drive travel separately from hover and the site's global CSS transitions.
     // Bound each step so a busy scroll frame cannot skip the entrance.
     const travel = el.parentElement!;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false,
       progress = 0;
     function ripple() {
@@ -31,7 +30,7 @@ export default function LiquidTop({
     function paint(now: number) {
       const dt = Math.min(50, now - last);
       last = now;
-      const still = reduced || motion.matches;
+      const still = reduced;
       const destination = visible ? 1 : 0;
       progress = still
         ? destination
@@ -96,14 +95,12 @@ export default function LiquidTop({
     const observer = new ResizeObserver(update);
     observer.observe(document.body);
     el.addEventListener("pointerenter", ripple);
-    motion.addEventListener("change", update);
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
     update();
     return () => {
       observer.disconnect();
       el.removeEventListener("pointerenter", ripple);
-      motion.removeEventListener("change", update);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);

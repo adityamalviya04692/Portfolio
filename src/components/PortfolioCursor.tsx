@@ -158,6 +158,7 @@ export default function PortfolioCursor() {
         });
         cursor = document.querySelector(".portfolio-cursor");
         if (!cursor) return;
+        window.dispatchEvent(new MouseEvent("mousemove", { clientX: event.clientX, clientY: event.clientY }));
         cursor.setAttribute("aria-hidden", "true");
         positionLayer();
         observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });

@@ -13,9 +13,14 @@ export function useFooterReturn(
     const footer = document.getElementById("contact");
     if (!footer || !enabled) return;
     const root = document.documentElement;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const remaining = () => root.scrollHeight - innerHeight - scrollY;
-    const still = () => reduced || motion.matches;
+    const remaining = () =>
+      Math.max(
+        0,
+        Math.max(root.scrollHeight, document.body.scrollHeight) -
+          innerHeight -
+          scrollY,
+      );
+    const still = () => reduced;
     let cancel: (() => void) | null = null;
     let pull = 0,
       reset = 0,
@@ -85,7 +90,7 @@ export function useFooterReturn(
     // let visitors stop at the footer and use its links.
     const canPull = () =>
       !still() &&
-      remaining() <= 2 &&
+      remaining() <= 4 &&
       !document.querySelector(".delta-mobile-drawer,dialog[open]");
     const push = (amount: number) => {
       pull = Math.min(1, pull + amount);
@@ -165,7 +170,6 @@ export function useFooterReturn(
     window.addEventListener("touchcancel", touchEnd);
     window.addEventListener("keydown", key);
     window.addEventListener("orientationchange", interrupt);
-    motion.addEventListener("change", interrupt);
     return () => {
       trigger.current = () => {};
       release();
@@ -177,7 +181,6 @@ export function useFooterReturn(
       window.removeEventListener("touchcancel", touchEnd);
       window.removeEventListener("keydown", key);
       window.removeEventListener("orientationchange", interrupt);
-      motion.removeEventListener("change", interrupt);
     };
   }, [enabled, reduced, lenis]);
   return () => trigger.current();
