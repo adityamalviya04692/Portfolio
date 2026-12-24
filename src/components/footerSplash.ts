@@ -295,7 +295,7 @@ export function footerSplash(
     swapped = false;
   const start = performance.now();
   function tick(now: number) {
-    const t = unit((now - start) / 2050);
+    const t = unit((now - start) / 1650);
     draw(t);
     if (!swapped && t >= 0.445) {
       swapped = true;

@@ -32,6 +32,8 @@ export function useFooterReturn(
       springVel = 0,
       springRaf = 0,
       springLast = 0,
+      wavePhase = 0,
+      atBottomSince = 0,
       reset = 0,
       softReset = 0,
       touchY: number | null = null,
@@ -45,18 +47,20 @@ export function useFooterReturn(
       if (seam) {
         seam.style.removeProperty("--loop-pull");
         seam.style.removeProperty("--loop-stretch");
+        seam.style.removeProperty("--loop-wave-shift");
         seam.classList.remove("is-footer-stretching");
       }
     };
 
     const applyStretch = (v: number) => {
-      const clamped = Math.max(-0.11, Math.min(1.08, v));
+      const clamped = Math.max(-0.12, Math.min(1.08, v));
       const mag = Math.abs(clamped);
-      const shaped = Math.sign(clamped) * (1 - (1 - Math.min(1, mag)) ** 2.1);
-      const pullPx = -42 * shaped;
+      const shaped = Math.sign(clamped) * (1 - (1 - Math.min(1, mag)) ** 1.85);
+      const pullPx = -46 * shaped;
       const stretch = Math.max(0, clamped);
       const scaleY =
         1 + Math.max(0, -pullPx) / Math.max(220, footer.offsetHeight);
+      const waveShift = Math.sin(wavePhase) * (6 + stretch * 22);
       footer.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
       footer.style.setProperty("--loop-stretch", stretch.toFixed(4));
       footer.style.setProperty("--loop-scale-y", scaleY.toFixed(5));
@@ -64,6 +68,7 @@ export function useFooterReturn(
       if (seam) {
         seam.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
         seam.style.setProperty("--loop-stretch", stretch.toFixed(4));
+        seam.style.setProperty("--loop-wave-shift", `${waveShift.toFixed(2)}px`);
         seam.classList.toggle("is-footer-stretching", Math.abs(pullPx) > 0.2);
       }
     };
@@ -80,11 +85,12 @@ export function useFooterReturn(
       springLast = now;
       const target = Math.max(pull, softTarget);
       const releasing = target === 0;
-      const stiffness = releasing ? 245 : 250;
-      const damping = releasing ? 17.5 : 24;
+      const stiffness = releasing ? 310 : 320;
+      const damping = releasing ? 16.5 : 24;
       const force = (target - springVal) * stiffness;
       springVel = springVel + (force - springVel * damping) * dt;
       springVal += springVel * dt;
+      wavePhase += dt * (releasing ? 6.5 : 10.5);
       if (
         releasing &&
         Math.abs(springVal) < 0.0015 &&
@@ -286,27 +292,39 @@ export function useFooterReturn(
       !still() &&
       remaining() <= 4 &&
       !document.querySelector(".delta-mobile-drawer,dialog[open]");
+    let armed = false;
+    const syncBottom = () => {
+      if (remaining() <= 4) {
+        if (!atBottomSince) atBottomSince = performance.now();
+      } else {
+        atBottomSince = 0;
+        armed = false;
+      }
+    };
     const stretchSoft = (amount: number) => {
       softEnergy = Math.min(2.6, softEnergy + amount);
-      softTarget = 0.36 * (1 - Math.exp(-softEnergy * 0.72));
+      softTarget = 0.42 * (1 - Math.exp(-softEnergy * 0.9));
       wakeSpring();
       window.clearTimeout(softReset);
       softReset = window.setTimeout(() => {
         softEnergy = 0;
         softTarget = 0;
         wakeSpring();
-      }, 165);
+      }, 125);
     };
     const push = (amount: number) => {
-      pull = Math.min(1, pull + amount);
+      pull = Math.min(1, pull + Math.min(0.36, amount));
       softTarget = Math.max(softTarget, pull);
       wakeSpring();
       window.clearTimeout(reset);
       window.clearTimeout(softReset);
       if (pull >= 1) go();
-      else reset = window.setTimeout(release, 240);
+      else
+        reset = window.setTimeout(() => {
+          armed = false;
+          release();
+        }, 360);
     };
-    let armed = false;
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
         return;
@@ -315,38 +333,52 @@ export function useFooterReturn(
         gap = now - lastWheel;
       lastWheel = now;
       if (e.deltaY <= 0 || !canPull()) {
+        if (remaining() > 4) atBottomSince = 0;
         armed = false;
         if (pull || softTarget) release();
         return;
       }
+      if (!atBottomSince) atBottomSince = now;
       const delta =
         e.deltaY *
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      if (gap > 110 || delta >= 75) armed = true;
+      // Fast scrolls passing into the footer must always stop there.
+      // Only a fresh push after pausing at the bottom can arm the loop.
+      const settledAtBottom = now - atBottomSince >= 420;
+      if (settledAtBottom && gap >= 180) armed = true;
       if (!armed) {
-        stretchSoft(delta / 440);
+        stretchSoft(delta / 360);
         return;
       }
-      push(gap > 110 ? delta / 390 : Math.min(0.32, delta / 390));
+      push(delta / 390);
     };
     const touchStart = (e: TouchEvent) => {
-      touchY =
-        e.touches.length === 1 && canPull() ? e.touches[0].clientY : null;
+      if (e.touches.length === 1 && canPull()) {
+        if (!atBottomSince) atBottomSince = performance.now();
+        touchY = e.touches[0].clientY;
+      } else {
+        touchY = null;
+      }
     };
     const touchMove = (e: TouchEvent) => {
       if (touchY === null || cancel || e.touches.length !== 1) return;
       const delta = touchY - e.touches[0].clientY;
       touchY = e.touches[0].clientY;
       if (delta > 0 && canPull()) {
-        if (delta < 8 && pull < 0.08) stretchSoft(delta / 190);
-        else push(delta / 170);
+        if (!atBottomSince) atBottomSince = performance.now();
+        const settledAtBottom = performance.now() - atBottomSince >= 320;
+        if (!settledAtBottom || (delta < 8 && pull < 0.08))
+          stretchSoft(delta / 160);
+        else push(delta / 190);
       } else if (delta < 0) {
+        armed = false;
         release();
         touchY = null;
       }
     };
     const touchEnd = () => {
       touchY = null;
+      armed = false;
       if (pull || softTarget) release();
     };
     const key = (e: KeyboardEvent) => {
@@ -371,6 +403,7 @@ export function useFooterReturn(
         finish();
       }
     };
+    window.addEventListener("scroll", syncBottom, { passive: true });
     window.addEventListener("wheel", wheel, { passive: true });
     window.addEventListener("touchstart", touchStart, { passive: true });
     window.addEventListener("touchmove", touchMove, { passive: true });
@@ -378,10 +411,12 @@ export function useFooterReturn(
     window.addEventListener("touchcancel", touchEnd);
     window.addEventListener("keydown", key);
     window.addEventListener("orientationchange", interrupt);
+    syncBottom();
     return () => {
       trigger.current = () => {};
       releaseNow();
       finish();
+      window.removeEventListener("scroll", syncBottom);
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchstart", touchStart);
       window.removeEventListener("touchmove", touchMove);

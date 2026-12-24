@@ -157,7 +157,12 @@ main > #contact.contact.blue-section {
 .liquid-seam.is-top.is-footer-stretching {
   transform-origin: 50% 100%;
   transform: translate3d(0, var(--loop-pull, 0px), 0)
-    scaleY(calc(1 + var(--loop-stretch, 0) * 0.14));
+    scaleY(calc(1 + var(--loop-stretch, 0) * 0.28));
+  will-change: transform, filter;
+  filter: brightness(calc(1 + var(--loop-stretch, 0) * 0.34));
+}
+.liquid-seam.is-top.is-footer-stretching .liquid-glass-svg {
+  transform: translate3d(var(--loop-wave-shift, 0px), 0, 0) scaleX(1.06);
   will-change: transform;
 }
 #contact > .section-wrap > :nth-child(1) {
