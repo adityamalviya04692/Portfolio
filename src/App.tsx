@@ -18,6 +18,7 @@ import {
 import data from "./data/portfolio.json";
 import PortfolioCursor from "./components/PortfolioCursor";
 import HeadingRipples, { RippleWord, RippleWords } from "./components/HeadingRipples";
+import { useFooterReturn } from "./components/useFooterReturn";
 import LiquidTop from "./components/LiquidTop";
 import NoticeRibbon from "./components/NoticeRibbon";
 import DeltaNavbar from "./components/DeltaNavbar";
@@ -437,6 +438,8 @@ function Portfolio() {
   activeRef.current = active;
   const dialog = useRef<HTMLDialogElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const canReturn = introPhase === "complete" && currentPage === "home" && transitionPhase === "idle" && !caseOpen && !videoProject && !readerOpen;
+  const returnHome = useFooterReturn(lenisRef, canReturn, reduced);
 
   // Unified smooth-scroll authority via Lenis synced to Framer Motion's frame clock
   useEffect(() => {
@@ -589,13 +592,7 @@ function Portfolio() {
       </a>
       <PortfolioCursor />
       <HeadingRipples />
-      {introPhase === "complete" && currentPage === "home" && transitionPhase === "idle" && !caseOpen && !videoProject && !readerOpen && (
-        <LiquidTop reduced={reduced} onTop={() => {
-          window.history.replaceState(null, "", buildRouteUrl(null));
-          if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.15 });
-          else window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
-        }} />
-      )}
+      {canReturn && <LiquidTop reduced={reduced} onTop={returnHome} />}
       <DeltaNavbar
         active={active === "skills" || active === "education" ? "about" : active}
         email={email}
@@ -1035,8 +1032,7 @@ function Portfolio() {
             className="back-top"
             onClick={(e) => {
               e.preventDefault();
-              window.history.replaceState(null, "", buildRouteUrl(null));
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              returnHome();
             }}
           >
             BACK TO TOP ↑

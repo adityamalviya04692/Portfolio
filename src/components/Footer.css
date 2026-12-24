@@ -138,3 +138,32 @@ html[data-motion="off"] .footer-ring-m {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* Only the footer yields to a deliberate extra push at the page limit. */
+#contact > .section-wrap,
+#contact .footer-ring-plane {
+  translate: 0 var(--loop-pull, 0px);
+  transition: translate .48s cubic-bezier(.24,1.48,.42,1);
+}
+#contact.is-pulling > .section-wrap,
+#contact.is-pulling .footer-ring-plane {
+  transition: translate .12s ease-out;
+}
+.footer-splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10000;
+  touch-action: none;
+}
+html[data-footer-loop] .footer-ring,
+html[data-footer-loop] .liquid-top-travel {
+  visibility: hidden;
+}
+html[data-footer-loop] #contact > .section-wrap,
+html[data-footer-loop] #contact > .back-top {
+  translate: 0 -24vh;
+  opacity: 0;
+  transition: translate .8s cubic-bezier(.4,0,.5,1), opacity .55s ease;
+}

@@ -127,4 +127,9 @@ html[data-motion="off"] .liquid-top {
   translate: none;
   scale: 1;
   box-shadow: 0 8px 20px #101b4040;
+  /* Bound the first magnetic offset so a fast click cannot move its own target. */
+  transform: translate(
+    clamp(-2px, var(--translateX, 0px), 2px),
+    clamp(-2px, var(--translateY, 0px), 2px)
+  ) !important;
 }
