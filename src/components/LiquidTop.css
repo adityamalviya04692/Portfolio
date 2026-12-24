@@ -1,0 +1,90 @@
+.liquid-top {
+  --deep: #102b79;
+  --mid: #2856b8;
+  --warm: #ed8838;
+  --fill: 0%;
+  position: fixed;
+  z-index: 70;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  right: calc(22px + env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff9ef;
+  color: #142f73;
+  box-shadow:
+    0 4px 14px #101b4038,
+    0 0 0 1px #ffffff90;
+  transform: translateX(calc(100% + 60px + env(safe-area-inset-right)));
+  pointer-events: none;
+  transition:
+    transform 0.38s cubic-bezier(0.65, 0, 0.85, 0.35),
+    background 0.3s,
+    color 0.3s,
+    scale 0.2s;
+}
+html[data-theme="dark"] .liquid-top {
+  --deep: #1c3f9e;
+  --mid: #6868b2;
+  background: #1a2138;
+  color: #fff9ef;
+}
+.liquid-top.shown {
+  transform: translateX(0);
+  pointer-events: auto;
+  transition:
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s,
+    color 0.3s,
+    scale 0.2s;
+}
+.liquid-top svg {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.liquid-top stop:first-child {
+  stop-color: color-mix(in srgb, var(--deep), var(--mid) var(--fill));
+}
+.liquid-top stop:last-child {
+  stop-color: color-mix(in srgb, var(--mid), var(--warm) var(--fill));
+}
+.liquid-top:focus-visible {
+  outline: 3px solid #ed8838;
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .liquid-top:hover {
+    scale: 1.09;
+  }
+}
+.liquid-top:active {
+  scale: 0.92;
+}
+@media (max-width: 700px) {
+  .liquid-top {
+    width: 40px;
+    height: 40px;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .liquid-top::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+}
+html[data-motion="off"] .liquid-top {
+  transition: none;
+  scale: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-top.shown,
+  .liquid-top {
+    transition: none;
+    scale: 1;
+  }
+}

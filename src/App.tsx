@@ -18,6 +18,7 @@ import {
 import data from "./data/portfolio.json";
 import PortfolioCursor from "./components/PortfolioCursor";
 import HeadingRipples, { RippleWord, RippleWords } from "./components/HeadingRipples";
+import LiquidTop from "./components/LiquidTop";
 import NoticeRibbon from "./components/NoticeRibbon";
 import DeltaNavbar from "./components/DeltaNavbar";
 import ExperienceTimeline from "./components/ExperienceTimeline";
@@ -588,6 +589,13 @@ function Portfolio() {
       </a>
       <PortfolioCursor />
       <HeadingRipples />
+      {introPhase === "complete" && currentPage === "home" && transitionPhase === "idle" && !caseOpen && !videoProject && !readerOpen && (
+        <LiquidTop reduced={reduced} onTop={() => {
+          window.history.replaceState(null, "", buildRouteUrl(null));
+          if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.15 });
+          else window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+        }} />
+      )}
       <DeltaNavbar
         active={active === "skills" || active === "education" ? "about" : active}
         email={email}
