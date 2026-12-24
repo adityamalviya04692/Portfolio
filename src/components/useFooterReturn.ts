@@ -176,12 +176,15 @@ export function useFooterReturn(
         );
         if (!main || !heroScroll || !heroFrame || heroVisible) {
           history.replaceState(null, "", buildRouteUrl(null));
+          window.dispatchEvent(
+            new CustomEvent("notice-ribbon-replay", { detail: "shine" }),
+          );
           if (lenis.current)
             lenis.current.scrollTo(0, {
               duration: heroVisible
-                ? Math.min(0.85, Math.max(0.45, scrollY / 900))
-                : Math.min(0.94, 0.45 + scrollY / 15500),
-              easing: (t) => 1 - (1 - t) ** 3,
+                ? Math.min(1.75, Math.max(1.25, 1.05 + scrollY / 1100))
+                : Math.min(1.15, 0.65 + scrollY / 12000),
+              easing: (t) => 0.5 - 0.5 * Math.cos(Math.PI * t),
               onComplete: focusHome,
             });
           else window.scrollTo({ top: 0, behavior: "smooth" });
@@ -197,6 +200,9 @@ export function useFooterReturn(
         main.style.paddingTop = `${heroHeight}px`;
         root.dataset.heroReturn = "true";
         lenis.current?.stop();
+        window.dispatchEvent(
+          new CustomEvent("notice-ribbon-replay", { detail: "unroll" }),
+        );
 
         const timing: KeyframeAnimationOptions = {
           duration: 1380,
@@ -211,39 +217,30 @@ export function useFooterReturn(
           ],
           timing,
         );
+        // Animate only GPU-composited transform & opacity so LivingDesk stays fully live with zero repaint glitch.
         const cardAnim = heroFrame.animate(
           [
             {
               transform: "translate3d(-5vw, -96%, 0) scale(0.84) rotate(-3deg)",
-              borderRadius: "48px",
-              boxShadow: "0 24px 64px rgba(6, 14, 38, 0.30)",
               opacity: 0.72,
             },
             {
               transform: "translate3d(-2.8vw, -40%, 0) scale(0.885) rotate(-1.9deg)",
-              borderRadius: "48px",
-              boxShadow: "0 26px 70px rgba(6, 14, 38, 0.28)",
               opacity: 0.96,
               offset: 0.38,
             },
             {
               transform: "translate3d(-0.8vw, -8%, 0) scale(0.955) rotate(-0.6deg)",
-              borderRadius: "34px",
-              boxShadow: "0 16px 42px rgba(6, 14, 38, 0.16)",
               opacity: 1,
               offset: 0.72,
             },
             {
               transform: "translate3d(-0.12vw, -1.2%, 0) scale(0.99) rotate(-0.1deg)",
-              borderRadius: "10px",
-              boxShadow: "0 5px 16px rgba(6, 14, 38, 0.06)",
               opacity: 1,
               offset: 0.9,
             },
             {
               transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)",
-              borderRadius: "0px",
-              boxShadow: "0 0 0 rgba(6, 14, 38, 0)",
               opacity: 1,
             },
           ],

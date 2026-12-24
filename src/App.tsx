@@ -637,8 +637,8 @@ function Portfolio() {
         <div className="top-overscroll-liquid" aria-hidden="true">
           <div className="top-overscroll-reservoir" />
         </div>
-        {introPhase === "complete" && <NoticeRibbon reduced={reduced} />}
         <HeroFrame>
+          {introPhase === "complete" && <NoticeRibbon reduced={reduced} />}
           <section className="hero" id="home">
             <div className="zero-flow-aura" aria-hidden="true">
               <span className="zero-orb zero-orb-a" />

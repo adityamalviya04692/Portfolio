@@ -7,26 +7,39 @@ export default function NoticeRibbon({ reduced }: { reduced: boolean }) {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const narrow = window.matchMedia("(max-width: 1240px)");
-    const start = performance.now();
+    let start = performance.now();
     let frame = 0;
-    function resize() {
-      if (!canvas || !ctx) return;
+    let phone = narrow.matches;
+    const play = () => {
       cancelAnimationFrame(frame);
-      const phone = narrow.matches;
-      if (phone && canvas.clientWidth < 1) return;
-      canvas.width = phone ? canvas.clientWidth * 2 : 692;
-      canvas.height = phone ? 130 : 692;
       const tick = (now: number) => {
         const ms = reduced ? 3000 : now - start;
         draw(ctx, phone, ms);
-        if (ms < 2850) frame = requestAnimationFrame(tick);
+        if (!reduced && ms < 2850) frame = requestAnimationFrame(tick);
       };
       tick(performance.now());
+    };
+    function resize() {
+      if (!canvas || !ctx) return;
+      phone = narrow.matches;
+      if (phone && canvas.clientWidth < 1) return;
+      canvas.width = phone ? canvas.clientWidth * 2 : 692;
+      canvas.height = phone ? 130 : 692;
+      play();
     }
+    const onReplay = (e: Event) => {
+      if (reduced) return;
+      const mode = (e as CustomEvent<"unroll" | "shine">).detail;
+      // On halfway returns the ribbon stays visible, so replay the soft settle + shine pass without blinking it blank.
+      start = performance.now() - (mode === "shine" ? 1280 : 220);
+      play();
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    window.addEventListener("notice-ribbon-replay", onReplay);
     return () => {
       observer.disconnect();
+      window.removeEventListener("notice-ribbon-replay", onReplay);
       cancelAnimationFrame(frame);
     };
   }, [reduced]);
