@@ -1027,16 +1027,6 @@ function Portfolio() {
               </svg>
             </div>
           </div>
-          <a
-            href={import.meta.env.BASE_URL}
-            className="back-top"
-            onClick={(e) => {
-              e.preventDefault();
-              returnHome();
-            }}
-          >
-            BACK TO TOP ↑
-          </a>
         </section>
       </main>
         </div>

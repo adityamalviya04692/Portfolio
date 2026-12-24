@@ -585,6 +585,11 @@ export function HeroFrame({ children }: { children: ReactNode }) {
     damping: 24,
     mass: 0.55,
   });
+  useEffect(() => {
+    const snap = () => smoothProgress.jump(0);
+    window.addEventListener("hero-return-snap", snap);
+    return () => window.removeEventListener("hero-return-snap", snap);
+  }, [smoothProgress]);
   // Toggle rounded card corners once via CSS instead of re-rasterizing border-radius every scroll frame
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
     const el = frameRef.current;

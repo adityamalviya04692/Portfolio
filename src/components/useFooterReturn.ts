@@ -50,10 +50,10 @@ export function useFooterReturn(
     };
 
     const applyStretch = (v: number) => {
-      const clamped = Math.max(-0.08, Math.min(1.08, v));
+      const clamped = Math.max(-0.11, Math.min(1.08, v));
       const mag = Math.abs(clamped);
       const shaped = Math.sign(clamped) * (1 - (1 - Math.min(1, mag)) ** 2.1);
-      const pullPx = -54 * shaped;
+      const pullPx = -48 * shaped;
       const stretch = Math.max(0, clamped);
       const scaleY =
         1 + Math.max(0, -pullPx) / Math.max(220, footer.offsetHeight);
@@ -80,8 +80,8 @@ export function useFooterReturn(
       springLast = now;
       const target = Math.max(pull, softTarget);
       const releasing = target === 0;
-      const stiffness = releasing ? 138 : 205;
-      const damping = releasing ? 15.2 : 23.5;
+      const stiffness = releasing ? 245 : 250;
+      const damping = releasing ? 17.5 : 24;
       const force = (target - springVal) * stiffness;
       springVel = springVel + (force - springVel * damping) * dt;
       springVal += springVel * dt;
@@ -157,14 +157,105 @@ export function useFooterReturn(
         return;
       }
       if (remaining() > Math.min(180, innerHeight * 0.2)) {
-        history.replaceState(null, "", buildRouteUrl(null));
-        if (lenis.current)
-          lenis.current.scrollTo(0, {
-            duration: Math.min(0.94, 0.45 + scrollY / 15500),
-            easing: (t) => 1 - (1 - t) ** 3,
-            onComplete: focusHome,
+        const main = footer.closest("main");
+        const heroScroll = main?.querySelector<HTMLElement>(".hero-scroll");
+        const heroFrame = heroScroll?.querySelector<HTMLElement>(".hero-frame");
+        if (!main || !heroScroll || !heroFrame) {
+          history.replaceState(null, "", buildRouteUrl(null));
+          if (lenis.current)
+            lenis.current.scrollTo(0, {
+              duration: Math.min(0.94, 0.45 + scrollY / 15500),
+              easing: (t) => 1 - (1 - t) ** 3,
+              onComplete: focusHome,
+            });
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        releaseNow();
+        const prevPaddingTop = main.style.paddingTop;
+        const heroHeight = heroScroll.getBoundingClientRect().height;
+        const scrim = document.createElement("div");
+        scrim.className = "hero-return-scrim";
+        scrim.setAttribute("aria-hidden", "true");
+        main.insertBefore(scrim, heroScroll);
+        main.style.paddingTop = `${heroHeight}px`;
+        root.dataset.heroReturn = "true";
+        lenis.current?.stop();
+
+        const timing: KeyframeAnimationOptions = {
+          duration: 820,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "forwards",
+        };
+        const scrimAnim = scrim.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          timing,
+        );
+        const cardAnim = heroFrame.animate(
+          [
+            {
+              transform: "translate3d(-7vw, -108%, 0) scale(0.82) rotate(-4deg)",
+              borderRadius: "48px",
+              boxShadow: "0 42px 100px rgba(6, 14, 38, 0.48)",
+              opacity: 0.94,
+            },
+            {
+              transform: "translate3d(-2.2vw, -22%, 0) scale(0.89) rotate(-1.9deg)",
+              borderRadius: "48px",
+              boxShadow: "0 30px 76px rgba(6, 14, 38, 0.36)",
+              opacity: 1,
+              offset: 0.42,
+            },
+            {
+              transform: "translate3d(-0.3vw, -2.2%, 0) scale(0.975) rotate(-0.35deg)",
+              borderRadius: "24px",
+              boxShadow: "0 14px 36px rgba(6, 14, 38, 0.16)",
+              opacity: 1,
+              offset: 0.78,
+            },
+            {
+              transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)",
+              borderRadius: "0px",
+              boxShadow: "0 0 0 rgba(6, 14, 38, 0)",
+              opacity: 1,
+            },
+          ],
+          timing,
+        );
+
+        let cleaned = false;
+        let handoffRaf = 0;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          cancelAnimationFrame(handoffRaf);
+          cardAnim.cancel();
+          scrimAnim.cancel();
+          scrim.remove();
+          main.style.paddingTop = prevPaddingTop;
+          delete root.dataset.heroReturn;
+          delete heroFrame.dataset.rounded;
+        };
+        cancel = cleanup;
+        cardAnim.onfinish = () => {
+          home();
+          window.dispatchEvent(new Event("hero-return-snap"));
+          main.style.paddingTop = prevPaddingTop;
+          delete root.dataset.heroReturn;
+          delete heroFrame.dataset.rounded;
+          scrimAnim.cancel();
+          scrim.remove();
+          // Keep the settled card frame for two paints so Framer Motion syncs scrollY = 0 with zero flash.
+          handoffRaf = requestAnimationFrame(() => {
+            handoffRaf = requestAnimationFrame(() => {
+              cardAnim.cancel();
+              cleaned = true;
+              cancel = null;
+              lenis.current?.start();
+              focusHome();
+            });
           });
-        else window.scrollTo({ top: 0, behavior: "smooth" });
+        };
         return;
       }
       cancel = footerSplash(footer, home, () => {
@@ -196,15 +287,15 @@ export function useFooterReturn(
       remaining() <= 4 &&
       !document.querySelector(".delta-mobile-drawer,dialog[open]");
     const stretchSoft = (amount: number) => {
-      softEnergy = Math.min(2.8, softEnergy + amount);
-      softTarget = 0.56 * (1 - Math.exp(-softEnergy * 1.15));
+      softEnergy = Math.min(2.6, softEnergy + amount);
+      softTarget = 0.5 * (1 - Math.exp(-softEnergy * 0.98));
       wakeSpring();
       window.clearTimeout(softReset);
       softReset = window.setTimeout(() => {
         softEnergy = 0;
         softTarget = 0;
         wakeSpring();
-      }, 210);
+      }, 165);
     };
     const push = (amount: number) => {
       pull = Math.min(1, pull + amount);
@@ -213,7 +304,7 @@ export function useFooterReturn(
       window.clearTimeout(reset);
       window.clearTimeout(softReset);
       if (pull >= 1) go();
-      else reset = window.setTimeout(release, 280);
+      else reset = window.setTimeout(release, 240);
     };
     let armed = false;
     const wheel = (e: WheelEvent) => {
@@ -233,10 +324,10 @@ export function useFooterReturn(
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (gap > 110 || delta >= 75) armed = true;
       if (!armed) {
-        stretchSoft(delta / 250);
+        stretchSoft(delta / 290);
         return;
       }
-      push(gap > 110 ? delta / 230 : Math.min(0.55, delta / 230));
+      push(gap > 110 ? delta / 270 : Math.min(0.48, delta / 270));
     };
     const touchStart = (e: TouchEvent) => {
       touchY =
@@ -247,8 +338,8 @@ export function useFooterReturn(
       const delta = touchY - e.touches[0].clientY;
       touchY = e.touches[0].clientY;
       if (delta > 0 && canPull()) {
-        if (delta < 8 && pull < 0.08) stretchSoft(delta / 110);
-        else push(delta / 105);
+        if (delta < 8 && pull < 0.08) stretchSoft(delta / 128);
+        else push(delta / 120);
       } else if (delta < 0) {
         release();
         touchY = null;
