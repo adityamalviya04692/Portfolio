@@ -121,3 +121,10 @@ html[data-motion="off"] .liquid-top {
     scale: 1;
   }
 }
+
+/* The desktop cursor supplies the outline and magnetic movement. */
+.liquid-top[data-cursor="block"]:hover {
+  translate: none;
+  scale: 1;
+  box-shadow: 0 8px 20px #101b4040;
+}

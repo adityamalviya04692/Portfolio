@@ -5,7 +5,7 @@ import { useMotionPreference } from "./MotionSystem";
 
 const controls = "a[href], button, input, [role='button']";
 const media = ".portrait-play, .carousel-thumb, .research-figure a, .project-play-cover, video, .ld-hits polygon";
-const freeControls = media + ", .liquid-top, .lip-wrap button, .lip-wrap a, .motion-accordion button, .email-link, .preview-open, .hero-bottom a, .skip-link, .pause-toggle, .delta-wave-pill, .research-note, input, .fms-arrow-key, .radial-discover-btn";
+const freeControls = media + ", .lip-wrap button, .lip-wrap a, .motion-accordion button, .email-link, .preview-open, .hero-bottom a, .skip-link, .pause-toggle, .delta-wave-pill, .research-note, input, .fms-arrow-key, .radial-discover-btn";
 const fittedShapes = ".skills-content .tags > span, .project-play-stamp, .portrait-play-icon";
 const primary = ".button, .contact-pill, .delta-contact-pill, .showcase-primary";
 const normal: IpadCursorStyle = {
@@ -36,7 +36,11 @@ export default function PortfolioCursor() {
       if (!(el instanceof HTMLElement) || el.matches(freeControls) || el.hasAttribute("data-cursor")) return;
       originalStyles.set(el, changedProperties.map((key) => el.style.getPropertyValue(key)));
       el.setAttribute("data-cursor", "block");
-      if (el.matches(primary)) {
+      if (el.matches(".liquid-top")) {
+        el.setAttribute("data-cursor-style", customCursorStyle({
+          background: "#ed883812", border: "2px solid #ed8838", radius: "50%", durationBase: 240,
+        }));
+      } else if (el.matches(primary)) {
         el.setAttribute("data-cursor-style", customCursorStyle({
           background: "#ed883823", border: "1.5px solid #d87427", radius: "999px",
         }));
