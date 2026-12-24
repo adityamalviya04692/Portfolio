@@ -452,6 +452,7 @@ function Portfolio() {
       lerp: 0.11,
       smoothWheel: true,
       autoRaf: false,
+      respectReducedMotion: false,
     });
     lenisRef.current = lenis;
     const onMotionFrame = ({ timestamp }: { timestamp: number }) => {
