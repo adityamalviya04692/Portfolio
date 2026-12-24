@@ -53,7 +53,7 @@ export function useFooterReturn(
       const clamped = Math.max(-0.11, Math.min(1.08, v));
       const mag = Math.abs(clamped);
       const shaped = Math.sign(clamped) * (1 - (1 - Math.min(1, mag)) ** 2.1);
-      const pullPx = -48 * shaped;
+      const pullPx = -42 * shaped;
       const stretch = Math.max(0, clamped);
       const scaleY =
         1 + Math.max(0, -pullPx) / Math.max(220, footer.offsetHeight);
@@ -288,7 +288,7 @@ export function useFooterReturn(
       !document.querySelector(".delta-mobile-drawer,dialog[open]");
     const stretchSoft = (amount: number) => {
       softEnergy = Math.min(2.6, softEnergy + amount);
-      softTarget = 0.5 * (1 - Math.exp(-softEnergy * 0.98));
+      softTarget = 0.36 * (1 - Math.exp(-softEnergy * 0.72));
       wakeSpring();
       window.clearTimeout(softReset);
       softReset = window.setTimeout(() => {
@@ -324,10 +324,10 @@ export function useFooterReturn(
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (gap > 110 || delta >= 75) armed = true;
       if (!armed) {
-        stretchSoft(delta / 290);
+        stretchSoft(delta / 440);
         return;
       }
-      push(gap > 110 ? delta / 270 : Math.min(0.48, delta / 270));
+      push(gap > 110 ? delta / 390 : Math.min(0.32, delta / 390));
     };
     const touchStart = (e: TouchEvent) => {
       touchY =
@@ -338,8 +338,8 @@ export function useFooterReturn(
       const delta = touchY - e.touches[0].clientY;
       touchY = e.touches[0].clientY;
       if (delta > 0 && canPull()) {
-        if (delta < 8 && pull < 0.08) stretchSoft(delta / 128);
-        else push(delta / 120);
+        if (delta < 8 && pull < 0.08) stretchSoft(delta / 190);
+        else push(delta / 170);
       } else if (delta < 0) {
         release();
         touchY = null;
