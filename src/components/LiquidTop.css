@@ -17,7 +17,8 @@
   box-shadow:
     0 4px 14px #101b4038,
     0 0 0 1px #ffffff90;
-  transform: translateX(calc(100% + 60px + env(safe-area-inset-right)));
+  --offscreen: translateX(calc(100% + 30px + env(safe-area-inset-right)));
+  transform: var(--offscreen);
   pointer-events: none;
   transition:
     transform 0.38s cubic-bezier(0.65, 0, 0.85, 0.35),
@@ -35,10 +36,16 @@ html[data-theme="dark"] .liquid-top {
   transform: translateX(0);
   pointer-events: auto;
   transition:
-    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.28, 0.48, 0.32, 1.12),
     background 0.3s,
     color 0.3s,
     scale 0.2s;
+}
+/* Also slide in when the browser restores a scrolled page before first paint. */
+@starting-style {
+  .liquid-top.shown {
+    transform: var(--offscreen);
+  }
 }
 .liquid-top svg {
   display: block;
