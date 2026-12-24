@@ -170,9 +170,8 @@ export function useFooterReturn(
         const heroVisible = Boolean(
           heroFrame &&
             heroRect &&
-            heroRect.bottom > 60 &&
-            heroRect.top < innerHeight &&
-            parseFloat(getComputedStyle(heroFrame).opacity) > 0.25,
+            heroRect.bottom > 40 &&
+            heroRect.top < innerHeight,
         );
         if (!main || !heroScroll || !heroFrame || heroVisible) {
           history.replaceState(null, "", buildRouteUrl(null));
