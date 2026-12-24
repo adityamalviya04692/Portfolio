@@ -166,11 +166,21 @@ export function useFooterReturn(
         const main = footer.closest("main");
         const heroScroll = main?.querySelector<HTMLElement>(".hero-scroll");
         const heroFrame = heroScroll?.querySelector<HTMLElement>(".hero-frame");
-        if (!main || !heroScroll || !heroFrame) {
+        const heroRect = heroFrame?.getBoundingClientRect();
+        const heroVisible = Boolean(
+          heroFrame &&
+            heroRect &&
+            heroRect.bottom > 60 &&
+            heroRect.top < innerHeight &&
+            parseFloat(getComputedStyle(heroFrame).opacity) > 0.25,
+        );
+        if (!main || !heroScroll || !heroFrame || heroVisible) {
           history.replaceState(null, "", buildRouteUrl(null));
           if (lenis.current)
             lenis.current.scrollTo(0, {
-              duration: Math.min(0.94, 0.45 + scrollY / 15500),
+              duration: heroVisible
+                ? Math.min(0.85, Math.max(0.45, scrollY / 900))
+                : Math.min(0.94, 0.45 + scrollY / 15500),
               easing: (t) => 1 - (1 - t) ** 3,
               onComplete: focusHome,
             });
