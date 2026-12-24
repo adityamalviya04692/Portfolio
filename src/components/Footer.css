@@ -207,7 +207,7 @@ html[data-footer-loop] #contact > .section-wrap {
   inset: 0;
   z-index: 59;
   pointer-events: none;
-  background: color-mix(in srgb, var(--section-blue) 58%, transparent);
+  background: color-mix(in srgb, var(--section-blue) 36%, transparent);
 }
 html[data-hero-return] .hero-scroll {
   position: fixed;

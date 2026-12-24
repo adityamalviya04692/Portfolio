@@ -189,35 +189,46 @@ export function useFooterReturn(
         lenis.current?.stop();
 
         const timing: KeyframeAnimationOptions = {
-          duration: 820,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          duration: 1380,
+          easing: "cubic-bezier(0.32, 0.04, 0.18, 1)",
           fill: "forwards",
         };
         const scrimAnim = scrim.animate(
-          [{ opacity: 0 }, { opacity: 1 }],
+          [
+            { opacity: 0 },
+            { opacity: 0.65, offset: 0.45 },
+            { opacity: 1 },
+          ],
           timing,
         );
         const cardAnim = heroFrame.animate(
           [
             {
-              transform: "translate3d(-7vw, -108%, 0) scale(0.82) rotate(-4deg)",
+              transform: "translate3d(-5vw, -96%, 0) scale(0.84) rotate(-3deg)",
               borderRadius: "48px",
-              boxShadow: "0 42px 100px rgba(6, 14, 38, 0.48)",
-              opacity: 0.94,
+              boxShadow: "0 24px 64px rgba(6, 14, 38, 0.30)",
+              opacity: 0.72,
             },
             {
-              transform: "translate3d(-2.2vw, -22%, 0) scale(0.89) rotate(-1.9deg)",
+              transform: "translate3d(-2.8vw, -40%, 0) scale(0.885) rotate(-1.9deg)",
               borderRadius: "48px",
-              boxShadow: "0 30px 76px rgba(6, 14, 38, 0.36)",
-              opacity: 1,
-              offset: 0.42,
+              boxShadow: "0 26px 70px rgba(6, 14, 38, 0.28)",
+              opacity: 0.96,
+              offset: 0.38,
             },
             {
-              transform: "translate3d(-0.3vw, -2.2%, 0) scale(0.975) rotate(-0.35deg)",
-              borderRadius: "24px",
-              boxShadow: "0 14px 36px rgba(6, 14, 38, 0.16)",
+              transform: "translate3d(-0.8vw, -8%, 0) scale(0.955) rotate(-0.6deg)",
+              borderRadius: "34px",
+              boxShadow: "0 16px 42px rgba(6, 14, 38, 0.16)",
               opacity: 1,
-              offset: 0.78,
+              offset: 0.72,
+            },
+            {
+              transform: "translate3d(-0.12vw, -1.2%, 0) scale(0.99) rotate(-0.1deg)",
+              borderRadius: "10px",
+              boxShadow: "0 5px 16px rgba(6, 14, 38, 0.06)",
+              opacity: 1,
+              offset: 0.9,
             },
             {
               transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)",
