@@ -13,6 +13,9 @@ export function useFooterReturn(
     const footer = document.getElementById("contact");
     if (!footer || !enabled) return;
     const root = document.documentElement;
+    const seam = footer.previousElementSibling?.classList.contains("liquid-seam")
+      ? (footer.previousElementSibling as HTMLElement)
+      : null;
     const remaining = () =>
       Math.max(
         0,
@@ -23,19 +26,111 @@ export function useFooterReturn(
     const still = () => reduced;
     let cancel: (() => void) | null = null;
     let pull = 0,
+      softEnergy = 0,
+      softTarget = 0,
+      springVal = 0,
+      springVel = 0,
+      springRaf = 0,
+      springLast = 0,
       reset = 0,
+      softReset = 0,
       touchY: number | null = null,
       lastWheel = 0;
+
+    const clearVars = () => {
+      footer.style.removeProperty("--loop-pull");
+      footer.style.removeProperty("--loop-stretch");
+      footer.style.removeProperty("--loop-scale-y");
+      footer.classList.remove("is-pulling");
+      if (seam) {
+        seam.style.removeProperty("--loop-pull");
+        seam.style.removeProperty("--loop-stretch");
+        seam.classList.remove("is-footer-stretching");
+      }
+    };
+
+    const applyStretch = (v: number) => {
+      const clamped = Math.max(-0.08, Math.min(1.08, v));
+      const mag = Math.abs(clamped);
+      const shaped = Math.sign(clamped) * (1 - (1 - Math.min(1, mag)) ** 2.1);
+      const pullPx = -54 * shaped;
+      const stretch = Math.max(0, clamped);
+      const scaleY =
+        1 + Math.max(0, -pullPx) / Math.max(220, footer.offsetHeight);
+      footer.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
+      footer.style.setProperty("--loop-stretch", stretch.toFixed(4));
+      footer.style.setProperty("--loop-scale-y", scaleY.toFixed(5));
+      footer.classList.toggle("is-pulling", stretch > 0.002);
+      if (seam) {
+        seam.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
+        seam.style.setProperty("--loop-stretch", stretch.toFixed(4));
+        seam.classList.toggle("is-footer-stretching", Math.abs(pullPx) > 0.2);
+      }
+    };
+
+    const stopSpring = () => {
+      if (springRaf) {
+        cancelAnimationFrame(springRaf);
+        springRaf = 0;
+      }
+    };
+
+    const stepSpring = (now: number) => {
+      const dt = Math.min(0.032, Math.max(0.001, (now - springLast) / 1000));
+      springLast = now;
+      const target = Math.max(pull, softTarget);
+      const releasing = target === 0;
+      const stiffness = releasing ? 138 : 205;
+      const damping = releasing ? 15.2 : 23.5;
+      const force = (target - springVal) * stiffness;
+      springVel = springVel + (force - springVel * damping) * dt;
+      springVal += springVel * dt;
+      if (
+        releasing &&
+        Math.abs(springVal) < 0.0015 &&
+        Math.abs(springVel) < 0.003
+      ) {
+        springVal = 0;
+        springVel = 0;
+        springRaf = 0;
+        clearVars();
+        return;
+      }
+      applyStretch(springVal);
+      springRaf = requestAnimationFrame(stepSpring);
+    };
+
+    const wakeSpring = () => {
+      if (springRaf || still() || cancel) return;
+      springLast = performance.now();
+      springRaf = requestAnimationFrame(stepSpring);
+    };
+
     const release = () => {
       window.clearTimeout(reset);
+      window.clearTimeout(softReset);
       pull = 0;
-      footer.style.removeProperty("--loop-pull");
-      footer.classList.remove("is-pulling");
+      softEnergy = 0;
+      softTarget = 0;
+      if (springVal !== 0 || springVel !== 0) wakeSpring();
+      else clearVars();
+    };
+    const releaseNow = () => {
+      window.clearTimeout(reset);
+      window.clearTimeout(softReset);
+      pull = 0;
+      softEnergy = 0;
+      softTarget = 0;
+      springVal = 0;
+      springVel = 0;
+      stopSpring();
+      clearVars();
     };
     const finish = () => {
       if (!cancel) return;
       cancel();
       cancel = null;
+      releaseNow();
       root.removeAttribute("data-footer-loop");
       lenis.current?.start();
       touchY = null;
@@ -76,8 +171,16 @@ export function useFooterReturn(
         finish();
         focusHome();
       });
-      release();
+      window.clearTimeout(reset);
+      window.clearTimeout(softReset);
+      stopSpring();
+      pull = 0;
+      softEnergy = 0;
+      softTarget = 0;
+      springVal = 0;
+      springVel = 0;
       if (!cancel) {
+        clearVars();
         home();
         focusHome();
         return;
@@ -86,22 +189,31 @@ export function useFooterReturn(
       lenis.current?.stop();
     };
     trigger.current = go;
-    // A fresh push at the limit arms the loop. Ordinary momentum must still
-    // let visitors stop at the footer and use its links.
+    // Soft scrolls stretch the footer elastically without launching the loop;
+    // a deliberate hard push arms and completes the landing-page transition.
     const canPull = () =>
       !still() &&
       remaining() <= 4 &&
       !document.querySelector(".delta-mobile-drawer,dialog[open]");
+    const stretchSoft = (amount: number) => {
+      softEnergy = Math.min(2.8, softEnergy + amount);
+      softTarget = 0.56 * (1 - Math.exp(-softEnergy * 1.15));
+      wakeSpring();
+      window.clearTimeout(softReset);
+      softReset = window.setTimeout(() => {
+        softEnergy = 0;
+        softTarget = 0;
+        wakeSpring();
+      }, 210);
+    };
     const push = (amount: number) => {
       pull = Math.min(1, pull + amount);
-      footer.classList.add("is-pulling");
-      footer.style.setProperty(
-        "--loop-pull",
-        -42 * (1 - (1 - pull) ** 2) + "px",
-      );
+      softTarget = Math.max(softTarget, pull);
+      wakeSpring();
       window.clearTimeout(reset);
+      window.clearTimeout(softReset);
       if (pull >= 1) go();
-      else reset = window.setTimeout(release, 260);
+      else reset = window.setTimeout(release, 280);
     };
     let armed = false;
     const wheel = (e: WheelEvent) => {
@@ -113,14 +225,17 @@ export function useFooterReturn(
       lastWheel = now;
       if (e.deltaY <= 0 || !canPull()) {
         armed = false;
-        if (pull) release();
+        if (pull || softTarget) release();
         return;
       }
       const delta =
         e.deltaY *
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
       if (gap > 110 || delta >= 75) armed = true;
-      if (!armed) return;
+      if (!armed) {
+        stretchSoft(delta / 250);
+        return;
+      }
       push(gap > 110 ? delta / 230 : Math.min(0.55, delta / 230));
     };
     const touchStart = (e: TouchEvent) => {
@@ -131,15 +246,17 @@ export function useFooterReturn(
       if (touchY === null || cancel || e.touches.length !== 1) return;
       const delta = touchY - e.touches[0].clientY;
       touchY = e.touches[0].clientY;
-      if (delta > 0 && canPull()) push(delta / 105);
-      else if (delta < 0) {
+      if (delta > 0 && canPull()) {
+        if (delta < 8 && pull < 0.08) stretchSoft(delta / 110);
+        else push(delta / 105);
+      } else if (delta < 0) {
         release();
         touchY = null;
       }
     };
     const touchEnd = () => {
       touchY = null;
-      if (pull) release();
+      if (pull || softTarget) release();
     };
     const key = (e: KeyboardEvent) => {
       if (!cancel) return;
@@ -172,7 +289,7 @@ export function useFooterReturn(
     window.addEventListener("orientationchange", interrupt);
     return () => {
       trigger.current = () => {};
-      release();
+      releaseNow();
       finish();
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchstart", touchStart);

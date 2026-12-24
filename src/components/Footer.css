@@ -139,15 +139,57 @@ html[data-motion="off"] .footer-ring-m {
   to { transform: rotate(360deg); }
 }
 
-/* Only the footer yields to a deliberate extra push at the page limit. */
-#contact > .section-wrap,
-#contact .footer-ring-plane {
-  translate: 0 var(--loop-pull, 0px);
-  transition: translate .48s cubic-bezier(.24,1.48,.42,1);
+/* Soft rubber-band stretch on soft scrolls; driven by a damped rAF spring in useFooterReturn. */
+main > #contact.contact.blue-section {
+  overflow: visible;
+  z-index: 2;
 }
-#contact.is-pulling > .section-wrap,
+#contact::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--section-blue);
+  background-image: radial-gradient(
+    ellipse at 90% 100%,
+    #2a508d,
+    transparent 60%
+  );
+  pointer-events: none;
+  z-index: -1;
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--loop-scale-y, 1)) translateZ(0);
+}
+#contact.is-pulling::before {
+  will-change: transform;
+}
+.liquid-seam.is-top.is-footer-stretching {
+  transform-origin: 50% 100%;
+  transform: translate3d(0, var(--loop-pull, 0px), 0)
+    scaleY(calc(1 + var(--loop-stretch, 0) * 0.14));
+  will-change: transform;
+}
+#contact > .section-wrap > :nth-child(1) {
+  translate: 0 calc(var(--loop-pull, 0px) * 1.18);
+}
+#contact > .section-wrap > :nth-child(2) {
+  translate: 0 calc(var(--loop-pull, 0px) * 0.78);
+}
+#contact > .section-wrap > .availability {
+  translate: 0 calc(var(--loop-pull, 0px) * 0.30);
+}
+#contact > .back-top {
+  translate: 0 calc(var(--loop-pull, 0px) * 0.28);
+}
+#contact .footer-ring-plane {
+  translate: 0 calc(var(--loop-pull, 0px) * 0.58);
+  scale: calc(1 - var(--loop-stretch, 0) * 0.032)
+    calc(1 + var(--loop-stretch, 0) * 0.16);
+}
+#contact.is-pulling > .section-wrap > *,
+#contact.is-pulling > .back-top,
 #contact.is-pulling .footer-ring-plane {
-  transition: translate .12s ease-out;
+  will-change: translate, scale;
 }
 .footer-splash {
   position: fixed;
