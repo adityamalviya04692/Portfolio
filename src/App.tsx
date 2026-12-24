@@ -18,6 +18,7 @@ import {
 import data from "./data/portfolio.json";
 import PortfolioCursor from "./components/PortfolioCursor";
 import HeadingRipples, { RippleWord, RippleWords } from "./components/HeadingRipples";
+import NoticeRibbon from "./components/NoticeRibbon";
 import DeltaNavbar from "./components/DeltaNavbar";
 import ExperienceTimeline from "./components/ExperienceTimeline";
 import "./components/Footer.css";
@@ -631,6 +632,7 @@ function Portfolio() {
         <div className="top-overscroll-liquid" aria-hidden="true">
           <div className="top-overscroll-reservoir" />
         </div>
+        {introPhase === "complete" && <NoticeRibbon reduced={reduced} />}
         <HeroFrame>
           <section className="hero" id="home">
             <div className="zero-flow-aura" aria-hidden="true">

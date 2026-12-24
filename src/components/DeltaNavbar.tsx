@@ -1250,6 +1250,7 @@ export default function DeltaNavbar({
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { stiffness: 140, damping: 24, mass: 0.65 });
+  const noticeOffset = useTransform(scrollY, [0, 54], ["54px", "0px"]);
   const navInertiaY = useTransform(smoothVelocity, [-2400, 0, 2400], [4, 0, -4]);
 
   const isDocked = introPhase === "docking" || introPhase === "complete";
@@ -1282,7 +1283,7 @@ export default function DeltaNavbar({
         ref={headerRef}
         data-intro={introPhase}
         className={`delta-header ${onBlue ? "on-blue" : ""} ${scrolled ? "is-scrolled" : ""} ${cardDodge.left || cardDodge.center || cardDodge.right ? "is-card-dodging" : ""}`}
-        style={reduced ? undefined : { y: navInertiaY }}
+        style={{ y: reduced ? 0 : navInertiaY, ["--notice-offset" as string]: currentPage === "home" ? noticeOffset : "0px" }}
       >
         {/* Far-left Cell-Division Wave ↔ Pause Pill (decoupled curl + split physics) */}
         <div
