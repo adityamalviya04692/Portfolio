@@ -24,7 +24,7 @@ import NoticeRibbon from "./components/NoticeRibbon";
 import DeltaNavbar from "./components/DeltaNavbar";
 import ExperienceTimeline from "./components/ExperienceTimeline";
 import "./components/Footer.css";
-import LivingDesk from "./components/LivingDesk";
+import LivingDesk, { DeskNote } from "./components/LivingDesk";
 import AboutEditorial from "./components/AboutEditorial";
 import { buildRouteUrl, getRouteHref, parseRoute } from "./utils/routes";
 import SkillsPanel from "./components/SkillsPanel";
@@ -700,10 +700,7 @@ function Portfolio() {
                   alt="Personalized avatar of Aditya Malviya at his data engineering workspace"
                 />
               </div>
-              <div className="scene-note">
-                <span className="status-dot" /> PIPELINES RUNNING. IDEAS
-                FLOWING.
-              </div>
+              <DeskNote />
             </motion.div>
             <div className="hero-bottom">
               <span>

@@ -1,17 +1,25 @@
 import { useId, useEffect, useRef, useState, type CSSProperties } from "react";
-import { useMotionPreference } from "./MotionSystem";
+import { useIntroState, useMotionPreference } from "./MotionSystem";
 import { completePrewarmTask } from "./PrewarmManager";
+import { directDesk, MOOD_EVENT, type Mood } from "./deskDirector";
+import { createDeskFilm, FILM_BOX, type DeskFilm, type Nudge } from "./deskFilm";
+import { createDeskScreens, SCREEN_BOX } from "./deskScreens";
 import scene from "../data/livingDesk.json";
 
 /*
  * Brings the hero workspace illustration to life without redrawing it.
  * Moving parts are cut-outs of the same PNG (identical texture). Beneath them a
- * transparent "plate" (scripts/make_living_plate.py) holds inpainted background, so a
+ * transparent "plate" (workspace-aditya-plate.webp) holds the background they hide, so a
  * part can tilt, hop or slide without revealing a second copy of itself. Idle motion is
  * CSS; hovering a hotspot plays a one-shot reaction with the Web Animations API.
  * Hair and leaves are cut with pixel-traced masks (public/assets/living/*.png) so no
- * stray strand or leaf tip is left behind when they move.
+ * stray strand or leaf tip is left behind when they move. The pinned sheets are small pictures
+ * that carry their own shadow, and hang from their pins.
  * Coordinates are pixels in the 1536×1024 source image (src/data/livingDesk.json).
+ *
+ * On top of that he acts: the player (deskFilm.ts) draws him and his chair, and the director
+ * (deskDirector.ts) decides what he does. Everything in .ld-room is behind him: the desk without
+ * him, the monitors (deskScreens.ts), the lamp, the window's moonlight and the night itself.
  */
 
 const W = 1536;
@@ -24,6 +32,12 @@ const move = (x: number, y: number) => `translate(${((x / W) * 100).toFixed(3)}%
 type Frames = Keyframe[];
 const turn = (degs: number[]): Frames => degs.map((d) => ({ transform: `rotate(${d}deg)` }));
 const rustle = (a: number) => turn([0, a, -0.8 * a, 0.55 * a, -0.3 * a, 0.12 * a, 0]);
+/** A sheet flicked on its pin: a pendulum that loses its swing to the air and the cork. */
+const pendulum = (degs: number): Frames =>
+  Array.from({ length: 41 }, (_, i) => {
+    const t = (i / 40) * 2.6;
+    return { transform: `rotate(${(degs * Math.exp(-1.7 * t) * Math.sin(8.4 * t)).toFixed(3)}deg)` };
+  });
 const hop = (h: number, tilt: number): Frames => [
   { transform: "none" },
   { transform: `${move(0, -h)} rotate(${tilt}deg)`, offset: 0.3 },
@@ -42,9 +56,9 @@ const slideOut: Frames = [
 const reactions: Record<string, [Frames, number]> = {
   pothos: [rustle(3.5), 1200],
   plant: [rustle(3), 1300],
-  "note-1": [rustle(-6), 1200],
-  "note-2": [rustle(-8), 1200],
-  "note-3": [rustle(-5), 1200],
+  "note-1": [pendulum(-7), 2600],
+  "note-2": [pendulum(9), 2600],
+  "note-3": [pendulum(-6), 2600],
   elephant: [hop(9, -4), 700],
   sheep: [hop(8, 5), 700],
   frame: [turn([0, -4, 3, -1.5, 0.5, 0]), 900],
@@ -126,6 +140,41 @@ const motes = [
 const screenLeft = [[688, 223], [887, 250], [886, 415], [683, 378]];
 const screenRight = [[905, 267], [1105, 312], [1104, 477], [901, 425]];
 
+// His own parts: the player moves these. And what he has in his hand in a clip: that is drawn there.
+const his = new Set(["head", "hand", "foot"]);
+const held: Record<string, string> = { mug: "sip", "note-1": "pin" };
+const boxStyle = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): CSSProperties => ({
+  left: `${(x / W) * 100}%`,
+  top: `${(y / H) * 100}%`,
+  width: `${(w / W) * 100}%`,
+  height: `${(h / H) * 100}%`,
+});
+// The desk and wall behind him, and his chair as he leaves it.
+const ROOM_BOX = { x: 386, y: 182, w: 636, h: 731 };
+// Eyelids painted from the illustration's own skin tones.
+const eyelids = boxStyle({ x: 524, y: 276, w: 82, h: 34 });
+
+const notes: Record<Mood, string> = {
+  work: "PIPELINES RUNNING. IDEAS FLOWING.",
+  away: "BACK IN A MINUTE.",
+  back: "OH, YOU'RE BACK!",
+};
+
+/** The little label under the desk; it follows what he is doing. */
+export function DeskNote() {
+  const [mood, setMood] = useState<Mood>("work");
+  useEffect(() => {
+    const onMood = (e: Event) => setMood((e as CustomEvent<Mood>).detail);
+    window.addEventListener(MOOD_EVENT, onMood);
+    return () => window.removeEventListener(MOOD_EVENT, onMood);
+  }, []);
+  return (
+    <div className="scene-note">
+      <span className="status-dot" /> <span key={mood} className="scene-note-text">{notes[mood]}</span>
+    </div>
+  );
+}
+
 export function rustlePinnedSheet(sheet: HTMLElement) {
   if (sheet.getAnimations().some(animation => animation.playState === "running")) return;
   const [frames, duration] = reactions["note-1"];
@@ -134,18 +183,29 @@ export function rustlePinnedSheet(sheet: HTMLElement) {
 
 export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
   const { reduced } = useMotionPreference();
+  const { introPhase } = useIntroState();
   const uid = useId();
   const root = useRef<HTMLDivElement>(null);
   const busy = useRef(new Set<string>());
+  const filmCanvas = useRef<HTMLCanvasElement>(null);
+  const screenCanvas = useRef<HTMLCanvasElement>(null);
+  const screens = useRef<ReturnType<typeof createDeskScreens>>(null);
+  const him = useRef<DeskFilm | null>(null);
   const plate = src.replace(/\.webp$/, "-plate.webp");
-  const maskUrl = (id: string) => src.replace(/[^/]+\.webp$/, `living/${id}.png`);
+  const living = (file: string) => src.replace(/[^/]+\.webp$/, `living/${file}`);
+  const maskUrl = (id: string) => living(`${id}.png`);
+  const spriteUrl = (id: string) => living(`${id}.webp`);
 
   // Swap in the moving parts only once the plate and every traced mask have loaded;
   // if any fails, the untouched illustration stays on screen instead of a gap.
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;
-    const urls = [plate, ...scene.parts.filter((p) => "auto" in p).map((p) => maskUrl(p.id))];
+    const urls = [
+      plate,
+      living("room.webp"),
+      ...scene.parts.flatMap((p) => ("auto" in p ? maskUrl(p.id) : "box" in p ? spriteUrl(p.id) : [])),
+    ];
     Promise.all(
       urls.map((url) => {
         const img = new Image();
@@ -165,6 +225,54 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
       alive = false;
     };
   }, [plate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once the intro is over and the parts are in place, the desk comes to life.
+  const awake = ready && !reduced && introPhase === "complete";
+  useEffect(() => {
+    const desk = root.current;
+    if (!awake || !desk || !filmCanvas.current || !screenCanvas.current) return;
+    const monitors = createDeskScreens(screenCanvas.current, (on) => desk.classList.toggle("ld-dash", on));
+    screens.current = monitors;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    const [night, nightLight] = [".ld-night", ".ld-night-light"].map((sel) => getComputedStyle(desk.querySelector(sel)!));
+    // With data saver on, the illustration keeps its own small movements instead.
+    // Small screens get the clips at two thirds of the size, which is all they can show.
+    const sharpness = (desk.offsetWidth * window.devicePixelRatio) / W;
+    const film = saveData ? null : createDeskFilm(filmCanvas.current, {
+      urlOf: (clip) => living(`film/${sharpness < 0.85 ? "small/" : ""}${clip}.mp4`),
+      light: () => ({ dusk: Number(night.opacity), lamp: Number(nightLight.opacity) }),
+    });
+    him.current = film;
+    const stopDirecting = directDesk(desk, film, {
+      onWatched: (watched) => (watched ? monitors?.start() : monitors?.stop()),
+      onTyping: (typing) => monitors?.setTyping(typing),
+    });
+
+    // Without the player the illustration at least blinks.
+    let timer = 0;
+    const blink = () => {
+      const again = Math.random() < 0.2 ? 260 : 2200 + Math.random() * 3600;
+      timer = window.setTimeout(blink, again);
+      if (desk.dataset.act) return;
+      const lid = (sel: string, from: number, to: number) =>
+        desk.querySelector(sel)?.animate(
+          [{ opacity: 0 }, { opacity: 1, offset: from }, { opacity: 1, offset: to }, { opacity: 0 }],
+          { duration: 210, easing: "steps(1, end)" },
+        );
+      lid(".ld-lid-half", 0.02, 0.98);
+      lid(".ld-lid-shut", 0.25, 0.7);
+    };
+    timer = window.setTimeout(blink, 1400);
+
+    return () => {
+      window.clearTimeout(timer);
+      stopDirecting();
+      monitors?.stop();
+      screens.current = null;
+      him.current = null;
+      desk.classList.remove("ld-dash");
+    };
+  }, [awake, src]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When night falls, the desk lamp flickers on.
   useEffect(() => {
@@ -189,7 +297,18 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
     return () => window.removeEventListener("portfolio-theme", onTheme);
   }, []);
 
-  if (reduced) return <img src={src} alt={alt} loading="eager" />;
+  // Without motion: the still illustration, in the same light as the moving room.
+  if (reduced) {
+    return (
+      <div className="living-desk">
+        <div className="ld-room">
+          <img src={src} alt={alt} loading="eager" />
+          <div className="ld-night" aria-hidden="true" />
+          <div className="ld-night-light" aria-hidden="true" />
+        </div>
+      </div>
+    );
+  }
 
   const $ = <T extends Element = Element>(sel: string) => [...(root.current?.querySelectorAll<T>(sel) ?? [])];
 
@@ -217,12 +336,15 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
     code: () =>
       once("code", 2400, () => {
         flash(".ld-flash-left");
-        hurry(".ld-type-cover, .ld-cursor, .ld-hand", 3, 2400);
+        hurry(".ld-hand", 3, 2400);
+        him.current?.nudge("hand");
+        screens.current?.hurry(2400);
       }),
     data: () =>
       once("data", 2600, () => {
         flash(".ld-flash-right");
         hurry(".ld-pulse", 3, 2600);
+        screens.current?.switchView();
       }),
     lamp: () =>
       once("lamp", 1100, () => {
@@ -283,26 +405,39 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
 
   const react = (id: string) => {
     if (effects[id]) return effects[id]();
+    const act = root.current?.dataset.act;
+    if (act && his.has(id)) return him.current?.nudge(id as Nudge);
     const r = reactions[id];
-    if (!r) return;
+    if (!r || (act && act === held[id])) return;
+    // A pendulum already carries its own timing.
+    const easing = id.startsWith("note-") ? "linear" : "ease-in-out";
     once(id, r[1], () =>
-      $<HTMLElement>(`[data-part="${id}"]`).forEach((el) => el.animate(r[0], { duration: r[1], easing: "ease-in-out" })),
+      $<HTMLElement>(`[data-part="${id}"]`).forEach((el) => el.animate(r[0], { duration: r[1], easing })),
     );
   };
 
   return (
     <div className={`living-desk${ready ? " ld-ready" : ""}`} ref={root} role="img" aria-label={alt}>
+      <div className="ld-room">
       <img src={src} alt="" aria-hidden="true" loading="eager" />
       <img className="ld-plate" src={plate} alt="" aria-hidden="true" />
+      <div
+        className="ld-behind"
+        aria-hidden="true"
+        style={{ ...boxStyle(ROOM_BOX), backgroundImage: `url(${living("room.webp")})` }}
+      />
 
       {scene.parts.map((p) => {
         const idle = "idle" in p && p.idle ? idleClass[p.idle] : "";
         const vars =
           "amp" in p ? ({ "--amp": p.amp, animationDelay: `${p.delay}s` } as CSSProperties) : undefined;
-        // Hair and leaves use a pixel-traced alpha mask; everything else its polygon.
+        // Hair and leaves use a pixel-traced alpha mask, a pinned sheet its own picture, everything
+        // else its polygon.
         const traced = `url(${maskUrl(p.id)})`;
-        const cut: CSSProperties =
-          "auto" in p
+        const [x, y, w, h] = p.box ?? [0, 0, W, H];
+        const cut: CSSProperties = p.box
+          ? { ...boxStyle({ x, y, w, h }), backgroundImage: `url(${spriteUrl(p.id)})` }
+          : "auto" in p
             ? { maskImage: traced, WebkitMaskImage: traced, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }
             : { clipPath: poly(p.shape) };
         return (
@@ -312,13 +447,63 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
               style={{
                 backgroundImage: `url(${src})`,
                 ...cut,
-                transformOrigin: pct(p.origin[0], p.origin[1]),
+                transformOrigin: `${((p.origin[0] - x) / w) * 100}% ${((p.origin[1] - y) / h) * 100}%`,
                 ...vars,
               }}
-            />
+            >
+              {p.id === "head" &&
+                ["half", "shut"].map((lid) => (
+                  <i
+                    key={lid}
+                    className={`ld-lid ld-lid-${lid}`}
+                    style={{ ...eyelids, backgroundImage: `url(${living(`blink-${lid}.webp`)})` }}
+                  />
+                ))}
+            </div>
           </div>
         );
       })}
+
+      <canvas
+        className="ld-screens"
+        ref={screenCanvas}
+        aria-hidden="true"
+        style={boxStyle(SCREEN_BOX)}
+      />
+      <svg className="ld-overlay" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <defs>
+          <radialGradient id={uid + "-ld-cool"}>
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#9fe3ff" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <g className="ld-pipeline">
+        {/* Right monitor: packets flow through the pipeline into the cloud (zero per-frame SVG blur) */}
+        <ellipse className="ld-pulse" cx="958" cy="324" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
+        <ellipse className="ld-pulse ld-pulse-b" cx="957" cy="394" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
+        <ellipse className="ld-pulse ld-pulse-c" cx="1062" cy="392" rx="30" ry="24" fill={`url(#${uid}-ld-cool)`} />
+        {pipes.flatMap((d, i) =>
+          [0, 1].map((k) => {
+            const begin = `${-(i * 0.65 + k * 1.3)}s`;
+            return (
+              <circle key={`${i}-${k}`} r="2.8" fill="#dffaff" stroke="rgba(125, 211, 252, 0.55)" strokeWidth="1.6" opacity="0">
+                <animateMotion dur="2.6s" repeatCount="indefinite" begin={begin} path={d} />
+                <animate
+                  attributeName="opacity"
+                  values="0;1;1;0"
+                  keyTimes="0;0.12;0.85;1"
+                  dur="2.6s"
+                  repeatCount="indefinite"
+                  begin={begin}
+                />
+              </circle>
+            );
+          }),
+        )}
+        </g>
+        {/* Webcam status light */}
+        <circle className="ld-led" cx="993" cy="272" r="1.7" fill="#62e59c" />
+      </svg>
 
       {/* Night: the room dims to blue except where the lamp and screens light it. */}
       <div className="ld-night" aria-hidden="true" />
@@ -352,49 +537,14 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
             <stop offset="0" stopColor="#dfe8ff" stopOpacity="0.75" />
             <stop offset="1" stopColor="#9fb6ff" stopOpacity="0.25" />
           </linearGradient>
-          <radialGradient id={uid + "-ld-cool"}>
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#9fe3ff" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id={uid + "-ld-screen"} x1="0" x2="1">
-            <stop offset="0" stopColor="#2f3844" />
-            <stop offset="1" stopColor="#2c3541" />
-          </linearGradient>
         </defs>
 
         {/* Desk lamp: breathing light, and a dimmed bulb used when it blinks */}
         <ellipse className="ld-lamp-off" cx="455" cy="301" rx="21" ry="10" fill={`url(#${uid}-ld-bulb-off)`} opacity="0" />
         <circle className="ld-lamp" cx="455" cy="302" r="58" fill={`url(#${uid}-ld-warm)`} />
 
-        {/* Left monitor: the last line of code types itself out, cursor riding the edge */}
-        <g transform="matrix(1 0.21 0 1 0 0)">
-          <rect className="ld-type-cover" x="740" y="206" width="117" height="15" fill={`url(#${uid}-ld-screen)`} />
-          <rect className="ld-cursor" x="741" y="208.5" width="3.2" height="10" rx="1" fill="#f4efe4" />
-        </g>
         <polygon className="ld-flash ld-flash-left" points={points(screenLeft)} />
 
-        {/* Right monitor: packets flow through the pipeline into the cloud (zero per-frame SVG blur) */}
-        <ellipse className="ld-pulse" cx="958" cy="324" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
-        <ellipse className="ld-pulse ld-pulse-b" cx="957" cy="394" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
-        <ellipse className="ld-pulse ld-pulse-c" cx="1062" cy="392" rx="30" ry="24" fill={`url(#${uid}-ld-cool)`} />
-        {pipes.flatMap((d, i) =>
-          [0, 1].map((k) => {
-            const begin = `${-(i * 0.65 + k * 1.3)}s`;
-            return (
-              <circle key={`${i}-${k}`} r="2.8" fill="#dffaff" stroke="rgba(125, 211, 252, 0.55)" strokeWidth="1.6" opacity="0">
-                <animateMotion dur="2.6s" repeatCount="indefinite" begin={begin} path={d} />
-                <animate
-                  attributeName="opacity"
-                  values="0;1;1;0"
-                  keyTimes="0;0.12;0.85;1"
-                  dur="2.6s"
-                  repeatCount="indefinite"
-                  begin={begin}
-                />
-              </circle>
-            );
-          }),
-        )}
         <polygon className="ld-flash ld-flash-right" points={points(screenRight)} />
 
         {/* Night-only: moonlight on the wall, string lights, dust in the lamp light */}
@@ -426,11 +576,16 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
           ))}
         </g>
 
-        {/* Webcam status light */}
-        <circle className="ld-led" cx="993" cy="272" r="1.7" fill="#62e59c" />
+      </svg>
+      </div>
 
+      {/* Him, in front of the whole room. */}
+      <canvas className="ld-film" ref={filmCanvas} style={boxStyle(FILM_BOX)} aria-hidden="true" />
+
+      <svg className="ld-overlay" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {/* Warm air rising from the coffee (zero per-frame SVG blur) */}
         <g transform="translate(982 517)">
+          <g className="ld-steam-air">
           <g className="ld-steam-puff">
             {[0, 1, 2].map((i) => (
               <path
@@ -444,6 +599,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
                 strokeLinecap="round"
               />
             ))}
+          </g>
           </g>
         </g>
       </svg>

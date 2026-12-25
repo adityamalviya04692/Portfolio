@@ -3152,7 +3152,21 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   mix-blend-mode: multiply;
   isolation: isolate;
 }
-.hero-scene .living-desk > img {
+/* Everything behind him. */
+.ld-room {
+  position: relative;
+  isolation: isolate;
+  /* The wall is a touch paler than the page, so its edges fade out instead of drawing a box. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 96%, transparent),
+    linear-gradient(to right, transparent, #000 12%, #000 97%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 96%, transparent),
+    linear-gradient(to right, transparent, #000 12%, #000 97%, transparent);
+  mask-composite: intersect;
+  /* Fully faded there already: this trims a hairline that leaks at a fractional edge. */
+  clip-path: inset(1px);
+}
+.hero-scene .ld-room > img {
   display: block;
   mix-blend-mode: normal;
 }
@@ -3198,6 +3212,57 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   pointer-events: none;
   overflow: visible;
 }
+/* Live monitors, and the clips in which he gets to work (deskScreens.ts, deskFilm.ts). */
+.ld-screens,
+.ld-film {
+  position: absolute;
+  pointer-events: none;
+}
+/* Reaches far beyond the illustration's left edge, so he can walk across the whole page. */
+.ld-film {
+  opacity: 0;
+  transition: opacity 0.24s linear;
+}
+.living-desk[data-act] .ld-film {
+  opacity: 1;
+}
+/* Once the film has faded in over him, his own cut-outs give way to the desk without him. */
+.ld-live :is([data-part="head"], [data-part="torso"], [data-part="hand"], [data-part="foot"]),
+.living-desk:not(.ld-live) .ld-behind {
+  visibility: hidden;
+}
+.ld-behind {
+  position: absolute;
+  background-size: 100% 100%;
+}
+[data-act="pin"] [data-part="note-1"] .ld-cut {
+  animation-play-state: paused;
+}
+.ld-lid {
+  position: absolute;
+  background-size: 100% 100%;
+  opacity: 0;
+}
+.ld-pipeline {
+  transition: opacity 0.45s ease;
+}
+.ld-dash .ld-pipeline {
+  opacity: 0;
+}
+/* The steam follows the mug: gone while he is drinking from it. */
+[data-act="sip"] .ld-steam-air {
+  animation: ld-steam-lifted 8s linear;
+}
+@keyframes ld-steam-lifted {
+  0%, 28%, 90%, 100% { opacity: 1; }
+  34%, 78% { opacity: 0; }
+}
+.scene-note-text {
+  animation: scene-note-in 0.45s ease-out;
+}
+@keyframes scene-note-in {
+  from { opacity: 0; transform: translateY(5px); }
+}
 .ld-breeze {
   animation: ld-breeze 7s ease-in-out infinite;
 }
@@ -3230,7 +3295,7 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   55% { rotate: 0.1deg; }
   75% { rotate: -0.4deg; }
 }
-/* Fingers tap while the code line is being typed (same 6s cycle as .ld-type-cover). */
+/* His fingers keep tapping while he looks up from the keyboard. */
 .ld-hand {
   animation: ld-type-hand 6s linear infinite;
 }
@@ -3268,30 +3333,6 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   90.5% { rotate: -3.5deg; }
   93% { rotate: 2.5deg; }
   95.5% { rotate: -1deg; }
-}
-.ld-type-cover {
-  transform-box: fill-box;
-  transform-origin: right center;
-  animation: ld-type 6s infinite;
-}
-@keyframes ld-type {
-  0%, 8% { transform: scaleX(1); animation-timing-function: steps(18, end); }
-  60% { transform: scaleX(0); }
-  92% { transform: scaleX(0); animation-timing-function: step-end; }
-  93%, 100% { transform: scaleX(1); }
-}
-.ld-cursor {
-  animation: ld-cursor-move 6s infinite, ld-blink 1.05s step-end infinite;
-}
-@keyframes ld-cursor-move {
-  0%, 8% { transform: translateX(0); animation-timing-function: steps(18, end); }
-  60% { transform: translateX(110px); }
-  92% { transform: translateX(110px); animation-timing-function: step-end; }
-  93%, 100% { transform: translateX(0); }
-}
-@keyframes ld-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
 }
 .ld-lamp {
   mix-blend-mode: screen;
@@ -3561,7 +3602,7 @@ html[data-theme="dark"] .hero-bottom > a {
 .ld-night-light {
   mix-blend-mode: screen;
   background:
-    radial-gradient(ellipse 5% 4.5% at 29.6% 30%, #fff1c8f0 0%, transparent 70%),
+    radial-gradient(ellipse 5% 4.5% at 29.6% 30%, rgb(255 241 200 / 0.94) 0%, transparent 70%),
     radial-gradient(ellipse 19% 28% at 31% 44%, #ffb86a66 0%, transparent 72%),
     radial-gradient(ellipse 24% 18% at 57% 42%, #5aa2ff47 0%, transparent 72%),
     radial-gradient(ellipse 14% 9% at 60% 50%, #40d6ff26 0%, transparent 75%),
@@ -3574,6 +3615,8 @@ html[data-theme="dark"] .ld-night-light {
 }
 html[data-theme="dark"] .living-desk {
   mix-blend-mode: normal;
+}
+html[data-theme="dark"] .ld-room {
   /* Soft rectangular fade on every border so the room melts into the night sky. */
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 84%, transparent),
     linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
