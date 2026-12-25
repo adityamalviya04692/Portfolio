@@ -1342,6 +1342,11 @@ footer > a:not(.monogram) {
 .hero-frame[data-rounded="true"] {
   border-radius: 48px;
 }
+/* Sections rarely end on a whole pixel; without this the page's cream shows between two blue ones. */
+.hero-scroll + .blue-section,
+.blue-section + .blue-section {
+  box-shadow: 0 -1px 0 var(--section-blue);
+}
 .hero-copy {
   /* Keep the painted headline and links together when Chrome removes the loader layer. */
   transform: translateZ(0);
@@ -3532,7 +3537,7 @@ html[data-theme="dark"] .skip-link {
 /* Night sky behind the hero: two star fields, a soft aurora and a moon over the room. */
 html[data-theme="dark"] .hero-frame {
   background:
-    radial-gradient(circle at 90% 13%, #fff6dc 0 26px, #fff1cc66 28px, #ffe7b322 52px, transparent 110px),
+    radial-gradient(circle at var(--moon, 90% 13%), #fff6dc 0 26px, #fff1cc66 28px, #ffe7b322 52px, transparent 110px),
     radial-gradient(circle, #ffffffd9 0.8px, transparent 1.4px) 0 0 / 150px 150px,
     radial-gradient(circle, #cfe0ff99 0.7px, transparent 1.3px) 40px 70px / 230px 230px,
     radial-gradient(circle, #ffe9c466 1px, transparent 1.6px) 110px 20px / 310px 310px,
@@ -3548,6 +3553,12 @@ html[data-theme="dark"] .hero-frame {
   }
   100% {
     background-position: 0 0, -150px 0, -190px 70px, -200px 20px, 0 0, 0 0, 0 0, 0 0;
+  }
+}
+/* On phones the navbar is up there: the moon hangs beside his name instead. */
+@media (max-width: 700px) {
+  html[data-theme="dark"] .hero-frame {
+    --moon: 84% 250px;
   }
 }
 html[data-theme="dark"] .hero-copy .name-line .ripple-ink,

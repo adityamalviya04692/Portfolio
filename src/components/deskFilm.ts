@@ -9,6 +9,9 @@
  *   ends, so his movement carries on across the join. With nothing to do he idles, or types on.
  * - The canvas has the screen's own resolution. It reaches past the left edge of the illustration,
  *   so he can cross the whole page.
+ * - Phones load no picture until a clip is played, so there every clip is started early and held on
+ *   its first picture. Those that refuse to play anything by themselves (an iPhone in Low Power
+ *   Mode) are asked again at the visitor's first tap.
  * - At night the shader lights him the way index.css lights the room (.ld-night and
  *   .ld-night-light), so the window, lamp and moonlight can stay on the wall behind him.
  */
@@ -34,6 +37,7 @@ export type Nudge = "head" | "hand" | "foot";
 const JOIN = 0.25; // seconds for which two clips overlap
 const joinOf = (clip: Clip) => (clip === "leave" ? 0.1 : JOIN); // he turns to go at once: no old face over the new
 const LEAD = 1.2; // seconds before the end of a clip at which the next one is chosen and decoded
+const EARLY_LEAD = 2.6; // the same where a clip only loads once it is played, which takes longer
 const SHARPEST = 1.6; // canvas pixels per illustration pixel; the clips hold no more detail than this
 
 // Positions are pixels of the 1536 x 1024 illustration: x, y, width, height.
@@ -173,6 +177,10 @@ type Reel = {
   ready: boolean;
   /** A new picture has been decoded since the last one was drawn. */
   fresh: boolean;
+  /** Playback has been asked for and not been answered yet. */
+  asked: boolean;
+  /** Finished with: its player may already be showing another clip. */
+  gone: boolean;
 };
 type Wish = { clip: Clip; soon: boolean; done: () => void };
 
@@ -227,7 +235,10 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
   let fail: (error: Error) => void = () => {};
   const failed = new Promise<never>((_, reject) => (fail = reject));
   failed.catch(() => {}); // the director listens too
-  const onLost = () => fail(new Error("the graphics context was lost"));
+  const onLost = (event: Event) => {
+    event.preventDefault(); // or the browser never gives it back; LivingDesk starts him again then
+    fail(new Error("the graphics context was lost"));
+  };
   canvas.addEventListener("webglcontextlost", onLost);
 
   let on: Reel | null = null; // the clip he is in
@@ -262,40 +273,106 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
     return box.width ? FILM_BOX.x + (Math.max(0, -box.left) / box.width) * FILM_BOX.w : FILM_BOX.x;
   };
 
-  const release = (reel: Reel | null) => {
-    if (!reel) return;
-    reel.video.pause();
-    reel.video.removeAttribute("src");
-    reel.video.load();
-  };
-  const run = (reel: Reel) => {
-    reel.video.play().catch((error: Error) => {
-      if (error.name !== "AbortError") fail(error); // aborted: paused again before it had started
-    });
-  };
-  const thread = (clip: Clip, unit: 0 | 1) => {
+  // At most two clips play at once and a third is being decoded. The players are kept, because a
+  // phone's permission to play belongs to the player, not to the clip.
+  const idle = Array.from({ length: 3 }, () => {
     const video = document.createElement("video");
-    const reel: Reel = { clip, video, unit, end: Infinity, ready: false, fresh: true };
     video.muted = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.onloadeddata = () => {
-      // Nobody sees him beyond the edge of the page, so each walk starts or ends right there.
-      const start = clip === "back" ? lookup(WALK_IN, pageEdge()) : 0;
+    return video;
+  });
+  let early = false; // this browser loads no picture before a clip is played
+  let refused: Reel[] = []; // waiting for the visitor's first tap
+
+  const release = (reel: Reel | null) => {
+    if (!reel || reel.gone) return;
+    reel.gone = true;
+    reel.video.onloadeddata = reel.video.onseeked = reel.video.onerror = null;
+    reel.video.pause();
+    reel.video.removeAttribute("src");
+    reel.video.load();
+    idle.push(reel.video);
+  };
+  const run = (reel: Reel, started = () => {}) => {
+    reel.asked = true;
+    reel.video.play().then(
+      () => {
+        reel.asked = false;
+        if (!reel.gone) started();
+      },
+      (error: Error) => {
+        reel.asked = false;
+        if (reel.gone || error.name === "AbortError") return; // paused again before it had started
+        if (error.name !== "NotAllowedError") return fail(error);
+        reel.asked = true;
+        refused.push(reel);
+        retry.set(reel, started);
+      },
+    );
+  };
+  const retry = new Map<Reel, () => void>();
+  const onTap = () => {
+    if (!refused.length) return;
+    const reels = refused;
+    refused = [];
+    // One tap gives every player its permission, including those with nothing to play yet.
+    for (const video of idle) {
+      video.play().catch(() => {});
+      video.pause();
+    }
+    for (const reel of reels) {
+      const started = retry.get(reel);
+      retry.delete(reel);
+      if (!reel.gone) run(reel, started);
+    }
+  };
+  const TAPS = ["touchend", "click", "keydown"] as const;
+  TAPS.forEach((tap) => document.addEventListener(tap, onTap, { capture: true, passive: true }));
+  const thread = (clip: Clip, unit: 0 | 1) => {
+    const video = idle.shift()!;
+    const reel: Reel = { clip, video, unit, end: Infinity, ready: false, fresh: true, asked: false, gone: false };
+    // Nobody sees him beyond the edge of the page, so each walk starts or ends right there.
+    const start = clip === "back" ? lookup(WALK_IN, pageEdge()) : 0;
+    const measure = () => {
       reel.end = clip === "leave" ? Math.min(video.duration, lookup(WALK_OUT, pageEdge())) : video.duration;
+    };
+    video.onloadeddata = () => {
+      measure();
       if (start < 0.02) return void (reel.ready = true);
       video.onseeked = () => (reel.ready = true);
       video.currentTime = start;
+    };
+    const coax = () => {
+      early = true;
+      video.onloadeddata = null;
+      if (start) video.currentTime = start;
+      // Safari loses a pause that comes before the clip is really moving: it runs on unseen, and he
+      // would skip ahead at the join.
+      const hold = () => {
+        if (reel.gone) return;
+        if (video.currentTime - start < 0.03) return void window.setTimeout(hold, 15);
+        video.pause();
+        measure();
+        reel.ready = true;
+      };
+      run(reel, hold);
     };
     video.onerror = () => {
       if (video.hasAttribute("src")) fail(new Error(`${clip} clip cannot be decoded`));
     };
     const step = () => {
+      if (reel.gone) return;
       reel.fresh = true;
       if ("requestVideoFrameCallback" in video) video.requestVideoFrameCallback(step);
     };
     step();
     video.src = files.get(clip)!;
+    if (early) coax();
+    else
+      window.setTimeout(() => {
+        if (!reel.gone && !reel.ready && video.readyState < 2) coax();
+      }, 400);
     return reel;
   };
 
@@ -314,6 +391,10 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
     release(next);
     next = clip && thread(clip, on?.unit === 0 ? 1 : 0);
   };
+  /** While he is out, his way back is kept ready, so the visitor never waits at an empty chair. */
+  const standBy = () => {
+    if (!next && files.has("back")) next = thread("back", 0);
+  };
   const cutTo = (reel: Reel) => {
     off = on;
     on = reel;
@@ -331,11 +412,12 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
     if (off) return;
     if (!on) {
       if (wish) line();
-      if (next?.ready) cutTo(next);
+      if (wish && next?.ready) cutTo(next);
       return;
     }
     const left = on.video.ended ? 0 : on.end - on.video.currentTime;
-    if (left < LEAD) {
+    const lead = early ? EARLY_LEAD : LEAD;
+    if (left < lead) {
       done?.();
       done = null;
     }
@@ -346,7 +428,8 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
       release(on);
       on = null;
       stale = true;
-    } else if (left < LEAD - 0.1 || hurry) {
+      standBy();
+    } else if (left < lead - 0.1 || hurry) {
       line();
       if (next?.ready && (left < joinOf(next.clip) || hurry)) cutTo(next);
     }
@@ -396,6 +479,8 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
     const seconds = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     direct();
+    // A phone may pause him by itself, while another app is in front for example.
+    if (on && on.video.paused && !on.video.ended && !on.asked) run(on);
     if (swing(seconds)) stale = true;
     if (off) {
       joined = Math.min(1, joined + seconds / joinOf(on!.clip));
@@ -466,6 +551,7 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
       done = wish = null;
       pose = "out";
       stale = true;
+      standBy();
     },
     nudge(part: Nudge) {
       springs[part].v += { head: 95, hand: -110, foot: -130 }[part];
@@ -486,6 +572,7 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, light }: Opti
       abort.abort();
       cancelAnimationFrame(frame);
       resized.disconnect();
+      TAPS.forEach((tap) => document.removeEventListener(tap, onTap, { capture: true }));
       canvas.removeEventListener("webglcontextlost", onLost);
       [on, off, next].forEach(release);
       on = off = next = null;

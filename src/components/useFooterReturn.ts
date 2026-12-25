@@ -248,19 +248,35 @@ export function useFooterReturn(
 
         let cleaned = false;
         let handoffRaf = 0;
+        // Square corners and the navbar's place under the ribbon before it settles, not after.
+        const landing = window.setTimeout(() => {
+          root.dataset.heroReturn = "landing";
+          root.dataset.navLanding = "true";
+        }, 560);
+        // The navbar follows the scroll position a frame or two late: hold it until it has caught up.
+        const releaseNav = (frames = 60) => {
+          const offset = document
+            .querySelector<HTMLElement>(".delta-header")
+            ?.style.getPropertyValue("--notice-offset");
+          if (offset === "54px" || frames === 0) delete root.dataset.navLanding;
+          else requestAnimationFrame(() => releaseNav(frames - 1));
+        };
         const cleanup = () => {
           if (cleaned) return;
           cleaned = true;
+          window.clearTimeout(landing);
           cancelAnimationFrame(handoffRaf);
           cardAnim.cancel();
           scrimAnim.cancel();
           scrim.remove();
           main.style.paddingTop = prevPaddingTop;
           delete root.dataset.heroReturn;
+          delete root.dataset.navLanding;
           delete heroFrame.dataset.rounded;
         };
         cancel = cleanup;
         cardAnim.onfinish = () => {
+          window.clearTimeout(landing);
           home();
           window.dispatchEvent(new Event("hero-return-snap"));
           main.style.paddingTop = prevPaddingTop;
@@ -274,6 +290,7 @@ export function useFooterReturn(
               cardAnim.cancel();
               cleaned = true;
               cancel = null;
+              releaseNav();
               lenis.current?.start();
               focusHome();
             });

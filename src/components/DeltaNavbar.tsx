@@ -1692,6 +1692,7 @@ export default function DeltaNavbar({
         {mobileOpen && (
           <motion.div
             className="delta-mobile-drawer"
+            style={{ ["--notice-offset" as string]: currentPage === "home" ? noticeOffset : "0px" }}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: -24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: -20 }}

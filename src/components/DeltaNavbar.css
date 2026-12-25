@@ -342,10 +342,6 @@ html[data-theme="dark"] .delta-header.on-blue {
   pointer-events: none !important;
 }
 
-.delta-header.is-card-dodging::before {
-  opacity: 0 !important;
-}
-
 html[data-motion="off"] .delta-header .delta-left-slot,
 html[data-motion="off"] .delta-header .delta-center-assembly,
 html[data-motion="off"] .delta-header .delta-right-slot {
@@ -1112,7 +1108,7 @@ html[data-theme="dark"] .delta-nav-active-pill,
   padding: 96px 7% 40px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background: rgba(246, 242, 233, 0.94);
+  background: rgba(246, 242, 233, 0.985);
   backdrop-filter: blur(26px) saturate(1.4);
   -webkit-backdrop-filter: blur(26px) saturate(1.4);
   display: flex;
@@ -1123,7 +1119,7 @@ html[data-theme="dark"] .delta-nav-active-pill,
 }
 
 html[data-theme="dark"] .delta-mobile-drawer {
-  background: rgba(14, 18, 34, 0.94);
+  background: rgba(14, 18, 34, 0.985);
   color: #f4efe4;
 }
 
@@ -1213,24 +1209,6 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
     gap: 8px;
     padding: 12px 4.5%;
   }
-  .delta-header.is-scrolled::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 74px;
-    background: linear-gradient(180deg, rgba(246, 242, 234, 0.94) 0%, rgba(246, 242, 234, 0.78) 76%, transparent 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    pointer-events: none;
-    z-index: -1;
-  }
-  .delta-header.on-blue.is-scrolled::before {
-    background: linear-gradient(180deg, rgba(16, 43, 121, 0.92) 0%, rgba(16, 43, 121, 0.74) 76%, transparent 100%);
-  }
-  html[data-theme="dark"] .delta-header.is-scrolled::before,
-  html[data-theme="dark"] .delta-header.on-blue.is-scrolled::before {
-    background: linear-gradient(180deg, rgba(14, 17, 32, 0.94) 0%, rgba(14, 17, 32, 0.76) 76%, transparent 100%);
-  }
   .delta-wing {
     display: none;
   }
@@ -1254,6 +1232,7 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
     outline-offset: -1px;
   }
   .delta-logo-slot,
+  .delta-logo-glide,
   .delta-logo-flight-wrap {
     width: 48px;
     height: 48px;
@@ -1275,6 +1254,28 @@ html[data-theme="dark"] .delta-mobile-links a.is-active {
   .delta-theme-shell,
   .delta-mobile-menu-btn {
     width: 42px;
+    height: 42px;
+  }
+  .delta-mobile-drawer {
+    padding-top: calc(96px + var(--notice-offset, 0px)); /* clear of the navbar, also under the ribbon */
+  }
+}
+
+@media (max-width: 370px) {
+  .delta-header {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .delta-right-slot {
+    gap: 6px;
+  }
+  .delta-posts-pill {
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .delta-theme-shell,
+  .delta-mobile-menu-btn {
+    width: 40px;
     height: 42px;
   }
 }

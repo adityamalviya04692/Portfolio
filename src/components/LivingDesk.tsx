@@ -228,6 +228,14 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
 
   // Once the intro is over and the parts are in place, the desk comes to life.
   const awake = ready && !reduced && introPhase === "complete";
+  // Phones take the graphics memory back now and then; he returns as soon as it does.
+  const [take, setTake] = useState(0);
+  useEffect(() => {
+    const canvas = filmCanvas.current;
+    const again = () => setTake((n) => n + 1);
+    canvas?.addEventListener("webglcontextrestored", again);
+    return () => canvas?.removeEventListener("webglcontextrestored", again);
+  }, []);
   useEffect(() => {
     const desk = root.current;
     if (!awake || !desk || !filmCanvas.current || !screenCanvas.current) return;
@@ -272,7 +280,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
       him.current = null;
       desk.classList.remove("ld-dash");
     };
-  }, [awake, src]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [awake, src, take]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // When night falls, the desk lamp flickers on.
   useEffect(() => {
