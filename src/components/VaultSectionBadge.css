@@ -58,6 +58,13 @@
   will-change: transform, opacity;
 }
 
+/* Headlines are small and start right at the left edge here: keep them clear of the cards below. */
+@media (max-width: 700px) {
+  .vault-sticker-stage {
+    margin-bottom: 34px;
+  }
+}
+
 /* Keep main section headlines crisply layered in front and snugly close to the sticker */
 .about-editorial header,
 .skills-city-header,
