@@ -1,9 +1,10 @@
-import { useId, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useId, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
-import { completePrewarmTask } from "./PrewarmManager";
+import { completePrewarmTask, updatePrewarmTask } from "./PrewarmManager";
 import { directDesk, MOOD_EVENT, type Mood } from "./deskDirector";
-import { createDeskFilm, FILM_BOX, type DeskFilm, type Nudge } from "./deskFilm";
+import { ACT, createDeskFilm, FILM_BOX, type DeskFilm, type Nudge } from "./deskFilm";
 import { createDeskScreens, SCREEN_BOX } from "./deskScreens";
+import { createDeskThrow, type DeskThrow } from "./deskThrow";
 import scene from "../data/livingDesk.json";
 
 /*
@@ -142,7 +143,7 @@ const screenRight = [[905, 267], [1105, 312], [1104, 477], [901, 425]];
 
 // His own parts: the player moves these. And what he has in his hand in a clip: that is drawn there.
 const his = new Set(["head", "hand", "foot"]);
-const held: Record<string, string> = { mug: "sip", "note-1": "pin" };
+const held: Record<string, string[]> = { mug: ["sip"], "note-1": ["pin", "resume"] };
 const boxStyle = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): CSSProperties => ({
   left: `${(x / W) * 100}%`,
   top: `${(y / H) * 100}%`,
@@ -150,7 +151,10 @@ const boxStyle = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }
   height: `${(h / H) * 100}%`,
 });
 // The desk and wall behind him, and his chair as he leaves it.
-const ROOM_BOX = { x: 386, y: 182, w: 636, h: 731 };
+const ROOM_BOX = { x: 338, y: 182, w: 711, h: 762 };
+// The pinned resume, which is a button; and the round button printed on it, in its picture.
+const RESUME_BOX = { x: 1064, y: 160, w: 74, h: 104 };
+const PATIENCE = 12000; // ms after which the visitor gets the file, wherever he is with the sheet
 // Eyelids painted from the illustration's own skin tones.
 const eyelids = boxStyle({ x: 524, y: 276, w: 82, h: 34 });
 
@@ -158,6 +162,8 @@ const notes: Record<Mood, string> = {
   work: "PIPELINES RUNNING. IDEAS FLOWING.",
   away: "BACK IN A MINUTE.",
   back: "OH, YOU'RE BACK!",
+  fetch: "ONE RESUME, COMING UP.",
+  sent: "RESUME SENT. CHECK YOUR DOWNLOADS.",
 };
 
 /** The little label under the desk; it follows what he is doing. */
@@ -181,7 +187,7 @@ export function rustlePinnedSheet(sheet: HTMLElement) {
   sheet.animate(frames, { duration, easing: "ease-in-out", composite: "add" });
 }
 
-export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
+export default function LivingDesk({ src, alt, resume }: { src: string; alt: string; resume: string }) {
   const { reduced } = useMotionPreference();
   const { introPhase } = useIntroState();
   const uid = useId();
@@ -191,6 +197,12 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
   const screenCanvas = useRef<HTMLCanvasElement>(null);
   const screens = useRef<ReturnType<typeof createDeskScreens>>(null);
   const him = useRef<DeskFilm | null>(null);
+  const director = useRef<ReturnType<typeof directDesk> | null>(null);
+  const lit = useRef(() => ({ dusk: 0, lamp: 0 }));
+  // The resume: "coming" from the click until it is thrown, "sent" until a new sheet hangs there.
+  const [errand, setErrand] = useState<"" | "coming" | "sent">("");
+  const sheet = useRef<DeskThrow | null>(null);
+  const beat = useRef<(moment: number, pace: number) => void>(() => {});
   const plate = src.replace(/\.webp$/, "-plate.webp");
   const living = (file: string) => src.replace(/[^/]+\.webp$/, `living/${file}`);
   const maskUrl = (id: string) => living(`${id}.png`);
@@ -213,40 +225,55 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
         img.src = url;
         return img.decode().catch(() => {});
       }),
-    )
-      .then(() => {
-        if (alive) setReady(true);
-        completePrewarmTask("desk");
-      })
-      .catch(() => {
-        completePrewarmTask("desk");
-      });
+    ).then(() => {
+      if (!alive) return;
+      setReady(true);
+      updatePrewarmTask("desk", 0.4);
+    });
     return () => {
       alive = false;
     };
   }, [plate]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Once the intro is over and the parts are in place, the desk comes to life.
-  const awake = ready && !reduced && introPhase === "complete";
+  // Once the parts are in place the desk comes to life, still behind the loading curtain. The curtain
+  // waits for that, so he is already moving when it goes up.
+  const awake = ready && !reduced;
+  // Phones take the graphics memory back now and then; he returns as soon as it does.
+  const [take, setTake] = useState(0);
+  useEffect(() => {
+    const canvas = filmCanvas.current;
+    const again = () => setTake((n) => n + 1);
+    canvas?.addEventListener("webglcontextrestored", again);
+    return () => canvas?.removeEventListener("webglcontextrestored", again);
+  }, []);
   useEffect(() => {
     const desk = root.current;
     if (!awake || !desk || !filmCanvas.current || !screenCanvas.current) return;
-    const monitors = createDeskScreens(screenCanvas.current, (on) => desk.classList.toggle("ld-dash", on));
+    const monitors = createDeskScreens(screenCanvas.current);
+    if (monitors) desk.classList.add("ld-onscreen");
     screens.current = monitors;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const [night, nightLight] = [".ld-night", ".ld-night-light"].map((sel) => getComputedStyle(desk.querySelector(sel)!));
     // With data saver on, the illustration keeps its own small movements instead.
     // Small screens get the clips at two thirds of the size, which is all they can show.
     const sharpness = (desk.offsetWidth * window.devicePixelRatio) / W;
+    lit.current = () => ({ dusk: Number(night.opacity), lamp: Number(nightLight.opacity) });
     const film = saveData ? null : createDeskFilm(filmCanvas.current, {
       urlOf: (clip) => living(`film/${sharpness < 0.85 ? "small/" : ""}${clip}.mp4`),
-      light: () => ({ dusk: Number(night.opacity), lamp: Number(nightLight.opacity) }),
+      waysUrl: living("film/ways.webp"),
+      light: lit.current,
     });
+    film?.onBeat((moment, pace) => beat.current(moment, pace));
+    film?.onPicture((clip, moment) => monitors?.watch(clip, moment));
     him.current = film;
-    const stopDirecting = directDesk(desk, film, {
+    sheet.current = film && createDeskThrow(desk, { sheetUrl: living("sheet.webp"), light: lit.current });
+    const directing = directDesk(desk, film, {
       onWatched: (watched) => (watched ? monitors?.start() : monitors?.stop()),
-      onTyping: (typing) => monitors?.setTyping(typing),
+      onAlone: () => monitors?.leave(),
+      onNext: (clip) => monitors?.expect(clip),
+      onSettled: () => completePrewarmTask("desk"),
     });
+    director.current = directing;
 
     // Without the player the illustration at least blinks.
     let timer = 0;
@@ -266,13 +293,19 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
 
     return () => {
       window.clearTimeout(timer);
-      stopDirecting();
-      monitors?.stop();
+      directing.stop();
+      monitors?.remove();
       screens.current = null;
       him.current = null;
-      desk.classList.remove("ld-dash");
+      director.current = null;
+      sheet.current?.remove();
+      desk.classList.remove("ld-onscreen");
     };
-  }, [awake, src]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [awake, src, take]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (awake && introPhase === "complete") director.current?.reveal();
+  }, [awake, introPhase, src, take]);
 
   // When night falls, the desk lamp flickers on.
   useEffect(() => {
@@ -296,19 +329,6 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
     window.addEventListener("portfolio-theme", onTheme);
     return () => window.removeEventListener("portfolio-theme", onTheme);
   }, []);
-
-  // Without motion: the still illustration, in the same light as the moving room.
-  if (reduced) {
-    return (
-      <div className="living-desk">
-        <div className="ld-room">
-          <img src={src} alt={alt} loading="eager" />
-          <div className="ld-night" aria-hidden="true" />
-          <div className="ld-night-light" aria-hidden="true" />
-        </div>
-      </div>
-    );
-  }
 
   const $ = <T extends Element = Element>(sel: string) => [...(root.current?.querySelectorAll<T>(sel) ?? [])];
 
@@ -338,7 +358,6 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
         flash(".ld-flash-left");
         hurry(".ld-hand", 3, 2400);
         him.current?.nudge("hand");
-        screens.current?.hurry(2400);
       }),
     data: () =>
       once("data", 2600, () => {
@@ -408,7 +427,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
     const act = root.current?.dataset.act;
     if (act && his.has(id)) return him.current?.nudge(id as Nudge);
     const r = reactions[id];
-    if (!r || (act && act === held[id])) return;
+    if (!r || (act && held[id]?.includes(act)) || (errand && id === "note-1")) return;
     // A pendulum already carries its own timing.
     const easing = id.startsWith("note-") ? "linear" : "ease-in-out";
     once(id, r[1], () =>
@@ -416,9 +435,122 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
     );
   };
 
+  /** The sheet hangs still by the time he reaches for it, and starts to stir again only afterwards. */
+  const calm = () => {
+    const [part] = $<HTMLElement>('[data-part="note-1"]');
+    const cut = part?.querySelector<HTMLElement>(".ld-cut");
+    if (!part || !cut) return () => {};
+    const [swing, breeze] = [getComputedStyle(part).transform, getComputedStyle(cut).rotate];
+    const breath = cut.getAnimations().find((a) => "animationName" in a);
+    part.getAnimations().forEach((a) => a.cancel());
+    const how = { duration: 320, easing: "cubic-bezier(.3,1.6,.6,1)" };
+    if (swing !== "none") part.animate([{ transform: swing }, { transform: "none" }], how);
+    const settle = cut.animate([{ rotate: breeze }, { rotate: "0deg" }], { ...how, fill: "forwards" });
+    breath?.pause();
+    return () => {
+      if (breath) breath.currentTime = 0;
+      settle.cancel();
+      breath?.play();
+    };
+  };
+  const hint = (mood: Mood) => window.dispatchEvent(new CustomEvent(MOOD_EVENT, { detail: mood }));
+
+  /** The visitor gets the file as he throws the sheet up to the browser's download button. */
+  function askForResume(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // the browser's business
+    if (errand) return event.preventDefault(); // he is on it
+    const url = event.currentTarget.href;
+    const desk = root.current;
+    const fetching = director.current?.fetchResume();
+    if (!desk || !fetching) {
+      // Nobody there to do it: just the file, at once.
+      react("note-1");
+      hint("sent");
+      window.setTimeout(() => hint("work"), 5000);
+      return;
+    }
+    event.preventDefault();
+    setErrand("coming");
+    fetch(url).then((file) => file.blob()).catch(() => {}); // so that it is there when it is wanted
+    const stir = calm();
+    const pageLeft = event.screenX ? Math.max(0, event.screenX - event.clientX - window.screenX) : 0;
+    const paper = sheet.current!; // it is there whenever the film is
+    paper.comeOut(pageLeft);
+
+    let given = false;
+    const give = () => {
+      window.clearTimeout(patience);
+      if (given) return;
+      given = true;
+      const file = document.createElement("a");
+      file.href = url;
+      file.download = "";
+      document.body.append(file);
+      file.click();
+      file.remove();
+      hint("sent");
+    };
+    const patience = window.setTimeout(give, PATIENCE);
+    // He stands still while nobody can see him, but the visitor should not wait for that.
+    const gone = new IntersectionObserver(([seen]) => !seen.isIntersecting && give());
+    gone.observe(desk);
+    let thrown = false;
+    beat.current = (moment, pace) => {
+      if (!thrown && moment >= ACT.free - 0.01) {
+        thrown = true;
+        setErrand("sent");
+        paper.launch(Math.max(0, moment - ACT.free) / pace).then(give);
+      }
+      if (moment >= ACT.pinned) over();
+    };
+    const over = () => {
+      beat.current = () => {};
+      gone.disconnect();
+      setErrand("");
+    };
+    fetching.then(() => {
+      stir();
+      if (thrown) return;
+      // Cut short: the film gave up, or nobody was looking any more.
+      paper.rest();
+      give();
+      over();
+    });
+  }
+
+  const link = (
+    <a
+      className="ld-resume"
+      href={resume}
+      download
+      aria-label="Download my resume (PDF)"
+      style={boxStyle(RESUME_BOX)}
+      onClick={(event) => askForResume(event)}
+      onPointerEnter={(event) => event.pointerType === "mouse" && !reduced && react("note-1")}
+    >
+      <span className="ld-resume-tip" aria-hidden="true">
+        <span className="ld-resume-long">Download my </span>resume <i>↓</i>
+      </span>
+    </a>
+  );
+
+  // Without motion: the still illustration, in the same light as the moving room.
+  if (reduced) {
+    return (
+      <div className="living-desk">
+        <div className="ld-room">
+          <img src={src} alt={alt} loading="eager" />
+          <div className="ld-night" aria-hidden="true" />
+          <div className="ld-night-light" aria-hidden="true" />
+        </div>
+        {link}
+      </div>
+    );
+  }
+
   return (
-    <div className={`living-desk${ready ? " ld-ready" : ""}`} ref={root} role="img" aria-label={alt}>
-      <div className="ld-room">
+    <div className={`living-desk${ready ? " ld-ready" : ""}`} ref={root} data-errand={errand || undefined}>
+      <div className="ld-room" role="img" aria-label={alt}>
       <img src={src} alt="" aria-hidden="true" loading="eager" />
       <img className="ld-plate" src={plate} alt="" aria-hidden="true" />
       <div
@@ -451,6 +583,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
                 ...vars,
               }}
             >
+              {p.id === "note-1" && <i className="ld-ask" />}
               {p.id === "head" &&
                 ["half", "shut"].map((lid) => (
                   <i
@@ -478,7 +611,7 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
           </radialGradient>
         </defs>
         <g className="ld-pipeline">
-        {/* Right monitor: packets flow through the pipeline into the cloud (zero per-frame SVG blur) */}
+        {/* Until the monitors are drawn live: packets flow through the illustrated pipeline (zero per-frame SVG blur) */}
         <ellipse className="ld-pulse" cx="958" cy="324" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
         <ellipse className="ld-pulse ld-pulse-b" cx="957" cy="394" rx="22" ry="30" fill={`url(#${uid}-ld-cool)`} />
         <ellipse className="ld-pulse ld-pulse-c" cx="1062" cy="392" rx="30" ry="24" fill={`url(#${uid}-ld-cool)`} />
@@ -615,6 +748,10 @@ export default function LivingDesk({ src, alt }: { src: string; alt: string }) {
           />
         ))}
       </svg>
+      {link}
+      <p className="sr-only" role="status">
+        {errand === "coming" ? "Fetching the resume." : errand === "sent" ? "The resume is on its way to your downloads." : ""}
+      </p>
     </div>
   );
 }

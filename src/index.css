@@ -3218,6 +3218,13 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   position: absolute;
   pointer-events: none;
 }
+.ld-screens {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.ld-onscreen .ld-screens {
+  opacity: 1;
+}
 /* Reaches far beyond the illustration's left edge, so he can walk across the whole page. */
 .ld-film {
   opacity: 0;
@@ -3238,6 +3245,128 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
 [data-act="pin"] [data-part="note-1"] .ld-cut {
   animation-play-state: paused;
 }
+/* The pinned resume is a button (LivingDesk.tsx). A ring calls attention to the one printed on it; it
+   hangs on the sheet and swings with it. */
+.ld-ask {
+  position: absolute;
+  left: 48.2%;
+  top: 71.1%;
+  width: 30%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transition: opacity 0.2s;
+}
+.ld-ask::before,
+.ld-ask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: max(1.5px, 0.12em) solid #ec7f2e;
+  opacity: 0;
+  animation: ld-ask 2.8s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+.ld-ask::after {
+  animation-delay: 0.45s;
+}
+@keyframes ld-ask {
+  0% { transform: scale(0.95); opacity: 0; }
+  12% { opacity: 0.9; }
+  60%, 100% { transform: scale(2.1); opacity: 0; }
+}
+[data-errand] .ld-ask,
+[data-act="pin"] .ld-ask,
+[data-act="resume"] .ld-ask {
+  opacity: 0;
+}
+.ld-resume {
+  position: absolute;
+  z-index: 1;
+  border-radius: 4px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+/* Never smaller than a fingertip. */
+.ld-resume::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+.ld-resume:focus-visible {
+  outline: 2px solid #ec7f2e;
+  outline-offset: 3px;
+}
+.ld-resume-tip {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 9px);
+  translate: -50% 0;
+  padding: 5px 11px 6px;
+  border-radius: 99px;
+  background: #27365f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.ld-resume-tip i {
+  display: inline-block;
+  font-style: normal;
+}
+.ld-resume:is(:hover, :focus-visible) .ld-resume-tip {
+  opacity: 1;
+  transform: none;
+}
+.ld-resume:is(:hover, :focus-visible) .ld-resume-tip i {
+  animation: ld-resume-nod 0.9s ease-in-out infinite;
+}
+@keyframes ld-resume-nod {
+  50% { transform: translateY(2.5px); }
+}
+/* Under the pointer the sheet comes a little closer, and gives when it is pressed. */
+.living-desk [data-part="note-1"] {
+  transition: scale 0.22s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.living-desk:not([data-errand], [data-act="pin"], [data-act="resume"]):has(.ld-resume:hover) [data-part="note-1"] {
+  scale: 1.07;
+}
+.living-desk:not([data-errand], [data-act="pin"], [data-act="resume"]):has(.ld-resume:active) [data-part="note-1"] {
+  scale: 0.95;
+}
+.living-desk[data-errand] .ld-resume {
+  cursor: default;
+}
+.living-desk[data-errand] .ld-resume-tip {
+  opacity: 0;
+}
+/* Touch screens have no pointer to hover with, and the sheet is tiny there: the label is always shown. */
+@media (hover: none), (max-width: 767px) {
+  .living-desk:not([data-errand]) .ld-resume-tip {
+    opacity: 1;
+    transform: none;
+    top: auto;
+    bottom: calc(100% + 12px);
+    padding: 3px 8px 4px;
+    font-size: 10.5px;
+  }
+  .ld-resume-long {
+    display: none;
+  }
+}
+/* The thrown sheet crosses the whole page, up to the browser's own download button (deskThrow.ts). */
+.ld-throw {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .ld-lid {
   position: absolute;
   background-size: 100% 100%;
@@ -3246,7 +3375,7 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
 .ld-pipeline {
   transition: opacity 0.45s ease;
 }
-.ld-dash .ld-pipeline {
+.ld-onscreen .ld-pipeline {
   opacity: 0;
 }
 /* The steam follows the mug: gone while he is drinking from it. */
@@ -3274,7 +3403,9 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   62% { rotate: calc(var(--amp) * -0.2deg); }
   78% { rotate: calc(var(--amp) * 0.3deg); }
 }
-.ld-torso {
+/* Only without the film does the illustration breathe, nod and type by itself (.ld-alone): while he is
+   on his way he holds the pose the film starts in. */
+.ld-alone .ld-torso {
   animation: ld-breathe 4.6s ease-in-out infinite;
 }
 @keyframes ld-breathe {
@@ -3282,7 +3413,7 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   45% { scale: 1 1.006; }
 }
 /* The head rides the chest's rise (same 4.6s cycle) and drifts on its own slower tilt. */
-.ld-head {
+.ld-alone .ld-head {
   animation: ld-head-breathe 4.6s ease-in-out infinite, ld-head-tilt 9s ease-in-out infinite;
 }
 @keyframes ld-head-breathe {
@@ -3296,7 +3427,7 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   75% { rotate: -0.4deg; }
 }
 /* His fingers keep tapping while he looks up from the keyboard. */
-.ld-hand {
+.ld-alone .ld-hand {
   animation: ld-type-hand 6s linear infinite;
 }
 @keyframes ld-type-hand {
@@ -3310,7 +3441,7 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   57% { translate: 0 0.13%; }
 }
 /* Idle life when nobody is hovering: a foot tapping along, toys that can't sit still. */
-.ld-tap {
+.ld-alone .ld-tap {
   animation: ld-tap 6.5s ease-in-out infinite 1.5s;
 }
 @keyframes ld-tap {

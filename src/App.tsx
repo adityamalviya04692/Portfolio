@@ -697,6 +697,7 @@ function Portfolio() {
               <div className="desk-parallax">
                 <LivingDesk
                   src={asset("assets/workspace-aditya.webp")}
+                  resume={asset(profile.resume)}
                   alt="Personalized avatar of Aditya Malviya at his data engineering workspace"
                 />
               </div>
