@@ -32,7 +32,7 @@
   background: var(--section-blue, #102b79);
 }
 
-/* STAGE A: FULL-BLEED ISOMETRIC METROPOLIS + PHOTOREALISTIC CLOUDS + FLUID WAVE */
+/* STAGE A: THE CITY, SEEN FROM THE AIR */
 .skills-city-layer {
   position: absolute;
   inset: 0;
@@ -84,39 +84,25 @@ html[data-theme="dark"] .skills-city-layer {
   display: block;
 }
 
-.skills-city-mono { z-index: 1; }
-.skills-city-color { z-index: 2; }
-.skills-city-wave { z-index: 3; pointer-events: none; }
+/* Shown only where WebGL is missing. */
+.skills-city-canvas.is-still { background: url("/assets/city/city-light.webp") center / cover; }
+html[data-theme="dark"] .skills-city-canvas.is-still { background-image: url("/assets/city/city-dark.webp"); }
 
-
+/* Quietens the city behind the headline, and lifts with it on scroll. */
 .skills-city-mist {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
   background:
-    linear-gradient(
-      180deg,
-      rgba(244, 240, 230, 0.96) 0%,
-      rgba(244, 240, 230, 0.88) 20%,
-      rgba(244, 240, 230, 0.45) 36%,
-      rgba(244, 240, 230, 0.05) 54%,
-      rgba(244, 240, 230, 0) 68%
-    ),
-    radial-gradient(ellipse 90% 38% at 50% 106%, rgba(244, 240, 230, 0.45), transparent 72%);
+    linear-gradient(180deg, rgb(244 240 230 / 0.85) 0%, rgb(244 240 230 / 0.35) 16%, rgb(244 240 230 / 0) 30%),
+    radial-gradient(ellipse 58% 62% at 24% 27%, rgb(244 240 230 / 0.97) 0%, rgb(244 240 230 / 0.93) 38%, rgb(244 240 230 / 0.55) 66%, rgb(244 240 230 / 0) 100%);
 }
 
 html[data-theme="dark"] .skills-city-mist {
   background:
-    linear-gradient(
-      180deg,
-      rgba(14, 17, 32, 0.96) 0%,
-      rgba(14, 17, 32, 0.88) 20%,
-      rgba(14, 17, 32, 0.48) 36%,
-      rgba(14, 17, 32, 0.08) 56%,
-      rgba(14, 17, 32, 0) 70%
-    ),
-    radial-gradient(ellipse 90% 38% at 50% 106%, rgba(14, 17, 32, 0.52), transparent 72%);
+    linear-gradient(180deg, rgb(14 17 32 / 0.85) 0%, rgb(14 17 32 / 0.35) 16%, rgb(14 17 32 / 0) 30%),
+    radial-gradient(ellipse 58% 62% at 24% 27%, rgb(14 17 32 / 0.96) 0%, rgb(14 17 32 / 0.9) 38%, rgb(14 17 32 / 0.5) 66%, rgb(14 17 32 / 0) 100%);
 }
 
 /* Top-Left Editorial Header matching Projects / Research / Freelance — always crisp above clouds */
@@ -785,19 +771,6 @@ html[data-theme="dark"] .skills-cat-option:hover {
   padding-block: 88px 48px;
 }
 
-/* On large touchscreens (>1024px) preserve rasterized city stage without waking CPU prebake. */
 @media (hover: none) and (pointer: coarse) and (min-width: 1025px) {
-  .skills-city-canvas {
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-  }
-  .skills-city-mono { background-image: url("/assets/mobile-city/city-light-mono.webp"); }
-  .skills-city-color {
-    background-image: url("/assets/mobile-city/city-light-color.webp");
-    opacity: 0;
-  }
-  html[data-theme="dark"] .skills-city-mono { background-image: url("/assets/mobile-city/city-dark-mono.webp"); }
-  html[data-theme="dark"] .skills-city-color { background-image: url("/assets/mobile-city/city-dark-color.webp"); }
-  .skills-city-wave { display: none; }
   .skills-arc-item { will-change: auto; }
 }

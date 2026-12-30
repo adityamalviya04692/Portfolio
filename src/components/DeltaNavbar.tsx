@@ -586,32 +586,21 @@ export default function DeltaNavbar({
 
     measureLayout();
 
-    let targetLeft = 0;
-    let targetRight = 0;
+    // The bar is one pipe: 0 is empty, 1 is full to the logo, 2 is full to the right end.
+    // A single level drives both halves, so there is only ever one liquid edge, however hard the page jumps.
+    let target = 0;
 
     // Pure arithmetic mapping from cached layout metrics — zero DOM reads during scroll
-    const getSectionAlignedFill = (): { left: number; right: number; overall: number } => {
-      if (!isHomeActiveRef.current) {
-        return { left: targetLeft, right: targetRight, overall: (targetLeft + targetRight) * 0.5 };
-      }
+    const getSectionAlignedFill = (): number => {
+      if (!isHomeActiveRef.current) return target;
       const y = window.scrollY;
-      if (y <= 2) {
-        return { left: 0, right: 0, overall: 0 };
-      }
+      if (y <= 2) return 0;
       const maxScroll = cachedMaxScroll;
-      if (maxScroll <= 20) {
-        return { left: 0, right: 0, overall: 0 };
-      }
+      if (maxScroll <= 20) return 0;
       const tops = cachedTops;
 
-      if (!tops) {
-        const p = Math.max(0, Math.min(1, y / maxScroll));
-        return { left: Math.max(0, Math.min(1, p / 0.5)), right: Math.max(0, Math.min(1, (p - 0.5) / 0.5)), overall: p };
-      }
-
-      if (y >= maxScroll - 2) {
-        return { left: 1, right: 1, overall: 1 };
-      }
+      if (!tops) return Math.max(0, Math.min(1, y / maxScroll)) * 2;
+      if (y >= maxScroll - 2) return 2;
 
       const endScroll = Math.max(maxScroll, tops[5] + 1);
       const leftSpans = cachedLeftSpans;
@@ -640,7 +629,7 @@ export default function DeltaNavbar({
         right = lerp(rightSpans[1][1], 1, (y - tops[5]) / Math.max(1, endScroll - tops[5]));
       }
 
-      return { left, right, overall: (left + right) * 0.5 };
+      return left + right;
     };
 
     const N = 10; // 11 smooth surface nodes across the 46px pipe height
@@ -648,19 +637,12 @@ export default function DeltaNavbar({
       h: new Float32Array(N + 1),
       v: new Float32Array(N + 1),
     });
-    const leftSurf = makeSurface();
-    const rightSurf = makeSurface();
+    const surf = makeSurface();
     const nextHBuffer = new Float32Array(N + 1);
 
-    const init = getSectionAlignedFill();
-    targetLeft = init.left;
-    targetRight = init.right;
-    let fillLeft = init.left;
-    let fillRight = init.right;
-    let velLeft = 0;
-    let velRight = 0;
-    let prevVelLeft = 0;
-    let prevVelRight = 0;
+    target = getSectionAlignedFill();
+    let fill = target;
+    let vel = 0;
     let surge = 0;
     let calmFactor = 0;
     let lastY = window.scrollY;
@@ -674,13 +656,12 @@ export default function DeltaNavbar({
       dt: number,
       accelImpulse: number,
       activeEnergy: number,
-      phaseOffset: number,
     ) => {
       const k = 34;
       const damping = activeEnergy < 0.03 ? 6.8 : 2.65;
       const spread = 130;
       const nextH = nextHBuffer;
-      const ph = phase + phaseOffset;
+      const ph = phase;
 
       for (let i = 0; i <= N; i++) {
         const f = i / N;
@@ -705,7 +686,6 @@ export default function DeltaNavbar({
 
     const updateWing = (
       localP: number,
-      surf: { h: Float32Array; v: Float32Array },
       backEl: SVGPathElement | null,
       frontEl: SVGPathElement | null,
       clipEl: SVGPathElement | null,
@@ -717,7 +697,6 @@ export default function DeltaNavbar({
       drop1El: SVGCircleElement | null,
       drop2El: SVGCircleElement | null,
       submergedEl: HTMLDivElement | null,
-      phaseOffset: number,
       activeEnergy: number,
     ) => {
       const clamped = Math.max(0, Math.min(1, localP));
@@ -754,7 +733,7 @@ export default function DeltaNavbar({
       const baseX = clamped * 100;
       const edgeTaper = Math.sin(clamped * Math.PI);
       const scale = reduced ? 0 : 0.68 + 0.32 * edgeTaper;
-      const ph = phase + phaseOffset;
+      const ph = phase;
 
       const frontPts: [number, number][] = [];
       const backPts: [number, number][] = [];
@@ -871,6 +850,39 @@ export default function DeltaNavbar({
       }
     };
 
+    const drawPipe = (activeEnergy: number) => {
+      updateWing(
+        fill,
+        leftBackRef.current,
+        leftFrontRef.current,
+        leftClipRef.current,
+        leftInnerFrostRef.current,
+        leftHaloRef.current,
+        leftRimCyanRef.current,
+        leftRimWhiteRef.current,
+        leftSlashRef.current,
+        leftDrop1Ref.current,
+        leftDrop2Ref.current,
+        leftSubmergedRef.current,
+        activeEnergy,
+      );
+      updateWing(
+        fill - 1,
+        rightBackRef.current,
+        rightFrontRef.current,
+        rightClipRef.current,
+        rightInnerFrostRef.current,
+        rightHaloRef.current,
+        rightRimCyanRef.current,
+        rightRimWhiteRef.current,
+        rightSlashRef.current,
+        rightDrop1Ref.current,
+        rightDrop2Ref.current,
+        rightSubmergedRef.current,
+        activeEnergy,
+      );
+    };
+
     const onScrollLiquid = () => {
       if (!wingsVisible.matches || !isHomeActiveRef.current) return;
       if (!rafId) {
@@ -881,9 +893,7 @@ export default function DeltaNavbar({
       const dy = y - lastY;
       lastY = y;
       lastScrollTime = performance.now();
-      const next = getSectionAlignedFill();
-      targetLeft = next.left;
-      targetRight = next.right;
+      target = getSectionAlignedFill();
       if (!reduced) {
         surge = Math.min(1.65, surge + Math.min(0.62, Math.abs(dy) * 0.014));
         calmFactor = 1;
@@ -914,84 +924,41 @@ export default function DeltaNavbar({
       const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
 
-      let accelLeft = 0;
-      let accelRight = 0;
+      let accel = 0;
       if (reduced) {
-        fillLeft = targetLeft;
-        fillRight = targetRight;
-        velLeft = 0;
-        velRight = 0;
+        fill = target;
+        vel = 0;
         surge = 0;
         calmFactor = 0;
       } else {
-        prevVelLeft = velLeft;
-        prevVelRight = velRight;
-        velLeft = (velLeft + (targetLeft - fillLeft) * 68 * dt) * Math.exp(-10.2 * dt);
-        velRight = (velRight + (targetRight - fillRight) * 68 * dt) * Math.exp(-10.2 * dt);
-        fillLeft = Math.max(0, Math.min(1, fillLeft + velLeft * dt));
-        fillRight = Math.max(0, Math.min(1, fillRight + velRight * dt));
-        accelLeft = Math.max(-36, Math.min(36, ((velLeft - prevVelLeft) / dt) * 0.7 + velLeft * 26));
-        accelRight = Math.max(-36, Math.min(36, ((velRight - prevVelRight) / dt) * 0.7 + velRight * 26));
+        const prevVel = vel;
+        vel = (vel + (target - fill) * 68 * dt) * Math.exp(-10.2 * dt);
+        fill = Math.max(0, Math.min(2, fill + vel * dt));
+        accel = Math.max(-36, Math.min(36, ((vel - prevVel) / dt) * 0.7 + vel * 26));
         surge = Math.max(0, surge * Math.exp(-2.6 * dt));
 
         const idleMs = now - lastScrollTime;
-        if (idleMs > 450 && Math.abs(velLeft) < 0.004 && Math.abs(velRight) < 0.004) {
+        if (idleMs > 450 && Math.abs(vel) < 0.004) {
           calmFactor = Math.max(0, calmFactor * Math.exp(-2.8 * dt));
           if (calmFactor < 0.005) calmFactor = 0;
         }
         phase += dt * (2.4 + surge * 5.2) * Math.max(0.12, calmFactor);
       }
 
-      const activeEnergy = Math.min(1.6, (surge + (Math.abs(velLeft) + Math.abs(velRight)) * 3.8) * calmFactor);
-      if (!reduced) {
-        stepSurface(leftSurf, dt, accelLeft, activeEnergy, 0);
-        stepSurface(rightSurf, dt, accelRight, activeEnergy, 1.5);
-      }
+      const activeEnergy = Math.min(1.6, (surge + Math.abs(vel) * 3.8) * calmFactor);
+      if (!reduced) stepSurface(surf, dt, accel, activeEnergy);
 
-      updateWing(
-        fillLeft,
-        leftSurf,
-        leftBackRef.current,
-        leftFrontRef.current,
-        leftClipRef.current,
-        leftInnerFrostRef.current,
-        leftHaloRef.current,
-        leftRimCyanRef.current,
-        leftRimWhiteRef.current,
-        leftSlashRef.current,
-        leftDrop1Ref.current,
-        leftDrop2Ref.current,
-        leftSubmergedRef.current,
-        0,
-        activeEnergy,
-      );
-      updateWing(
-        fillRight,
-        rightSurf,
-        rightBackRef.current,
-        rightFrontRef.current,
-        rightClipRef.current,
-        rightInnerFrostRef.current,
-        rightHaloRef.current,
-        rightRimCyanRef.current,
-        rightRimWhiteRef.current,
-        rightSlashRef.current,
-        rightDrop1Ref.current,
-        rightDrop2Ref.current,
-        rightSubmergedRef.current,
-        1.5,
-        activeEnergy,
-      );
+      drawPipe(activeEnergy);
 
       // Center am. logo moves ONLY when the liquid wave actually passes through the center from left to right
       if (logoBuoyRef.current) {
-        const passingCenter = fillLeft >= 0.88 && fillRight <= 0.24;
+        const passingCenter = fill >= 0.88 && fill <= 1.24;
         if (reduced || !passingCenter || activeEnergy < 0.02) {
           logoBuoyRef.current.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
         } else {
           // Smooth bell curve peaking right as fluid bridges left -> logo -> right
-          const leftEntry = Math.min(1, (fillLeft - 0.88) / 0.12);
-          const rightExit = Math.min(1, (0.24 - fillRight) / 0.24);
+          const leftEntry = Math.min(1, (fill - 0.88) / 0.12);
+          const rightExit = Math.min(1, (1.24 - fill) / 0.24);
           const passStrength = Math.min(leftEntry, rightExit);
           const bobStrength = Math.min(1, activeEnergy * passStrength * 1.15);
           const bx = Math.sin(phase * 1.25) * 2.0 * bobStrength;
@@ -1002,69 +969,27 @@ export default function DeltaNavbar({
       }
 
       const settled = calmFactor === 0 &&
-        Math.abs(targetLeft - fillLeft) + Math.abs(targetRight - fillRight) < .00001 &&
-        Math.abs(velLeft) + Math.abs(velRight) < .00001 &&
-        leftSurf.h.every(h => h === 0) && rightSurf.h.every(h => h === 0);
+        Math.abs(target - fill) < .00001 &&
+        Math.abs(vel) < .00001 &&
+        surf.h.every(h => h === 0);
       rafId = settled ? 0 : requestAnimationFrame(tick);
     };
 
     syncLiquidOnHomeReturnRef.current = () => {
       if (!wingsVisible.matches || !isHomeActiveRef.current) return;
       measureLayout();
-      const next = getSectionAlignedFill();
-      targetLeft = next.left;
-      targetRight = next.right;
-      fillLeft = next.left;
-      fillRight = next.right;
-      velLeft = 0;
-      velRight = 0;
-      prevVelLeft = 0;
-      prevVelRight = 0;
+      target = fill = getSectionAlignedFill();
+      vel = 0;
       surge = 0;
       calmFactor = 0;
       lastY = window.scrollY;
-      leftSurf.h.fill(0);
-      leftSurf.v.fill(0);
-      rightSurf.h.fill(0);
-      rightSurf.v.fill(0);
+      surf.h.fill(0);
+      surf.v.fill(0);
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      updateWing(
-        fillLeft,
-        leftSurf,
-        leftBackRef.current,
-        leftFrontRef.current,
-        leftClipRef.current,
-        leftInnerFrostRef.current,
-        leftHaloRef.current,
-        leftRimCyanRef.current,
-        leftRimWhiteRef.current,
-        leftSlashRef.current,
-        leftDrop1Ref.current,
-        leftDrop2Ref.current,
-        leftSubmergedRef.current,
-        0,
-        0,
-      );
-      updateWing(
-        fillRight,
-        rightSurf,
-        rightBackRef.current,
-        rightFrontRef.current,
-        rightClipRef.current,
-        rightInnerFrostRef.current,
-        rightHaloRef.current,
-        rightRimCyanRef.current,
-        rightRimWhiteRef.current,
-        rightSlashRef.current,
-        rightDrop1Ref.current,
-        rightDrop2Ref.current,
-        rightSubmergedRef.current,
-        1.5,
-        0,
-      );
+      drawPipe(0);
       if (logoBuoyRef.current) {
         logoBuoyRef.current.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
       }
