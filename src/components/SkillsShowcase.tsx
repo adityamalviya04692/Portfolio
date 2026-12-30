@@ -490,10 +490,13 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       sectionTravel = Math.max(1, compact ? section.offsetHeight - (section.firstElementChild?.clientHeight ?? window.innerHeight) : box.height - window.innerHeight);
       sectionWidth = arcStage.clientWidth;
     };
-    const layoutObserver = new ResizeObserver(measureSection);
+    // It is measured anew whenever it comes near, so out of sight nothing needs to be.
+    let nearby = false;
+    const remeasure = () => { if (nearby) measureSection(); };
+    const layoutObserver = new ResizeObserver(remeasure);
     layoutObserver.observe(document.body);
     layoutObserver.observe(section);
-    window.addEventListener("resize", measureSection);
+    window.addEventListener("resize", remeasure);
     measureSection();
     const render = (now: number) => {
       const dt = Math.max(0, Math.min(48, now - lastFrame));
@@ -574,7 +577,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       rafId = requestAnimationFrame(render);
     };
 
-    let nearby = false;
     const syncFrames = () => {
       cancelAnimationFrame(rafId);
       if (nearby && !document.hidden) {
@@ -601,7 +603,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       otherThemeRef.current = null;
       mapSize.disconnect();
       layoutObserver.disconnect();
-      window.removeEventListener("resize", measureSection);
+      window.removeEventListener("resize", remeasure);
       loading.abort();
       canvas?.removeEventListener("webglcontextlost", onLost);
       canvas?.removeEventListener("webglcontextrestored", onRestored);

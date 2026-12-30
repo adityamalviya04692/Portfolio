@@ -425,6 +425,10 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
 
     let lastY = window.scrollY;
     let lastTime = performance.now();
+    // Measuring a part that is out of sight would make the browser lay it out just for that.
+    let near = false;
+    const sight = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; }, { rootMargin: "25% 0px" });
+    sight.observe(section);
 
     const onScroll = () => {
       const now = performance.now();
@@ -435,7 +439,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
       lastTime = now;
 
       const p = physRef.current;
-      if (p.mode === "dragging") return;
+      if (!near || p.mode === "dragging") return;
       if (Math.abs(deltaY) < 1.5 || Math.abs(deltaY) > 700) return;
 
       const rect = section.getBoundingClientRect();
@@ -451,7 +455,10 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      sight.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [reduced]);
 
   // Listen for project dialog open/close to close and reopen the flipped card's slot

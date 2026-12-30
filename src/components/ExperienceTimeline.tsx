@@ -419,8 +419,9 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     sectionGate.observe(rail);
 
     const onResize = () => {
+      if (!inViewport) return; // measured when it comes into view
       measureMetrics();
-      if (inViewport && !frame) frame = requestAnimationFrame(drawRail);
+      if (!frame) frame = requestAnimationFrame(drawRail);
     };
     const resize = new ResizeObserver(onResize);
     resize.observe(rail);

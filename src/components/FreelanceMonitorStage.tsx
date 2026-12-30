@@ -461,12 +461,28 @@ export default function FreelanceMonitorStage({
         scrollDirection = sy > lastScrollY ? "down" : "up";
         lastScrollY = sy;
       }
+      if (near) follow();
+    };
+    const follow = () => {
       targetP = computeScrollProgress();
       if (!rafId && targetP !== currentP) {
         lastTime = 0;
         rafId = requestAnimationFrame(tick);
       }
     };
+    // Measuring the desk while it is out of sight would make the browser lay it out just for that.
+    // Coming back, it takes its place before it can be seen.
+    let near = true;
+    const sight = new IntersectionObserver(([entry]) => {
+      const back = !near && entry.isIntersecting;
+      near = entry.isIntersecting;
+      if (!back) return;
+      const { top, bottom } = entry.boundingClientRect;
+      if (top < window.innerHeight && bottom > 0) return follow();
+      targetP = currentP = computeScrollProgress();
+      renderAt(currentP);
+    }, { rootMargin: "200px 0px" });
+    sight.observe(scene);
 
     const onResize = () => {
       measureGeometry();
@@ -482,6 +498,7 @@ export default function FreelanceMonitorStage({
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
+      sight.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       cancelAnimationFrame(rafId);
