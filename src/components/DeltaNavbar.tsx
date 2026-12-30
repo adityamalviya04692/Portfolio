@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useScroll, useSpring, useTransform, useVelocity } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, useVelocity } from "framer-motion";
 import { ArrowUpRight, Linkedin, Menu, X } from "lucide-react";
 import { RippleWord } from "./HeadingRipples";
 import ThemeToggle from "./ThemeToggle";
@@ -503,12 +503,17 @@ export default function DeltaNavbar({
     togglePaused();
   };
 
+  const scrollY = useMotionValue(0);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 28);
+    const onScroll = () => {
+      const y = window.scrollY;
+      scrollY.set(y);
+      setScrolled(y > 28);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [scrollY]);
 
   useEffect(() => {
     const wasHomeActive = wasHomeActiveRef.current;
@@ -684,6 +689,11 @@ export default function DeltaNavbar({
       surf.h.set(nextH);
     };
 
+    // Writing a value the browser already has would still make it lay the bar out again.
+    const put = (el: Element | null, name: string, value: string) => {
+      if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
+    };
+
     const updateWing = (
       localP: number,
       backEl: SVGPathElement | null,
@@ -701,31 +711,31 @@ export default function DeltaNavbar({
     ) => {
       const clamped = Math.max(0, Math.min(1, localP));
       if (clamped <= 0.001) {
-        if (backEl) backEl.setAttribute("d", "");
-        if (frontEl) frontEl.setAttribute("d", "");
-        if (clipEl) clipEl.setAttribute("d", "");
-        if (innerFrostEl) innerFrostEl.setAttribute("d", "");
-        if (haloEl) haloEl.setAttribute("d", "");
-        if (rimCyanEl) rimCyanEl.setAttribute("d", "");
-        if (rimWhiteEl) rimWhiteEl.setAttribute("d", "");
-        if (slashEl) slashEl.setAttribute("opacity", "0");
-        if (drop1El) drop1El.setAttribute("opacity", "0");
-        if (drop2El) drop2El.setAttribute("opacity", "0");
+        put(backEl, "d", "");
+        put(frontEl, "d", "");
+        put(clipEl, "d", "");
+        put(innerFrostEl, "d", "");
+        put(haloEl, "d", "");
+        put(rimCyanEl, "d", "");
+        put(rimWhiteEl, "d", "");
+        put(slashEl, "opacity", "0");
+        put(drop1El, "opacity", "0");
+        put(drop2El, "opacity", "0");
         if (submergedEl) submergedEl.style.clipPath = "inset(0 100% 0 0)";
         return;
       }
       if (clamped >= 0.999) {
         const full = "M 0 0 L 100 0 L 100 46 L 0 46 Z";
-        if (backEl) backEl.setAttribute("d", full);
-        if (frontEl) frontEl.setAttribute("d", full);
-        if (clipEl) clipEl.setAttribute("d", full);
-        if (innerFrostEl) innerFrostEl.setAttribute("d", "");
-        if (haloEl) haloEl.setAttribute("d", "");
-        if (rimCyanEl) rimCyanEl.setAttribute("d", "");
-        if (rimWhiteEl) rimWhiteEl.setAttribute("d", "");
-        if (slashEl) slashEl.setAttribute("opacity", "0");
-        if (drop1El) drop1El.setAttribute("opacity", "0");
-        if (drop2El) drop2El.setAttribute("opacity", "0");
+        put(backEl, "d", full);
+        put(frontEl, "d", full);
+        put(clipEl, "d", full);
+        put(innerFrostEl, "d", "");
+        put(haloEl, "d", "");
+        put(rimCyanEl, "d", "");
+        put(rimWhiteEl, "d", "");
+        put(slashEl, "opacity", "0");
+        put(drop1El, "opacity", "0");
+        put(drop2El, "opacity", "0");
         if (submergedEl) submergedEl.style.clipPath = "inset(0 0% 0 0)";
         return;
       }
@@ -790,24 +800,24 @@ export default function DeltaNavbar({
       const frontRim = buildSmoothRim(frontPts);
       const rimOp = Math.min(1, 0.76 + activeEnergy * 0.24) * Math.min(1, edgeTaper * 2.4);
 
-      if (backEl) backEl.setAttribute("d", buildSmoothArea(backPts));
-      if (frontEl) frontEl.setAttribute("d", frontArea);
-      if (clipEl) clipEl.setAttribute("d", frontArea);
+      put(backEl, "d", buildSmoothArea(backPts));
+      put(frontEl, "d", frontArea);
+      put(clipEl, "d", frontArea);
       if (innerFrostEl) {
-        innerFrostEl.setAttribute("d", frontRim);
-        innerFrostEl.setAttribute("opacity", (rimOp * 0.85).toFixed(2));
+        put(innerFrostEl, "d", frontRim);
+        put(innerFrostEl, "opacity", (rimOp * 0.85).toFixed(2));
       }
       if (haloEl) {
-        haloEl.setAttribute("d", frontRim);
-        haloEl.setAttribute("opacity", (rimOp * 0.92).toFixed(2));
+        put(haloEl, "d", frontRim);
+        put(haloEl, "opacity", (rimOp * 0.92).toFixed(2));
       }
       if (rimCyanEl) {
-        rimCyanEl.setAttribute("d", frontRim);
-        rimCyanEl.setAttribute("opacity", rimOp.toFixed(2));
+        put(rimCyanEl, "d", frontRim);
+        put(rimCyanEl, "opacity", rimOp.toFixed(2));
       }
       if (rimWhiteEl) {
-        rimWhiteEl.setAttribute("d", frontRim);
-        rimWhiteEl.setAttribute("opacity", rimOp.toFixed(2));
+        put(rimWhiteEl, "d", frontRim);
+        put(rimWhiteEl, "opacity", rimOp.toFixed(2));
       }
 
       if (slashEl) {
@@ -815,25 +825,25 @@ export default function DeltaNavbar({
         if (slashAlpha > 0.015) {
           const sx = Math.max(4, baseX - 3.6 + Math.sin(ph * 1.5) * 1.8);
           const dSlash = `M ${(sx - 5.2).toFixed(1)} 46 L ${(sx + 1.8).toFixed(1)} 0 L ${(sx + 4.8).toFixed(1)} 0 L ${(sx - 2.2).toFixed(1)} 46 Z`;
-          slashEl.setAttribute("d", dSlash);
-          slashEl.setAttribute("opacity", slashAlpha.toFixed(2));
+          put(slashEl, "d", dSlash);
+          put(slashEl, "opacity", slashAlpha.toFixed(2));
         } else {
-          slashEl.setAttribute("opacity", "0");
+          put(slashEl, "opacity", "0");
         }
       }
 
       const dropAlpha = reduced ? 0 : Math.min(0.9, Math.max(0, (activeEnergy - 0.14) * 1.2)) * edgeTaper;
       if (drop1El) {
-        drop1El.setAttribute("cx", Math.min(99, baseX + 2.8 + activeEnergy * 3.8).toFixed(2));
-        drop1El.setAttribute("cy", (13 + Math.sin(ph * 2.5) * 5.5).toFixed(2));
-        drop1El.setAttribute("r", (1.15 + activeEnergy * 0.68).toFixed(2));
-        drop1El.setAttribute("opacity", dropAlpha.toFixed(2));
+        put(drop1El, "cx", Math.min(99, baseX + 2.8 + activeEnergy * 3.8).toFixed(2));
+        put(drop1El, "cy", (13 + Math.sin(ph * 2.5) * 5.5).toFixed(2));
+        put(drop1El, "r", (1.15 + activeEnergy * 0.68).toFixed(2));
+        put(drop1El, "opacity", dropAlpha.toFixed(2));
       }
       if (drop2El) {
-        drop2El.setAttribute("cx", Math.min(99, baseX + 2.0 + activeEnergy * 2.9).toFixed(2));
-        drop2El.setAttribute("cy", (31 + Math.cos(ph * 2.1) * 5.5).toFixed(2));
-        drop2El.setAttribute("r", (0.95 + activeEnergy * 0.54).toFixed(2));
-        drop2El.setAttribute("opacity", (dropAlpha * 0.78).toFixed(2));
+        put(drop2El, "cx", Math.min(99, baseX + 2.0 + activeEnergy * 2.9).toFixed(2));
+        put(drop2El, "cy", (31 + Math.cos(ph * 2.1) * 5.5).toFixed(2));
+        put(drop2El, "r", (0.95 + activeEnergy * 0.54).toFixed(2));
+        put(drop2El, "opacity", (dropAlpha * 0.78).toFixed(2));
       }
 
       if (submergedEl) {
@@ -1080,6 +1090,7 @@ export default function DeltaNavbar({
     };
 
     const checkOverlap = () => {
+      cancelAnimationFrame(rafId);
       rafId = 0;
       const header = headerRef.current;
       const stage = document.querySelector<HTMLElement>("#projects .radial-carousel-stage");
@@ -1136,8 +1147,10 @@ export default function DeltaNavbar({
       }
     };
 
+    // Cards can only touch the bar while the deck is at the top of the window.
+    let deckNear = false;
     const scheduleCheck = () => {
-      if (!rafId) rafId = requestAnimationFrame(checkOverlap);
+      if (deckNear && !rafId) rafId = requestAnimationFrame(checkOverlap);
     };
     const onResize = () => {
       restingX.left = null;
@@ -1146,8 +1159,10 @@ export default function DeltaNavbar({
       scheduleCheck();
     };
 
+    // On a scroll step the page is already laid out, so the cards can be measured there and then.
+    const onScroll = () => { if (deckNear) checkOverlap(); };
     checkOverlap();
-    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("wheel", scheduleCheck, { passive: true });
     window.addEventListener("pointerup", scheduleCheck, { passive: true });
@@ -1158,10 +1173,16 @@ export default function DeltaNavbar({
     };
     stageEl?.addEventListener("pointermove", onStagePointerMove, { passive: true });
     stageEl?.addEventListener("radial-deck-compact", scheduleCheck);
+    const sight = new IntersectionObserver(([entry]) => {
+      deckNear = entry.isIntersecting;
+      if (!rafId) rafId = requestAnimationFrame(checkOverlap);
+    }, { rootMargin: "0px 0px -55% 0px" });
+    if (stageEl) sight.observe(stageEl);
 
     return () => {
+      sight.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("wheel", scheduleCheck);
       window.removeEventListener("pointerup", scheduleCheck);
@@ -1172,7 +1193,6 @@ export default function DeltaNavbar({
   }, [currentPage, introPhase, mobileOpen]);
 
   // Scroll-velocity inertia physics: pure 2D GPU translateY avoids re-rasterizing fixed backdrop-filter blur
-  const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, { stiffness: 140, damping: 24, mass: 0.65 });
   const noticeOffset = useTransform(scrollY, [0, 54], ["54px", "0px"]);

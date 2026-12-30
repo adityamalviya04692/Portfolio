@@ -162,13 +162,17 @@ function VerticalBeadString({
     let rafId = 0;
     let phase = 0;
     let last = performance.now();
+    let H = window.innerHeight;
+    let resting = false; // out of sight
+    const size = new ResizeObserver(([entry]) => { H = entry.contentRect.height || window.innerHeight; });
+    const sight = new IntersectionObserver(([entry]) => { resting = !entry.isIntersecting; });
+    if (stageRef.current) { size.observe(stageRef.current); sight.observe(stageRef.current); }
 
     const tick = (now: number) => {
       const dt = Math.min(48, now - last);
       last = now;
       const el = stageRef.current;
-      if (el) {
-        const H = el.clientHeight || window.innerHeight;
+      if (el && !resting) {
         const count = items.length;
         const spacing = 74; // sleek vertical spacing for frameless logo lockups
         const totalSpan = Math.max(H + 140, count * spacing);
@@ -190,7 +194,11 @@ function VerticalBeadString({
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      size.disconnect();
+      sight.disconnect();
+    };
   }, [items, reduced]);
 
   const enterY = direction >= 0 ? -260 : 260;
@@ -428,6 +436,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         city = await createCity(canvas, assetUrl("assets/city/"), isDark(), loading.signal, (done) => updatePrewarmTask("city", 0.1 + done * 0.85));
         if (loading.signal.aborted) return city.dispose();
         canvas.classList.remove("is-still");
+        // The first picture is the slow one, so it is drawn while the curtain is still down.
+        city.draw(performance.now(), { dark: isDark(), iris: 0, mouseX: 0, mouseY: 0 });
         otherThemeRef.current = () => { void city?.load(!isDark()).catch(() => {}); };
         if (introPhaseRef.current === "complete") otherThemeRef.current();
       } catch (error) {
@@ -473,27 +483,26 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let sectionTop = 0;
     let sectionTravel = 1;
     let sectionWidth = 0;
+    // Measured when the page is laid out, so drawing never has to wait for a layout.
     const measureSection = () => {
-      sectionTop = section.getBoundingClientRect().top + window.scrollY;
-      sectionTravel = Math.max(1, section.offsetHeight - (section.firstElementChild?.clientHeight ?? window.innerHeight));
+      const box = section.getBoundingClientRect();
+      sectionTop = box.top + window.scrollY;
+      sectionTravel = Math.max(1, compact ? section.offsetHeight - (section.firstElementChild?.clientHeight ?? window.innerHeight) : box.height - window.innerHeight);
       sectionWidth = arcStage.clientWidth;
     };
-    const layoutObserver = compact ? new ResizeObserver(measureSection) : undefined;
-    layoutObserver?.observe(document.body);
-    layoutObserver?.observe(section);
-    if (compact) measureSection();
+    const layoutObserver = new ResizeObserver(measureSection);
+    layoutObserver.observe(document.body);
+    layoutObserver.observe(section);
+    window.addEventListener("resize", measureSection);
+    measureSection();
     const render = (now: number) => {
       const dt = Math.max(0, Math.min(48, now - lastFrame));
       lastFrame = now;
 
-      const rect = compact ? null : section.getBoundingClientRect();
-
       smoothScrollVel += (rawScrollVel - smoothScrollVel) * 0.12;
       rawScrollVel *= 0.86;
 
-      const targetP = rect
-        ? clamp(-rect.top / Math.max(1, rect.height - window.innerHeight))
-        : clamp((window.scrollY - sectionTop) / sectionTravel);
+      const targetP = clamp((lastScrollY - sectionTop) / sectionTravel);
       smoothP += (targetP - smoothP) * 0.14;
 
       smoothMX += (mouseX - smoothMX) * 0.06;
@@ -536,7 +545,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       arcStage.style.transform = `translate3d(0, ${((1 - arcVis) * 32).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * arcVis).toFixed(4)})`;
       arcStage.style.pointerEvents = arcVis > 0.5 ? "auto" : "none";
 
-      const W = (compact ? sectionWidth : arcStage.clientWidth) || window.innerWidth;
+      const W = sectionWidth || window.innerWidth;
       // Generous span for big 66px icons so every badge has crisp breathing room
       const span = Math.max(W * 1.38, 1780);
 
@@ -576,7 +585,10 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     // Tight 80px margin so #skills consumes 0% CPU while the user is in #about scrolling the numbers
     const cityVisibility = new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
-      if (nearby && compact) measureSection();
+      if (nearby) {
+        measureSection();
+        lastScrollY = window.scrollY;
+      }
       sectionVisibleRef.current = nearby;
       syncFrames();
     }, { rootMargin: "80px" });
@@ -588,7 +600,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       cancelAnimationFrame(rafId);
       otherThemeRef.current = null;
       mapSize.disconnect();
-      layoutObserver?.disconnect();
+      layoutObserver.disconnect();
+      window.removeEventListener("resize", measureSection);
       loading.abort();
       canvas?.removeEventListener("webglcontextlost", onLost);
       canvas?.removeEventListener("webglcontextrestored", onRestored);

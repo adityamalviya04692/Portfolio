@@ -91,12 +91,23 @@ export default function PortfolioCursor() {
         if (wasScrolling) triggerPop();
       }
     };
+    // The library frees a button that was scrolled away from under the pointer. It looks for one on
+    // every scroll step, which takes longer than the scrolling: only a button that holds the cursor
+    // matters, and eight times a second is enough.
+    let letGo = () => {};
+    let letGoAt = 0;
     const onScroll = () => {
       if (!cursor) return;
-      setScrolling(true);
+      const now = performance.now();
+      if (!scrollHideTimer || (now - letGoAt > 125 && cursor.classList.contains("block-active"))) {
+        letGoAt = now;
+        letGo();
+      }
+      if (!scrollHideTimer) setScrolling(true);
       window.clearTimeout(scrollHideTimer);
       scrollHideTimer = window.setTimeout(() => {
         scrollHideTimer = 0;
+        letGo();
         setScrolling(false);
       }, 180);
     };
@@ -148,6 +159,11 @@ export default function PortfolioCursor() {
       }
       if (!cursor) {
         document.querySelectorAll(controls).forEach(tag);
+        const listen = window.addEventListener;
+        window.addEventListener = (type: string, run: EventListenerOrEventListenerObject, how?: boolean | AddEventListenerOptions) => {
+          if (type === "scroll") letGo = run as () => void;
+          else listen.call(window, type, run, how);
+        };
         initCursor({
           className: "portfolio-cursor", adsorptionStrength: 2, blockPadding: 2,
           normalStyle: normal, textStyle: surfaces.text,
@@ -156,6 +172,7 @@ export default function PortfolioCursor() {
           mouseDownStyle: { scale: 0.78, background: "#ed88386b" },
           enableLighting: true, enableMouseDownEffect: true,
         });
+        window.addEventListener = listen;
         cursor = document.querySelector(".portfolio-cursor");
         if (!cursor) return;
         window.dispatchEvent(new MouseEvent("mousemove", { clientX: event.clientX, clientY: event.clientY }));

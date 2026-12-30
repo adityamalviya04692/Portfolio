@@ -3378,10 +3378,11 @@ html[data-motion="off"] .showcase-film-preview .showcase-film-play { transform: 
   opacity: 0;
 }
 .ld-pipeline {
-  transition: opacity 0.45s ease;
+  transition: opacity 0.45s ease, visibility 0.45s;
 }
 .ld-onscreen .ld-pipeline {
   opacity: 0;
+  visibility: hidden;
 }
 /* The steam follows the mug: gone while he is drinking from it. */
 [data-act="sip"] .ld-steam-air {
@@ -3726,7 +3727,8 @@ html[data-theme="dark"] .hero-bottom > a {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  visibility: hidden; /* by day the browser need not blend them in at all */
+  transition: opacity 1.4s ease, visibility 1.4s;
 }
 .ld-night {
   /* Blue twilight rather than black: the whole room stays readable, the lamp and
@@ -3754,6 +3756,7 @@ html[data-theme="dark"] .hero-bottom > a {
 html[data-theme="dark"] .ld-night,
 html[data-theme="dark"] .ld-night-light {
   opacity: 1;
+  visibility: visible;
 }
 html[data-theme="dark"] .living-desk {
   mix-blend-mode: normal;
@@ -3769,10 +3772,12 @@ html[data-theme="dark"] .ld-room {
 }
 .ld-nightonly {
   opacity: 0;
-  transition: opacity 1.6s ease 0.3s;
+  visibility: hidden;
+  transition: opacity 1.6s ease 0.3s, visibility 1.6s 0.3s;
 }
 html[data-theme="dark"] .ld-nightonly {
   opacity: 1;
+  visibility: visible;
 }
 .ld-moonlight {
   mix-blend-mode: screen;
@@ -3800,6 +3805,25 @@ html[data-theme="dark"] .ld-nightonly {
 html[data-theme="dark"] .ld-lamp {
   animation-name: ld-lamp-night;
 }
+/* The browser works on an endless animation even where nobody can see it: the night's lights rest by
+   day, and everything rests in a part of the page that is out of sight (set in App.tsx). */
+html:not([data-theme="dark"]) :is(.ld-bulb, .ld-mote),
+.ld-onscreen .ld-pulse,
+[data-away] :is(
+  .ld-bulb, .ld-mote, .ld-steam, .ld-led, .ld-lamp, .ld-pulse, .ld-breeze, .ld-bob, .ld-wiggle, .ld-tap,
+  .ld-torso, .ld-head, .ld-hand, .role-sticker, .scene-note, .hero-bottom > a, .data-engineer-bars i,
+  .moriveda-caret, .footer-ring-wheel
+),
+[data-away] :is(.ld-ask, .fms-arrow-key)::before,
+[data-away] :is(.ld-ask, .fms-arrow-key)::after {
+  animation-play-state: paused !important;
+}
+/* Parts more than a window or so away are not laid out, drawn or kept in memory at all. Their size is
+   remembered, so the page keeps its length, and search and the Tab key still find what is in them. */
+.spaces-home main > :is(section, .hero-scroll) { contain-intrinsic-height: auto 900px; }
+.spaces-home main > :is(section, .hero-scroll)[data-away] { content-visibility: auto; }
+/* The home page waits beside the content page exactly as it was left, without costing anything there. */
+.spaces-home.is-parked > * { content-visibility: hidden; }
 @keyframes ld-lamp-night {
   0%, 100% { opacity: 0.8; }
   50% { opacity: 1; }

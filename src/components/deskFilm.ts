@@ -333,15 +333,18 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
   gl.uniform1i(at.film0, 0);
   gl.uniform1i(at.film1, 1);
   gl.uniform1i(at.ways, 2);
-  const waysPicture = new Image();
-  waysPicture.onload = () => {
-    if (gl.isContextLost()) return;
-    gl.activeTexture(gl.TEXTURE2);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, waysPicture);
-    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
-  };
-  waysPicture.src = waysUrl;
+  // As a bitmap it is decoded in the background; as an image the page would stand still for it.
+  fetch(waysUrl)
+    .then((file) => file.blob())
+    .then((file) => createImageBitmap(file, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
+    .then((picture) => {
+      if (!gl.isContextLost()) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+      }
+      picture.close();
+    })
+    .catch(() => {});
 
   const files = new Map<Clip, string>(); // downloaded clips, as blob URLs
   const abort = new AbortController();

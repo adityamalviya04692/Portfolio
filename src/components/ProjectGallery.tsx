@@ -401,8 +401,18 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     };
 
     applyVisuals(physRef.current.progress);
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    // The deck rests while it is out of sight.
+    const sight = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(rafId);
+      if (!entry.isIntersecting) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }, { rootMargin: "200px 0px" });
+    if (stageRef.current) sight.observe(stageRef.current);
+    return () => {
+      sight.disconnect();
+      cancelAnimationFrame(rafId);
+    };
   }, [applyVisuals, reduced]);
 
   // Dynamic scroll-velocity orbit: spins only while entering or leaving #projects,

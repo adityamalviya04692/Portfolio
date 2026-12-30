@@ -8,7 +8,10 @@ export const EDGE = { x: SPAN / 2 + 0.4, back: SPAN / 4 / Math.sin(ELEVATION) + 
 export const seen = (x: number, z: number) => Math.abs(x) < EDGE.x && z > -EDGE.back && z < EDGE.front;
 
 export type Point = [number, number];
-export type Path = { points: Point[]; at: number[]; length: number };
+/** `gap` is the longest step between two points. */
+export type Path = { points: Point[]; at: number[]; length: number; gap: number };
+/** Many times faster than Math.hypot, and these run by the hundred thousand while the page opens. */
+export const far = (x: number, z: number) => Math.sqrt(x * x + z * z);
 
 /** A smooth line through the given corners, measured along its length. */
 export function path(corners: Point[], step = 0.12): Path {
@@ -27,8 +30,9 @@ export function path(corners: Point[], step = 0.12): Path {
 /** The same for points that are already close together. */
 export function trace(points: Point[]): Path {
   const at = [0];
-  for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
-  return { points, at, length: at[at.length - 1] };
+  let gap = 0;
+  for (let i = 1; i < points.length; i++) { at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])); gap = Math.max(gap, at[i] - at[i - 1]); }
+  return { points, at, length: at[at.length - 1], gap };
 }
 /** Position and direction a given distance along: [x, z, dx, dz]. */
 export function along(p: Path, s: number): [number, number, number, number] {
@@ -43,8 +47,10 @@ export function crossings(a: Path, b: Path) {
   for (let i = 1; i < a.points.length; i++) {
     const [x1, z1] = a.points[i - 1], [x2, z2] = a.points[i], dx = x2 - x1, dz = z2 - z1;
     for (let j = 1; j < b.points.length; j++) {
-      const [x3, z3] = b.points[j - 1], [x4, z4] = b.points[j];
-      if (Math.abs(x3 - x1) > 1 || Math.abs(z3 - z1) > 1) continue;
+      const [x3, z3] = b.points[j - 1], away = Math.max(Math.abs(x3 - x1), Math.abs(z3 - z1)) - 1;
+      // The next points are too far off as well: pass them over.
+      if (away > 0) { j += Math.max(0, Math.ceil(away / b.gap - 1e-6) - 1); continue; }
+      const [x4, z4] = b.points[j];
       const ex = x4 - x3, ez = z4 - z3, d = dx * ez - dz * ex;
       if (!d) continue;
       const t = ((x3 - x1) * ez - (z3 - z1) * ex) / d, u = ((x3 - x1) * dz - (z3 - z1) * dx) / d;

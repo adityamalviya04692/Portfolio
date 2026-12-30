@@ -82,8 +82,12 @@ export default function LiquidTop({
           ? requestAnimationFrame(paint)
           : 0;
     }
+    let range = 0;
+    function measure() {
+      range = document.documentElement.scrollHeight - innerHeight;
+      update();
+    }
     function update() {
-      const range = document.documentElement.scrollHeight - innerHeight;
       const next = range > 0 ? Math.min(1, Math.max(0, scrollY / range)) : 0;
       visible = scrollY > (visible ? 68 : 160);
       el.classList.toggle("shown", visible);
@@ -92,18 +96,18 @@ export default function LiquidTop({
       target = next;
       if (!frame) frame = requestAnimationFrame(paint);
     }
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     el.addEventListener("pointerenter", ripple);
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    update();
+    window.addEventListener("resize", measure);
+    measure();
     return () => {
       observer.disconnect();
       el.removeEventListener("pointerenter", ripple);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
     };
   }, [reduced]);
   return (

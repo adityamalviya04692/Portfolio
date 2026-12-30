@@ -105,6 +105,9 @@ async function picture(url: string, signal: AbortSignal) {
   return createImageBitmap(await response.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
 }
 
+/** The next moment the page has nothing better to do. */
+const spare = () => new Promise<void>((go) => { if ("requestIdleCallback" in window) requestIdleCallback(() => go(), { timeout: 400 }); else setTimeout(go, 24); });
+
 export type City = {
   draw(now: number, state: { dark: boolean; iris: number; mouseX: number; mouseY: number }): void;
   /** Fetches the picture for a theme ahead of its first use. */
@@ -137,21 +140,33 @@ export async function createCity(canvas: HTMLCanvasElement, base: string, dark: 
   const ground = program(GROUND_VERT, GROUND_FRAG), movers = program(MOVER_VERT, MOVER_FRAG), shades = program(SHADE_VERT, SHADE_FRAG);
 
   const textures: WebGLTexture[] = [];
-  const upload = (unit: number, image: ImageBitmap, smooth: boolean) => {
-    gl.activeTexture(gl.TEXTURE0 + unit); const t = gl.createTexture()!; textures.push(t); gl.bindTexture(gl.TEXTURE_2D, t);
+  const upload = async (unit: number, image: ImageBitmap, smooth: boolean, gently = false) => {
+    const t = gl.createTexture()!, hold = () => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+    textures.push(t); hold();
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); image.close();
+    if (gently) {
+      // A strip at a time between frames: in one go this holds up a slow machine for half a second.
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, image.width, image.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (let y = 0; y < image.height; y += 128) {
+        const strip = await createImageBitmap(image, 0, y, image.width, Math.min(128, image.height - y), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+        await spare();
+        if (signal.aborted || gl.isContextLost()) return;
+        hold(); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, strip); strip.close();
+      }
+      await spare(); hold();
+    } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    image.close();
     if (smooth) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR_MIPMAP_LINEAR : gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
     for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
   };
-  upload(0, heights, false); upload(dark ? 2 : 1, first, true);
+  void upload(0, heights, false); void upload(dark ? 2 : 1, first, true);
   const pictures: Partial<Record<"light" | "dark", Promise<void>>> = { [dark ? "dark" : "light"]: Promise.resolve() };
   const ready = { light: !dark, dark };
   const load = (want: boolean) => {
     const name = want ? "dark" : "light";
-    return (pictures[name] ??= picture(`${base}city-${name}.webp`, signal).then((image) => { upload(want ? 2 : 1, image, true); ready[name] = true; }).catch((error) => { delete pictures[name]; if (!signal.aborted) throw error; }));
+    return (pictures[name] ??= picture(`${base}city-${name}.webp`, signal).then((image) => upload(want ? 2 : 1, image, true, true)).then(() => { ready[name] = true; }).catch((error) => { delete pictures[name]; if (!signal.aborted) throw error; }));
   };
 
   // Models: a small header, packed corners, then triangles.
@@ -171,12 +186,15 @@ export async function createCity(canvas: HTMLCanvasElement, base: string, dark: 
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   step(0);
 
+  let W = canvas.clientWidth, H = canvas.clientHeight;
+  const fit = new ResizeObserver(() => { W = canvas.clientWidth; H = canvas.clientHeight; });
+  fit.observe(canvas);
+
   let night = dark ? 1 : 0, last = 0, slow = 0, sharp = 1.5;
   return {
     load,
-    dispose() { for (const t of textures) gl.deleteTexture(t); },
+    dispose() { fit.disconnect(); for (const t of textures) gl.deleteTexture(t); },
     draw(now, { dark: wantDark, iris, mouseX, mouseY }) {
-      const W = canvas.clientWidth, H = canvas.clientHeight;
       if (!W || !H || gl.isContextLost()) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       // A machine that cannot keep up gets a softer picture instead of a stutter.

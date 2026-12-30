@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type RefObject } from "react";
 import { AnimatePresence, cancelFrame, frame, motion } from "framer-motion";
 import Lenis from "lenis";
 import {
@@ -161,6 +161,75 @@ function SkillsSection() {
     <section id="skills" className="skills-showcase" ref={sectionRef} data-reduced="false" aria-label="Skills and capabilities">
       <SkillsShowcase sectionRef={sectionRef} />
     </section>
+  );
+}
+
+/** The navigation bar follows the section on screen by itself, so the page need not render again for it. */
+function SectionNavbar({ phase, ...bar }: Omit<ComponentProps<typeof DeltaNavbar>, "active" | "onBlue"> & { phase: RefObject<string> }) {
+  const { currentPage } = bar;
+  const [active, setActive] = useState("home");
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  useEffect(() => {
+    if (currentPage !== "home") return;
+    const sections = [
+      ...document.querySelectorAll<HTMLElement>("main section[id]"),
+    ];
+    // Cache section document tops off the scroll path so scrolling triggers zero reflows
+    let sectionTops: Array<{ id: string; top: number }> = [];
+    let threshold = window.innerHeight * 0.35;
+    let maxScroll = 0;
+    const measureSections = () => {
+      if (phase.current !== "idle") return;
+      const y = window.scrollY;
+      threshold = window.innerHeight * 0.35;
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      sectionTops = sections.map((s) => ({
+        id: s.id,
+        top: s.getBoundingClientRect().top + y,
+      }));
+    };
+    measureSections();
+    let lastActive = activeRef.current;
+    const update = () => {
+      if (phase.current !== "idle" || sectionTops.length === 0) return;
+      const y = window.scrollY;
+      const probe = y + threshold;
+      let current = "home";
+      for (let i = 0; i < sectionTops.length; i++) {
+        if (sectionTops[i].top <= probe) current = sectionTops[i].id;
+      }
+      if (y >= maxScroll - 4 && sectionTops.length > 0) {
+        current = sectionTops[sectionTops.length - 1].id;
+      }
+      if (current !== lastActive) {
+        lastActive = current;
+        setActive(current);
+      }
+    };
+    const onLayout = () => {
+      measureSections();
+      update();
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLayout) : null;
+    ro?.observe(document.body);
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", onLayout, { passive: true });
+    window.addEventListener("load", onLayout, { passive: true });
+    update();
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", onLayout);
+      window.removeEventListener("load", onLayout);
+    };
+  }, [currentPage]);
+  return (
+    <DeltaNavbar
+      {...bar}
+      active={active === "skills" || active === "education" ? "about" : active}
+      onBlue={currentPage === "home" && ["about", "education", "experience", "contact"].includes(active)}
+    />
   );
 }
 
@@ -430,12 +499,9 @@ function Portfolio() {
     const timer = window.setTimeout(() => setActiveResearchNote(null), 3200);
     return () => window.clearTimeout(timer);
   }, [activeResearchNote]);
-  const [active, setActive] = useState("home"),
-    [copied, setCopied] = useState(false),
+  const [copied, setCopied] = useState(false),
     [caseOpen, setCaseOpen] = useState(false),
     [readerOpen, setReaderOpen] = useState(false);
-  const activeRef = useRef(active);
-  activeRef.current = active;
   const dialog = useRef<HTMLDialogElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
   const canReturn = introPhase === "complete" && currentPage === "home" && transitionPhase === "idle" && !caseOpen && !videoProject && !readerOpen;
@@ -501,63 +567,30 @@ function Portfolio() {
         window.scrollTo({ top: 0, behavior: "instant" });
       }
     });
-    const sections = [
-      ...document.querySelectorAll<HTMLElement>("main section[id]"),
-    ];
-    // Cache section document tops off the scroll path so scrolling triggers zero reflows
-    let sectionTops: Array<{ id: string; top: number }> = [];
-    let threshold = window.innerHeight * 0.35;
-    const measureSections = () => {
-      if (transitionPhaseRef.current !== "idle") return;
-      const y = window.scrollY;
-      threshold = window.innerHeight * 0.35;
-      sectionTops = sections.map((s) => ({
-        id: s.id,
-        top: s.getBoundingClientRect().top + y,
-      }));
-    };
-    measureSections();
-    let scheduled = 0;
-    let lastActive = activeRef.current;
-    const update = () => {
-      scheduled = 0;
-      if (transitionPhaseRef.current !== "idle" || sectionTops.length === 0) return;
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const probe = window.scrollY + threshold;
-      let current = "home";
-      for (let i = 0; i < sectionTops.length; i++) {
-        if (sectionTops[i].top <= probe) current = sectionTops[i].id;
-      }
-      if (window.scrollY >= maxScroll - 4 && sectionTops.length > 0) {
-        current = sectionTops[sectionTops.length - 1].id;
-      }
-      if (current !== lastActive) {
-        lastActive = current;
-        setActive(current);
-      }
-    };
-    const schedule = () => {
-      if (!scheduled) scheduled = requestAnimationFrame(update);
-    };
-    const onLayout = () => {
-      measureSections();
-      schedule();
-    };
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onLayout) : null;
-    ro?.observe(document.body);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", onLayout, { passive: true });
-    window.addEventListener("load", onLayout, { passive: true });
-    update();
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", onLayout);
-      window.removeEventListener("load", onLayout);
-      cancelAnimationFrame(frame);
-      cancelAnimationFrame(scheduled);
-    };
+    return () => cancelAnimationFrame(frame);
   }, [currentPage]);
+
+  // Endless motion rests while its part of the page is out of sight ([data-away] in index.css).
+  useEffect(() => {
+    if (currentPage !== "home") return;
+    const sight = new IntersectionObserver(
+      (parts) => parts.forEach(({ target, isIntersecting }) => target.toggleAttribute("data-away", !isIntersecting)),
+      { rootMargin: "120px 0px" },
+    );
+    const parts = document.querySelectorAll(".spaces-home main > *");
+    parts.forEach((part) => sight.observe(part));
+    // At a new window size the parts out of sight are laid out once more, so that the page has its true length.
+    const onResize = () => parts.forEach((part) => {
+      part.removeAttribute("data-away");
+      sight.unobserve(part);
+      sight.observe(part);
+    });
+    window.addEventListener("resize", onResize);
+    return () => {
+      sight.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [currentPage, reduced]);
 
   useEffect(() => {
     if (caseOpen) {
@@ -594,10 +627,9 @@ function Portfolio() {
       <PortfolioCursor />
       <HeadingRipples />
       {canReturn && <LiquidTop reduced={reduced} onTop={returnHome} />}
-      <DeltaNavbar
-        active={active === "skills" || active === "education" ? "about" : active}
+      <SectionNavbar
+        phase={transitionPhaseRef}
         email={email}
-        onBlue={currentPage === "home" && ["about", "education", "experience", "contact"].includes(active)}
         currentPage={currentPage}
         isTransitioning={transitionPhase !== "idle"}
         onNavigatePage={navigatePage}

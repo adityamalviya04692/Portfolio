@@ -240,11 +240,12 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
     let sloshVel = 0;
     let waveEnergy = 0;
 
+    // Read while the page is laid out (on scroll), never between the drawing of a frame.
+    let hostTop = hostEl.getBoundingClientRect().top;
     const computeScrollTargets = () => {
-      const rect = hostEl.getBoundingClientRect();
       const vh = window.innerHeight || 900;
       // 0 when seam enters bottom of viewport -> 1 when seam exits top of viewport
-      const viewPos = Math.max(0, Math.min(1, (vh - rect.top) / vh));
+      const viewPos = Math.max(0, Math.min(1, (vh - hostTop) / vh));
 
       if (edge === "top") {
         // Approaching Contact from Freelance:
@@ -316,6 +317,7 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
       const dy = y - lastScrollY;
       lastScrollY = y;
       if (!inView) return;
+      hostTop = hostEl.getBoundingClientRect().top;
 
       const clampedDy = Math.max(-160, Math.min(160, dy));
       const absDy = Math.abs(clampedDy);
@@ -333,6 +335,7 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
       ([entry]) => {
         inView = entry.isIntersecting;
         if (inView) {
+          hostTop = entry.boundingClientRect.top;
           const { targetSurge, targetPeakX } = computeScrollTargets();
           surge = targetSurge;
           peakX = targetPeakX;

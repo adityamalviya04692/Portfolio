@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDown, ArrowLeft, ArrowUpRight, Check, Copy, Github, Linkedin, Mail, X } from "lucide-react";
 import data from "../data/portfolio.json";
@@ -95,6 +95,31 @@ function MorivedaTypewriter({ reduced }: { reduced: boolean }) {
   );
 }
 
+/** Changes with every step of the scroll, so it keeps its state to itself: the page stays as it is. */
+function StageTelemetry({ report }: { report: MutableRefObject<(telemetry: MonitorStageTelemetry) => void> }) {
+  const [telemetry, setTelemetry] = useState<MonitorStageTelemetry>({
+    phase: "Screen Full",
+    scale: "2.45×",
+    progress: 0,
+    direction: "down",
+  });
+  useLayoutEffect(() => {
+    report.current = setTelemetry;
+  }, [report]);
+  return (
+    <>
+      <div className="draft-dock-top">
+        <span className="draft-dock-dot" />
+        <strong>{telemetry.phase}</strong>
+        <span className="draft-dock-scale">{telemetry.scale}</span>
+      </div>
+      <div className="draft-dock-bar">
+        <i style={{ width: `${telemetry.progress.toFixed(1)}%` }} />
+      </div>
+    </>
+  );
+}
+
 export default function FreelanceSavviaDraft({
   onBackToPortfolio,
 }: {
@@ -106,12 +131,7 @@ export default function FreelanceSavviaDraft({
   const [caseOpen, setCaseOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [activeNav, setActiveNav] = useState("freelance");
-  const [telemetry, setTelemetry] = useState<MonitorStageTelemetry>({
-    phase: "Screen Full",
-    scale: "2.45×",
-    progress: 0,
-    direction: "down",
-  });
+  const report = useRef<(telemetry: MonitorStageTelemetry) => void>(() => {});
 
   // Immediately clear MotionSystem prewarm curtain on the draft route
   useEffect(() => {
@@ -224,7 +244,7 @@ export default function FreelanceSavviaDraft({
           <FreelanceMonitorStage
             reduced={reduced}
             stageRef={stageRef}
-            onTelemetry={setTelemetry}
+            onTelemetry={(telemetry) => report.current(telemetry)}
             header={
               <div className="integrated-freelance-heading section-heading">
                 <div>
@@ -448,14 +468,7 @@ export default function FreelanceSavviaDraft({
 
       {/* Unobtrusive floating draft switcher & live stage telemetry */}
       <aside className="draft-floating-dock" aria-label="Freelance integration draft controls">
-        <div className="draft-dock-top">
-          <span className="draft-dock-dot" />
-          <strong>{telemetry.phase}</strong>
-          <span className="draft-dock-scale">{telemetry.scale}</span>
-        </div>
-        <div className="draft-dock-bar">
-          <i style={{ width: `${telemetry.progress.toFixed(1)}%` }} />
-        </div>
+        <StageTelemetry report={report} />
         <div className="draft-dock-actions">
           <button type="button" onClick={() => jumpStage("screen")}>Screen</button>
           <button type="button" onClick={() => jumpStage("desk")}>Desk</button>

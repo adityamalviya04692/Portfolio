@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { motion } from "framer-motion";
 import entries from "../data/experience.json";
 import { RippleWord } from "./HeadingRipples";
@@ -206,6 +206,98 @@ const dateLeadIns = [
   ["January 2022", "2021"],
 ] as const;
 
+/** One project. Rendered again only when something about it changes, not when another one is reached. */
+const ExperienceEntry = memo(function ExperienceEntry({ entry, index, label, last, reached, turned, reduced, segments, onTurned }: {
+  entry: (typeof entries)[number];
+  index: number;
+  label: string;
+  last: boolean;
+  reached: boolean;
+  turned: boolean;
+  reduced: boolean;
+  segments: MutableRefObject<Array<HTMLSpanElement | null>>;
+  onTurned: (index: number) => void;
+}) {
+  return (
+    <article
+      className="experience-entry"
+      onFocus={(event) => event.currentTarget.classList.add("is-shown")}
+    >
+      {/* Sequenced vertical timeline line that begins flowing downward right after the calendar pages turn */}
+      <span
+        ref={(el) => {
+          segments.current[index] = el;
+        }}
+        className={`experience-rail-segment ${turned || reduced ? "is-unlocked" : ""} ${
+          last ? "is-last" : ""
+        }`}
+        aria-hidden="true"
+      />
+
+      <CalendarDateBadge
+        label={label}
+        leadIn={dateLeadIns[index]}
+        reached={reached}
+        reduced={reduced}
+        onPagesTurned={() => onTurned(index)}
+      />
+
+      <div className="experience-entry-copy">
+        <div className="experience-project-heading">
+          <img
+            className={`experience-project-logo logo-${entry.logoAlt.toLowerCase().replace(/ /g, "-")}`}
+            src={asset(entry.logo)}
+            alt={entry.logoAlt}
+          />
+          <BouncyPeriodHeading title={entry.title} active={reached} reduced={reduced} />
+        </div>
+        <motion.p
+          className="experience-project-account"
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={reached || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 112, damping: 20, mass: 1.0, delay: 0.36 }}
+        >
+          {entry.account}
+          <motion.span
+            className="exp-sub-period"
+            aria-hidden="true"
+            initial={reduced ? false : { y: -12, scale: 0.5, opacity: 0 }}
+            animate={reached || reduced ? { y: [-12, 1, -4, 0], scale: 1, opacity: 1 } : { opacity: 0 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.85, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
+          >
+            .
+          </motion.span>
+        </motion.p>
+        <motion.p
+          className="experience-project-role"
+          initial={reduced ? false : { opacity: 0, y: 14 }}
+          animate={reached || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 108, damping: 20, mass: 1.0, delay: 0.52 }}
+        >
+          {entry.role}
+        </motion.p>
+        <motion.p
+          initial={reduced ? false : { opacity: 0, y: 16 }}
+          animate={reached || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 104, damping: 21, mass: 1.0, delay: 0.68 }}
+        >
+          {entry.summary}
+        </motion.p>
+        <Accordion title="View contributions">
+          <ul>
+            {entry.contributions.map((contribution) => (
+              <li key={contribution}>{contribution}</li>
+            ))}
+          </ul>
+        </Accordion>
+      </div>
+      <div className="experience-entry-visual">
+        <img src={asset(entry.image)} alt={entry.imageAlt} width="1200" height="770" loading="eager" decoding="async" />
+      </div>
+    </article>
+  );
+});
+
 const ExperienceTimeline = memo(function ExperienceTimeline() {
   const timeline = useRef<HTMLDivElement>(null);
   const segmentRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -257,9 +349,11 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
 
     let inViewport = false;
     let railHeight = 0;
+    let railTop = 0; // in the window
     let rowTops: number[] = rows.map(() => 0);
     const measureMetrics = () => {
       railHeight = rail.offsetHeight;
+      railTop = rail.getBoundingClientRect().top;
       rowTops = rows.map((row) => row.offsetTop);
     };
     measureMetrics();
@@ -268,9 +362,8 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
     const lastSegProgress = rows.map(() => "");
     const drawRail = () => {
       frame = 0;
-      const top = rail.getBoundingClientRect().top;
       const height = railHeight;
-      const distance = Math.max(0, Math.min(height, window.innerHeight * 0.78 - top));
+      const distance = Math.max(0, Math.min(height, window.innerHeight * 0.78 - railTop));
       let count = 0;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
@@ -305,6 +398,7 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
 
     const onScroll = () => {
       if (!inViewport) return;
+      railTop = rail.getBoundingClientRect().top;
       if (!frame) frame = requestAnimationFrame(drawRail);
     };
 
@@ -368,83 +462,18 @@ const ExperienceTimeline = memo(function ExperienceTimeline() {
         </div>
         <div className="experience-timeline" ref={timeline}>
           {entries.map((entry, index) => (
-            <article
-              className="experience-entry"
+            <ExperienceEntry
               key={entry.title}
-              onFocus={(event) => event.currentTarget.classList.add("is-shown")}
-            >
-              {/* Sequenced vertical timeline line that begins flowing downward right after the calendar pages turn */}
-              <span
-                ref={(el) => {
-                  segmentRefs.current[index] = el;
-                }}
-                className={`experience-rail-segment ${turnedFlags[index] || reduced ? "is-unlocked" : ""} ${
-                  index === entries.length - 1 ? "is-last" : ""
-                }`}
-                aria-hidden="true"
-              />
-
-              <CalendarDateBadge
-                label={index === 0 ? `${today} · Present` : entry.period}
-                leadIn={dateLeadIns[index]}
-                reached={index < reachedCount}
-                reduced={reduced}
-                onPagesTurned={() => markTurned(index)}
-              />
-
-              <div className="experience-entry-copy">
-                <div className="experience-project-heading">
-                  <img
-                    className={`experience-project-logo logo-${entry.logoAlt.toLowerCase().replace(/ /g, "-")}`}
-                    src={asset(entry.logo)}
-                    alt={entry.logoAlt}
-                  />
-                  <BouncyPeriodHeading title={entry.title} active={index < reachedCount} reduced={reduced} />
-                </div>
-                <motion.p
-                  className="experience-project-account"
-                  initial={reduced ? false : { opacity: 0, y: 14 }}
-                  animate={index < reachedCount || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 112, damping: 20, mass: 1.0, delay: 0.36 }}
-                >
-                  {entry.account}
-                  <motion.span
-                    className="exp-sub-period"
-                    aria-hidden="true"
-                    initial={reduced ? false : { y: -12, scale: 0.5, opacity: 0 }}
-                    animate={index < reachedCount || reduced ? { y: [-12, 1, -4, 0], scale: 1, opacity: 1 } : { opacity: 0 }}
-                    transition={reduced ? { duration: 0 } : { duration: 0.85, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    .
-                  </motion.span>
-                </motion.p>
-                <motion.p
-                  className="experience-project-role"
-                  initial={reduced ? false : { opacity: 0, y: 14 }}
-                  animate={index < reachedCount || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 108, damping: 20, mass: 1.0, delay: 0.52 }}
-                >
-                  {entry.role}
-                </motion.p>
-                <motion.p
-                  initial={reduced ? false : { opacity: 0, y: 16 }}
-                  animate={index < reachedCount || reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-                  transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 104, damping: 21, mass: 1.0, delay: 0.68 }}
-                >
-                  {entry.summary}
-                </motion.p>
-                <Accordion title="View contributions">
-                  <ul>
-                    {entry.contributions.map((contribution) => (
-                      <li key={contribution}>{contribution}</li>
-                    ))}
-                  </ul>
-                </Accordion>
-              </div>
-              <div className="experience-entry-visual">
-                <img src={asset(entry.image)} alt={entry.imageAlt} width="1200" height="770" loading="eager" decoding="async" />
-              </div>
-            </article>
+              entry={entry}
+              index={index}
+              label={index === 0 ? `${today} · Present` : entry.period}
+              last={index === entries.length - 1}
+              reached={index < reachedCount}
+              turned={turnedFlags[index]}
+              reduced={reduced}
+              segments={segmentRefs}
+              onTurned={markTurned}
+            />
           ))}
         </div>
       </div>

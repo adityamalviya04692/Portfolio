@@ -25,6 +25,7 @@ import {
   useTransform,
 } from "framer-motion";
 import ParticleEngineer from "./ParticleEngineer";
+import { useTravel } from "./useTravel";
 import {
   completePrewarmTask,
   predecodeImages,
@@ -461,29 +462,31 @@ export function Scramble({
   const ref = useRef<HTMLSpanElement>(null),
     visible = useInView(ref, { once: true, amount: 0.5 });
   const { reduced } = useMotionPreference(),
-    [display, setDisplay] = useState(text),
     [replay, setReplay] = useState(0);
   useEffect(() => {
+    // Written straight to the page: thirty letters a second need no React rendering.
+    const letters = ref.current?.firstElementChild?.firstChild;
+    if (!letters) return;
     if (reduced || (!scrambleOnMount && replay === 0) || (scrambleOnMount && !visible && replay === 0)) {
-      setDisplay(text);
+      letters.nodeValue = text;
       return;
     }
     let frame = 0,
-      start = 0;
+      start = 0,
+      shown = "";
     const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     function step(time: number) {
       if (!start) start = time;
       const fraction = Math.min((time - start) / 650, 1);
-      setDisplay(
-        text
-          .split("")
-          .map((c, i) =>
-            c === " " || i < text.length * fraction
-              ? c
-              : characters[(i * 7 + Math.floor(time / 45)) % characters.length],
-          )
-          .join(""),
-      );
+      const next = text
+        .split("")
+        .map((c, i) =>
+          c === " " || i < text.length * fraction
+            ? c
+            : characters[(i * 7 + Math.floor(time / 45)) % characters.length],
+        )
+        .join("");
+      if (next !== shown) letters!.nodeValue = shown = next;
       if (fraction < 1) frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
@@ -496,7 +499,7 @@ export function Scramble({
       aria-label={text}
       onMouseEnter={() => setReplay((n) => n + 1)}
     >
-      <span aria-hidden="true">{display}</span>
+      <span aria-hidden="true">{text}</span>
     </span>
   );
 }
@@ -541,16 +544,17 @@ export function Tilt({
 export function Counter({ value }: { value: string }) {
   const ref = useRef<HTMLSpanElement>(null),
     inView = useInView(ref, { once: true }),
-    { reduced } = useMotionPreference(),
-    [display, setDisplay] = useState(value);
+    { reduced } = useMotionPreference();
   useEffect(() => {
+    const digits = ref.current?.firstElementChild?.firstChild;
+    if (!digits) return;
     if (!inView || reduced) {
-      setDisplay(value);
+      digits.nodeValue = value;
       return;
     }
     const parts = value.match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/);
     if (!parts) {
-      setDisplay(value);
+      digits.nodeValue = value;
       return;
     }
     const [, prefix, numeric, suffix] = parts,
@@ -559,15 +563,14 @@ export function Counter({ value }: { value: string }) {
       duration: 1.5,
       ease: "easeOut",
       onUpdate: (v) =>
-        setDisplay(
-          prefix + (Number.isInteger(number) ? Math.round(v) : v.toFixed(1)) + suffix,
-        ),
+        (digits.nodeValue =
+          prefix + (Number.isInteger(number) ? Math.round(v) : v.toFixed(1)) + suffix),
     });
     return () => control.stop();
   }, [inView, reduced, value]);
   return (
     <span ref={ref} aria-label={value}>
-      <span aria-hidden="true">{display}</span>
+      <span aria-hidden="true">{value}</span>
     </span>
   );
 }
@@ -576,10 +579,7 @@ export function HeroFrame({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null),
     frameRef = useRef<HTMLDivElement>(null),
     { reduced } = useMotionPreference();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
+  const scrollYProgress = useTravel(ref, "leave");
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 110,
     damping: 24,

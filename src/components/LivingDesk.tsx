@@ -250,14 +250,28 @@ export default function LivingDesk({ src, alt, resume }: { src: string; alt: str
     const desk = root.current;
     if (!awake || !desk || !filmCanvas.current || !screenCanvas.current) return;
     const monitors = createDeskScreens(screenCanvas.current);
-    if (monitors) desk.classList.add("ld-onscreen");
+    const drawn = desk.querySelector<SVGSVGElement>("svg.ld-overlay"); // the illustrated pipeline
+    if (monitors) {
+      desk.classList.add("ld-onscreen");
+      drawn?.pauseAnimations(); // it no longer shows
+    }
     screens.current = monitors;
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     const [night, nightLight] = [".ld-night", ".ld-night-light"].map((sel) => getComputedStyle(desk.querySelector(sel)!));
     // With data saver on, the illustration keeps its own small movements instead.
     // Small screens get the clips at two thirds of the size, which is all they can show.
     const sharpness = (desk.offsetWidth * window.devicePixelRatio) / W;
-    lit.current = () => ({ dusk: Number(night.opacity), lamp: Number(nightLight.opacity) });
+    // Read only while the light is changing: asking for a style on every picture holds the page up.
+    let light = { dusk: 0, lamp: 0 }, theme: string | undefined, until = performance.now() + 3000;
+    lit.current = () => {
+      const now = performance.now();
+      if (theme !== document.documentElement.dataset.theme) {
+        theme = document.documentElement.dataset.theme;
+        until = now + 3000;
+      }
+      if (now < until) light = { dusk: Number(night.opacity), lamp: Number(nightLight.opacity) };
+      return light;
+    };
     const film = saveData ? null : createDeskFilm(filmCanvas.current, {
       urlOf: (clip) => living(`film/${sharpness < 0.85 ? "small/" : ""}${clip}.mp4`),
       waysUrl: living("film/ways.webp"),
@@ -300,6 +314,7 @@ export default function LivingDesk({ src, alt, resume }: { src: string; alt: str
       director.current = null;
       sheet.current?.remove();
       desk.classList.remove("ld-onscreen");
+      drawn?.unpauseAnimations();
     };
   }, [awake, src, take]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -3379,18 +3379,21 @@ html[data-theme="dark"] .li-seg-pill {
   padding: 6px 11px;
   border-radius: 10px;
   background: rgba(16, 43, 121, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.18);
   pointer-events: none;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 0.24s ease, transform 0.24s ease;
+  /* The blur is switched on only while the pill shows: left on, every hidden pill costs a GPU layer. */
+  transition: opacity 0.24s ease, transform 0.24s ease, backdrop-filter 0s linear 0.24s,
+    -webkit-backdrop-filter 0s linear 0.24s;
 }
 
 .li-post-card:hover .li-card-media-overlay {
   opacity: 1;
   transform: translateY(0);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition-delay: 0s;
 }
 
 .li-overlay-stats {

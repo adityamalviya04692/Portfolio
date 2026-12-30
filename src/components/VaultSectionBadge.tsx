@@ -1,6 +1,7 @@
 import { memo, useRef } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useSpring, useTransform } from "framer-motion";
 import { Scramble, useMotionPreference } from "./MotionSystem";
+import { useTravel } from "./useTravel";
 import "./VaultSectionBadge.css";
 
 interface VaultStickerProps {
@@ -38,10 +39,7 @@ export const VaultSticker = memo(function VaultSticker({
   const ref = useRef<HTMLSpanElement>(null);
   const { reduced } = useMotionPreference();
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"],
-  });
+  const scrollYProgress = useTravel(ref);
   const smoothScroll = useSpring(scrollYProgress, { stiffness: 86, damping: 24, mass: 0.72 });
   const floatY = useTransform(smoothScroll, [0, 0.5, 1], [6, 0, -6]);
   const floatRot = useTransform(smoothScroll, [0, 0.5, 1], [1.8, 0, -0.8]);

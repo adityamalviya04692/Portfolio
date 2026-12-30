@@ -462,7 +462,7 @@ export default function FreelanceMonitorStage({
         lastScrollY = sy;
       }
       targetP = computeScrollProgress();
-      if (!rafId) {
+      if (!rafId && targetP !== currentP) {
         lastTime = 0;
         rafId = requestAnimationFrame(tick);
       }
