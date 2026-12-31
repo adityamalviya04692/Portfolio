@@ -5,6 +5,7 @@ import {
   type LinkedInPost,
 } from "../data/linkedinPosts";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
+import { onBeat } from "./beat";
 import "./LinkedInPhoneStage.css";
 
 type Phase = "enter" | "launch" | "loading" | "profile" | "tap" | "post";
@@ -130,6 +131,7 @@ export default function LinkedInPhoneStage({
       time = 0,
       last = 0,
       frame = 0,
+      rest: (() => void) | null = null,
       visible = false;
     const reveal = spring(current.current === "enter" ? 0 : 1);
     const pane = host.closest(".spaces-content");
@@ -222,10 +224,22 @@ export default function LinkedInPhoneStage({
           go(state === "tap" ? "post" : "loading");
         if (state === "loading" && elapsed.current > 1.05) go("profile");
       } else if (state !== "profile") go("profile");
-      if (visible && !reduced) frame = requestAnimationFrame(tick);
+      if (!visible || reduced) return;
+      // Held still in the hand it only breathes, and that goes at an easy pace.
+      const held =
+        state === "profile" && arrival > 0.999 && focus < 0.001 && touch < 0.001 && cover > 0.999 &&
+        Math.abs(lean - pointer) < 0.01;
+      if (held) rest ??= onBeat(tick);
+      else {
+        rest?.();
+        rest = null;
+        frame = requestAnimationFrame(tick);
+      }
     }
     function restart() {
       cancelAnimationFrame(frame);
+      rest?.();
+      rest = null;
       last = 0;
       if (visible && loaded) frame = requestAnimationFrame(tick);
     }
@@ -279,6 +293,7 @@ export default function LinkedInPhoneStage({
     host.addEventListener("pointerleave", reset);
     return () => {
       cancelAnimationFrame(frame);
+      rest?.();
       active = false;
       observer.disconnect();
       resize.disconnect();

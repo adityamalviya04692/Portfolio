@@ -6,6 +6,7 @@ import { RippleWords } from "./HeadingRipples";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
 import { VaultSticker } from "./VaultSectionBadge";
 import { completePrewarmTask, updatePrewarmTask } from "./PrewarmManager";
+import { onBeat } from "./beat";
 import type { City } from "./skills-city/city";
 
 const assetUrl = (p: string) => `${import.meta.env.BASE_URL}${p}`;
@@ -165,7 +166,11 @@ function VerticalBeadString({
     let H = window.innerHeight;
     let resting = false; // out of sight
     const size = new ResizeObserver(([entry]) => { H = entry.contentRect.height || window.innerHeight; });
-    const sight = new IntersectionObserver(([entry]) => { resting = !entry.isIntersecting; });
+    const sight = new IntersectionObserver(([entry]) => {
+      resting = !entry.isIntersecting;
+      cancelAnimationFrame(rafId);
+      if (!resting) rafId = requestAnimationFrame(tick);
+    });
     if (stageRef.current) { size.observe(stageRef.current); sight.observe(stageRef.current); }
 
     const tick = (now: number) => {
@@ -275,6 +280,78 @@ function VerticalBeadString({
   );
 }
 
+/** The headline with its changing skill. It keeps the change to itself: the whole section need not be gone through for it. */
+function OrbitHead({ compact, reduced, category, seen, onReset }: {
+  compact: boolean;
+  reduced: boolean;
+  category?: string;
+  seen: RefObject<boolean>;
+  onReset: () => void;
+}) {
+  const [skillIdx, setSkillIdx] = useState(0);
+  const [slotState, setSlotState] = useState<"" | "is-leaving" | "is-entering">("");
+  useEffect(() => {
+    if (reduced) return;
+    let swapTimer = 0;
+    const timer = window.setInterval(() => {
+      if (!seen.current || document.hidden) return;
+      setSlotState("is-leaving");
+      swapTimer = window.setTimeout(() => {
+        setSkillIdx((p) => (p + 1) % SKILL_ROTATION.length);
+        setSlotState("is-entering");
+        requestAnimationFrame(() => requestAnimationFrame(() => setSlotState("")));
+      }, 200);
+    }, 1400);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(swapTimer);
+    };
+  }, [reduced, seen]);
+  const activeSkill = SKILL_ROTATION[reduced ? 0 : skillIdx];
+  const Headline = compact ? "h2" : "p";
+  return (
+    <>
+      {compact && <VaultSticker text="SKILLS & CAPABILITIES" />}
+      <Headline
+        id={compact ? "skills-heading" : undefined}
+        className="skills-orbit-headline"
+      >
+        I use{" "}
+        <span className={`skills-orbit-slot ${slotState}`} role="img" aria-label={activeSkill.name}>
+          <img src={assetUrl(`assets/skills/${activeSkill.file}`)} alt="" />
+        </span>{" "}
+        to turn<br />
+        raw data into <em>answers</em><span className="orange-dot">.</span>
+      </Headline>
+      <div className="skills-orbit-meta-row">
+        <motion.span layout className="skills-orbit-pill">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={category ?? activeSkill.name}
+              className="skills-orbit-pill-text"
+              initial={reduced ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={reduced ? undefined : { opacity: 0, y: -10, filter: "blur(4px)" }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {category ?? activeSkill.name}
+            </motion.span>
+          </AnimatePresence>
+        </motion.span>
+        {category && (
+          <button
+            type="button"
+            className="skills-reset-orbit-btn"
+            onClick={onReset}
+          >
+            ← All skills
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 const MOBILE_SKILLS_MEDIA = "(max-width: 960px), (hover: none) and (pointer: coarse) and (max-width: 1024px)";
 
 const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef: RefObject<HTMLElement> }) {
@@ -283,7 +360,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
   const introPhaseRef = useRef(introPhase);
   introPhaseRef.current = introPhase;
   const otherThemeRef = useRef<(() => void) | null>(null);
-  const sectionVisibleRef = useRef(false);
   const [isMobileView, setIsMobileView] = useState(() =>
     typeof window !== "undefined" && typeof window.matchMedia === "function"
       ? window.matchMedia(MOBILE_SKILLS_MEDIA).matches
@@ -316,8 +392,6 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
   const cityMistRef = useRef<HTMLDivElement>(null);
   const cityRef = useRef<HTMLCanvasElement>(null);
 
-  const [skillIdx, setSkillIdx] = useState(0);
-  const [slotState, setSlotState] = useState<"" | "is-leaving" | "is-entering">("");
   const [catMenuOpen, setCatMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -342,6 +416,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
   const [stringDir, setStringDir] = useState<number>(1);
   const catActiveRef = useRef(false);
   const orbitResumeAtRef = useRef(0);
+  const wakeRef = useRef(() => {});
+  const orbitSeenRef = useRef(false);
 
   const handleSelectCategory = (idx: number | null) => {
     if (idx === selectedCatIdx) {
@@ -360,30 +436,12 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       catActiveRef.current = true;
     }
     setSelectedCatIdx(idx);
+    wakeRef.current();
     // Auto-close the category sheet on mobile so the selected skills chips are immediately unobstructed
     if (idx !== null && typeof window !== "undefined" && window.innerWidth <= 820) {
       setCatMenuOpen(false);
     }
   };
-
-  useEffect(() => {
-    if (reduced) return;
-    let swapTimer = 0;
-    const timer = window.setInterval(() => {
-      if (!sectionVisibleRef.current || document.hidden) return;
-      setSlotState("is-leaving");
-      swapTimer = window.setTimeout(() => {
-        if (!sectionVisibleRef.current) return;
-        setSkillIdx((p) => (p + 1) % SKILL_ROTATION.length);
-        setSlotState("is-entering");
-        requestAnimationFrame(() => requestAnimationFrame(() => setSlotState("")));
-      }, 200);
-    }, 1400);
-    return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(swapTimer);
-    };
-  }, [reduced]);
 
   useEffect(() => {
     if (reduced) return;
@@ -400,8 +458,8 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     if (pan) mapSize.observe(pan);
     centerMap();
     arcStage.textContent = "";
-    const arcNodes: Array<{ el: HTMLDivElement; row: (typeof ARC_ROWS)[number]; rIdx: number; basePhase: number }> = [];
-    ARC_ROWS.forEach((row, rIdx) => {
+    const arcNodes: Array<{ el: HTMLDivElement; row: (typeof ARC_ROWS)[number]; basePhase: number; ride?: Animation }> = [];
+    ARC_ROWS.forEach((row) => {
       const count = row.items.length;
       row.items.forEach((item, i) => {
         const el = document.createElement("div");
@@ -421,7 +479,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         el.append(badge, span);
         arcStage.appendChild(el);
         const basePhase = ((i - 2) / count + 0.5 + 1) % 1;
-        arcNodes.push({ el, row, rIdx, basePhase });
+        arcNodes.push({ el, row, basePhase });
       });
     });
 
@@ -438,6 +496,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
         canvas.classList.remove("is-still");
         // The first picture is the slow one, so it is drawn while the curtain is still down.
         city.draw(performance.now(), { dark: isDark(), iris: 0, mouseX: 0, mouseY: 0 });
+        wakeRef.current();
         otherThemeRef.current = () => { void city?.load(!isDark()).catch(() => {}); };
         if (introPhaseRef.current === "complete") otherThemeRef.current();
       } catch (error) {
@@ -464,22 +523,72 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     let smoothMY = 0;
     let lastFrame = performance.now();
     let orbitReveal = catActiveRef.current ? 0 : 1;
-    const rowPhase = [0, 0, 0];
+    let cityHidden = skipCity;
+    let arcHidden = false;
     const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 
     const onScroll = () => {
       const dy = window.scrollY - lastScrollY;
       lastScrollY = window.scrollY;
       rawScrollVel = Math.max(-60, Math.min(60, dy));
+      wake();
     };
     const onPointer = (e: PointerEvent) => {
       mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
       mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (city && !cityHidden) wake();
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
 
+    // The badges ride along their arcs by themselves, beside whatever the page is busy with; a scroll only
+    // changes how fast they go. Deep into the ride, as a scroll upwards takes them back past where they began.
+    const STOPS = 24;
+    const lapOf = (row: (typeof ARC_ROWS)[number]) => 1 / Math.abs(row.baseSpeed);
+    const startOf = (n: (typeof arcNodes)[number]) => (1000 + (n.row.baseSpeed < 0 ? 1 - n.basePhase : n.basePhase)) * lapOf(n.row);
+    let riding = false;
+    let paced = 0;
+    let railWidth = 0;
+    const layRails = () => {
+      const W = sectionWidth || window.innerWidth;
+      if (W === railWidth) return;
+      railWidth = W;
+      // Generous span for big 66px icons so every badge has crisp breathing room
+      const half = Math.max(W * 1.38, 1780) / 2;
+      for (const n of arcNodes) {
+        const rail = Array.from({ length: STOPS + 1 }, (_, i) => {
+          const norm = (i / STOPS - 0.5) * 2;
+          const y = n.row.yOffset + (1 - norm * norm) * n.row.curve;
+          const deg = Math.atan((-2 * norm * n.row.curve) / half) * (180 / Math.PI) * 0.78;
+          // Each badge fades by itself at both ends: a mask over all of them would be laid on anew for every picture.
+          const edge = Math.min(W * 0.5 + norm * half, W * 0.5 - norm * half);
+          return { opacity: clamp((edge + W * 0.01) / (W * 0.08)), transform: `translate3d(${(W * 0.5 + norm * half).toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg)` };
+        });
+        if (n.ride) (n.ride.effect as KeyframeEffect).setKeyframes(rail);
+        else {
+          n.ride = n.el.animate(rail, { duration: lapOf(n.row), iterations: Infinity, direction: n.row.baseSpeed < 0 ? "reverse" : "normal" });
+          n.ride.pause();
+          n.ride.currentTime = startOf(n);
+        }
+      }
+    };
+    const letRide = (on: boolean) => {
+      if (on === riding) return;
+      riding = on;
+      arcNodes.forEach((n) => (on ? n.ride?.play() : n.ride?.pause()));
+    };
+
+    const written = new Map<HTMLElement, Record<string, string>>();
+    const put = (el: HTMLElement | null, name: "opacity" | "transform" | "visibility" | "pointerEvents", value: string) => {
+      if (!el) return;
+      const was = written.get(el) ?? {};
+      if (was[name] === value) return;
+      written.set(el, { ...was, [name]: value });
+      el.style[name] = value;
+    };
+
     let rafId = 0;
+    let rest: (() => void) | null = null; // the city by itself goes at an easy pace
     let sectionTop = 0;
     let sectionTravel = 1;
     let sectionWidth = 0;
@@ -489,24 +598,34 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       sectionTop = box.top + window.scrollY;
       sectionTravel = Math.max(1, compact ? section.offsetHeight - (section.firstElementChild?.clientHeight ?? window.innerHeight) : box.height - window.innerHeight);
       sectionWidth = arcStage.clientWidth;
+      layRails();
     };
     // It is measured anew whenever it comes near, so out of sight nothing needs to be.
     let nearby = false;
-    const remeasure = () => { if (nearby) measureSection(); };
+    const remeasure = () => {
+      if (!nearby) return;
+      measureSection();
+      wake();
+    };
     const layoutObserver = new ResizeObserver(remeasure);
     layoutObserver.observe(document.body);
     layoutObserver.observe(section);
     window.addEventListener("resize", remeasure);
     measureSection();
     const render = (now: number) => {
-      const dt = Math.max(0, Math.min(48, now - lastFrame));
+      rafId = 0;
+      if (now === lastFrame) return;
       lastFrame = now;
 
       smoothScrollVel += (rawScrollVel - smoothScrollVel) * 0.12;
       rawScrollVel *= 0.86;
+      const hurried = Math.abs(smoothScrollVel) > 0.03 || Math.abs(rawScrollVel) > 0.03;
+      if (!hurried) smoothScrollVel = rawScrollVel = 0;
 
       const targetP = clamp((lastScrollY - sectionTop) / sectionTravel);
       smoothP += (targetP - smoothP) * 0.14;
+      const settling = Math.abs(targetP - smoothP) > 0.0003;
+      if (!settling) smoothP = targetP;
 
       smoothMX += (mouseX - smoothMX) * 0.06;
       smoothMY += (mouseY - smoothMY) * 0.06;
@@ -514,92 +633,92 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       const fadeOutCity = skipCity ? 1 : clamp((smoothP - 0.38) / 0.22);
       const irisP = skipCity ? 1 : clamp((smoothP - 0.03) / 0.36);
 
+      cityHidden = fadeOutCity > 0.85;
+      const looking = !cityHidden && !compact && Math.abs(mouseX - smoothMX) + Math.abs(mouseY - smoothMY) > 0.004;
+      const arriving = catActiveRef.current ? orbitReveal > 0 : orbitReveal < 1;
+      const moving = settling || looking || hurried || arriving;
+
       // Phones skip the city and open straight on the skills.
-      if (city && fadeOutCity < 0.98) city.draw(now, { dark: isDark(), iris: irisP, mouseX: compact ? 0 : smoothMX, mouseY: compact ? 0 : smoothMY });
-      if (cityLayerRef.current) {
-        const cityHidden = fadeOutCity > 0.85;
-        cityLayerRef.current.style.opacity = String(1 - fadeOutCity);
-        cityLayerRef.current.style.pointerEvents = cityHidden ? "none" : "auto";
-        cityLayerRef.current.style.visibility = cityHidden ? "hidden" : "visible";
-        cityLayerRef.current.classList.toggle("is-hidden", cityHidden);
-      }
-      if (cityHeaderRef.current) {
-        // Let the city be seen unobstructed during the existing colour reveal.
-        const headerIn = String(1 - clamp((smoothP - .06) / .18));
-        cityHeaderRef.current.style.opacity = headerIn;
-        if (cityMistRef.current) cityMistRef.current.style.opacity = headerIn;
-        cityHeaderRef.current.style.transform = `translate3d(0, ${(-fadeOutCity * 38).toFixed(1)}px, 0)`;
-      }
+      if (city && !cityHidden) city.draw(now, { dark: isDark(), iris: irisP, mouseX: compact ? 0 : smoothMX, mouseY: compact ? 0 : smoothMY, easy: !moving });
+      put(cityLayerRef.current, "opacity", String(1 - fadeOutCity));
+      put(cityLayerRef.current, "pointerEvents", cityHidden ? "none" : "auto");
+      put(cityLayerRef.current, "visibility", cityHidden ? "hidden" : "visible");
+      cityLayerRef.current?.classList.toggle("is-hidden", cityHidden);
+      // Let the city be seen unobstructed during the existing colour reveal.
+      const headerIn = String(1 - clamp((smoothP - .06) / .18));
+      put(cityHeaderRef.current, "opacity", headerIn);
+      put(cityMistRef.current, "opacity", headerIn);
+      put(cityHeaderRef.current, "transform", `translate3d(0, ${(-fadeOutCity * 38).toFixed(1)}px, 0)`);
 
       const headIn = skipCity ? 1 : clamp((smoothP - 0.5) / 0.16);
-      if (orbitTopRef.current) {
-        orbitTopRef.current.style.opacity = String(headIn);
-        orbitTopRef.current.style.transform = skipCity
-          ? "none"
-          : `translate3d(0, ${((1 - headIn) * 30).toFixed(1)}px, 0)`;
-      }
+      orbitSeenRef.current = headIn > 0;
+      put(orbitTopRef.current, "opacity", String(headIn));
+      put(orbitTopRef.current, "transform", skipCity ? "none" : `translate3d(0, ${((1 - headIn) * 30).toFixed(1)}px, 0)`);
 
       const arcIn = skipCity ? 1 : clamp((smoothP - 0.54) / 0.16);
       const nowActive = catActiveRef.current;
       const targetOrbit = nowActive ? 0 : now >= orbitResumeAtRef.current ? 1 : 0;
       orbitReveal += (targetOrbit - orbitReveal) * (nowActive ? 0.16 : 0.1);
+      if (Math.abs(targetOrbit - orbitReveal) < 0.001) orbitReveal = targetOrbit;
       const arcVis = arcIn * orbitReveal;
-      arcStage.style.opacity = arcVis.toFixed(4);
-      arcStage.style.transform = `translate3d(0, ${((1 - arcVis) * 32).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * arcVis).toFixed(4)})`;
-      arcStage.style.pointerEvents = arcVis > 0.5 ? "auto" : "none";
+      arcHidden = arcVis === 0;
+      put(arcStage, "visibility", arcHidden ? "hidden" : "visible");
+      put(arcStage, "opacity", arcVis.toFixed(4));
+      put(arcStage, "transform", `translate3d(0, ${((1 - arcVis) * 32).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * arcVis).toFixed(4)})`);
+      put(arcStage, "pointerEvents", arcVis > 0.5 ? "auto" : "none");
 
-      const W = sectionWidth || window.innerWidth;
-      // Generous span for big 66px icons so every badge has crisp breathing room
-      const span = Math.max(W * 1.38, 1780);
-
-      for (let r = 0; r < ARC_ROWS.length; r++) {
-        const dir = ARC_ROWS[r].baseSpeed >= 0 ? 1 : -1;
-        const velBoost = smoothScrollVel * 0.000012 * dir;
-        rowPhase[r] = (rowPhase[r] + (ARC_ROWS[r].baseSpeed + velBoost) * dt) % 1;
-      }
-
-      if (arcVis > 0) for (const n of arcNodes) {
-        let u = (n.basePhase + rowPhase[n.rIdx]) % 1;
-        if (u < 0) u += 1;
-        const norm = (u - 0.5) * 2;
-        const x = W * 0.5 + norm * (span * 0.5);
-        if (compact) {
-          const visibility = x < -100 || x > W + 100 ? "hidden" : "visible";
-          if (n.el.style.visibility !== visibility) n.el.style.visibility = visibility;
-          if (visibility === "hidden") continue;
+      letRide(!arcHidden);
+      if (!arcHidden && (!hurried || now - paced > 60)) {
+        paced = now;
+        for (const { ride, row } of arcNodes) {
+          const pace = 1 + (smoothScrollVel * 0.000012) / Math.abs(row.baseSpeed);
+          if (ride && ride.playbackRate !== pace) ride.playbackRate = pace;
         }
-        const y = n.row.yOffset + (1 - norm * norm) * n.row.curve;
-        const dyDx = (-2 * norm * n.row.curve) / (span * 0.5);
-        const deg = Math.atan(dyDx) * (180 / Math.PI) * 0.78;
-        n.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${deg.toFixed(2)}deg)`;
       }
 
+      if (moving) {
+        rest?.();
+        rest = null;
+        rafId = requestAnimationFrame(render);
+      } else if (city && !cityHidden) rest ??= onBeat(render);
+      else {
+        rest?.();
+        rest = null;
+      }
+    };
+    const wake = () => {
+      if (rafId || !nearby || document.hidden) return;
+      if (!rest) lastFrame = performance.now() - 8;
       rafId = requestAnimationFrame(render);
     };
+    wakeRef.current = wake;
 
     const syncFrames = () => {
       cancelAnimationFrame(rafId);
-      if (nearby && !document.hidden) {
-        lastFrame = performance.now();
-        rafId = requestAnimationFrame(render);
-      }
+      rafId = 0;
+      rest?.();
+      rest = null;
+      if (nearby && !document.hidden) wake();
+      else letRide(false);
     };
-    // Tight 80px margin so #skills consumes 0% CPU while the user is in #about scrolling the numbers
+    // The city is only drawn while some of the section is in sight.
     const cityVisibility = new IntersectionObserver(([entry]) => {
       nearby = entry.isIntersecting;
       if (nearby) {
         measureSection();
         lastScrollY = window.scrollY;
       }
-      sectionVisibleRef.current = nearby;
+      if (!nearby) orbitSeenRef.current = false;
       syncFrames();
-    }, { rootMargin: "80px" });
+    });
     cityVisibility.observe(section);
     document.addEventListener("visibilitychange", syncFrames);
     return () => {
       cityVisibility.disconnect();
       document.removeEventListener("visibilitychange", syncFrames);
       cancelAnimationFrame(rafId);
+      rest?.();
+      wakeRef.current = () => {};
       otherThemeRef.current = null;
       mapSize.disconnect();
       layoutObserver.disconnect();
@@ -613,9 +732,7 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
     };
   }, [reduced, isMobileView]);
 
-  const activeSkill = SKILL_ROTATION[reduced ? 0 : skillIdx];
   const selectedCategory = selectedCatIdx !== null ? data.skills.categories[selectedCatIdx] : null;
-  const OrbitHeadlineTag = isMobileView ? "h2" : "p";
 
   return (
       <div className="skills-showcase-sticky">
@@ -665,43 +782,13 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
 
           <div className="skills-orbit-top" ref={orbitTopRef}>
             <div className="skills-orbit-head">
-              {isMobileView && <VaultSticker text="SKILLS & CAPABILITIES" />}
-              <OrbitHeadlineTag
-                id={isMobileView ? "skills-heading" : undefined}
-                className="skills-orbit-headline"
-              >
-                I use{" "}
-                <span className={`skills-orbit-slot ${slotState}`} role="img" aria-label={activeSkill.name}>
-                  <img src={assetUrl(`assets/skills/${activeSkill.file}`)} alt="" />
-                </span>{" "}
-                to turn<br />
-                raw data into <em>answers</em><span className="orange-dot">.</span>
-              </OrbitHeadlineTag>
-              <div className="skills-orbit-meta-row">
-                <motion.span layout className="skills-orbit-pill">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={selectedCategory ? selectedCategory.name : activeSkill.name}
-                      className="skills-orbit-pill-text"
-                      initial={reduced ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
-                      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                      exit={reduced ? undefined : { opacity: 0, y: -10, filter: "blur(4px)" }}
-                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                    >
-                      {selectedCategory ? selectedCategory.name : activeSkill.name}
-                    </motion.span>
-                  </AnimatePresence>
-                </motion.span>
-                {selectedCategory && (
-                  <button
-                    type="button"
-                    className="skills-reset-orbit-btn"
-                    onClick={() => handleSelectCategory(null)}
-                  >
-                    ← All skills
-                  </button>
-                )}
-              </div>
+              <OrbitHead
+                compact={isMobileView}
+                reduced={reduced}
+                category={selectedCategory?.name}
+                seen={orbitSeenRef}
+                onReset={() => handleSelectCategory(null)}
+              />
 
               <AnimatePresence>
                 {selectedCategory && (

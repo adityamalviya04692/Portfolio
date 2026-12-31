@@ -1,4 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { onBeat } from "./beat";
 import "./FreelanceMonitorStage.css";
 
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -235,6 +236,7 @@ export default function FreelanceMonitorStage({
     };
 
     let raf = 0;
+    let rest: (() => void) | null = null;
     const render = (nowMs: number) => {
       raf = 0;
       if (!reduced && (!visibleRef.current || document.hidden)) {
@@ -273,10 +275,6 @@ export default function FreelanceMonitorStage({
       ctx.fillRect(W * 0.452, H * 0.732, W * 0.096, H * 0.062);
       ctx.fillRect(W * 0.055, H * 0.768, W * 0.162, H * 0.026);
       ctx.restore();
-
-      if (!reduced && visibleRef.current && !document.hidden) {
-        raf = requestAnimationFrame(render);
-      }
     };
 
     const syncLeavesLoop = () => {
@@ -285,10 +283,10 @@ export default function FreelanceMonitorStage({
         return;
       }
       if (visibleRef.current && !document.hidden) {
-        if (!raf) raf = requestAnimationFrame(render);
-      } else if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
+        rest ??= onBeat(render);
+      } else {
+        rest?.();
+        rest = null;
       }
     };
 
@@ -305,6 +303,7 @@ export default function FreelanceMonitorStage({
 
     return () => {
       cancelAnimationFrame(raf);
+      rest?.();
       io?.disconnect();
       document.removeEventListener("visibilitychange", syncLeavesLoop);
       daySprites.forEach(({ sun, shade }) => { sun.width = 0; shade.width = 0; });

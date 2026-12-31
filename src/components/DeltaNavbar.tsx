@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, useVe
 import { ArrowUpRight, Linkedin, Menu, X } from "lucide-react";
 import { RippleWord } from "./HeadingRipples";
 import ThemeToggle from "./ThemeToggle";
+import { onBeat } from "./beat";
 import { useIntroState, useMotionPreference } from "./MotionSystem";
 import { buildRouteUrl, getRouteHref } from "../utils/routes";
 import "./DeltaNavbar.css";
@@ -20,6 +21,48 @@ const RIGHT_NAV = [
 ] as const;
 
 const ALL_NAV = [...LEFT_NAV, ...RIGHT_NAV];
+
+/** Writing a value the browser already has would still make it lay the bar out again. */
+const put = (el: Element | null, name: string, value: string) => {
+  if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
+};
+const written = new WeakMap<HTMLElement, string>();
+const putStyle = (el: HTMLElement | null, name: "transform" | "clipPath", value: string) => {
+  if (!el || written.get(el) === value) return;
+  written.set(el, value);
+  el.style[name] = value;
+};
+
+const smoothPath = (pts: [number, number][]) => {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+    const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+    d += ` Q ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L ${last[0].toFixed(2)} ${last[1].toFixed(2)}`;
+  return d;
+};
+
+/** The two ripples of the idle wave; together they repeat every 58 pictures, at 30 a second. */
+const ripple = (u: number, t: number) => Math.sin(u * 5.8 - t * 1.95) * 5.2 + Math.cos(u * 10.5 + t * 1.3) * 1.6;
+const WAVE_SPEED = 5;
+const LAP = (Math.PI * 2) / 0.65;
+const STILLS = 58;
+/** One lap of the idle wave, picture beside picture, for when nothing else on the page moves. */
+const waveStrip = () =>
+  Array.from({ length: STILLS }, (_, k) => {
+    const half = (from: number, way: number) =>
+      smoothPath(
+        Array.from({ length: 11 }, (_, i) => {
+          const u = from + (way * i) / 10;
+          return [k * 38 + 4 + u * 15, 14 + Math.sin((u / 2) * Math.PI) * ripple(u, (k / STILLS) * LAP)] as [number, number];
+        }),
+      );
+    return `<path d="${half(0, 1)}"/><path d="${half(2, -1)}"/>`;
+  }).join("");
 
 /**
  * Decoupled two-axis cell-division / liquid-fusion physics icon (`curl` + `split`):
@@ -45,6 +88,8 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
   const rightRef = useRef<SVGPathElement>(null);
   const bridgeRef = useRef<SVGPathElement>(null);
   const shockRef = useRef<SVGCircleElement>(null);
+  const stripRef = useRef<HTMLSpanElement>(null);
+  const rideRef = useRef<Animation>();
   const dropRefs = [
     useRef<SVGCircleElement>(null),
     useRef<SVGCircleElement>(null),
@@ -73,18 +118,32 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
     s.lastTime = performance.now();
 
     let raf = 0;
+    let rest: (() => void) | null = null; // the wave alone, at an easy pace
 
-    const buildSmoothPath = (pts: [number, number][]) => {
-      if (pts.length < 2) return "";
-      let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
-      for (let i = 1; i < pts.length - 1; i++) {
-        const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
-        const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
-        d += ` Q ${pts[i][0].toFixed(2)} ${pts[i][1].toFixed(2)} ${mx.toFixed(2)} ${my.toFixed(2)}`;
+    // With nothing else moving on the page, the wave runs on as a strip of ready pictures that the browser
+    // slides along by itself, and the page sleeps.
+    const alone = (yes: boolean) => {
+      const strip = stripRef.current;
+      const live = strip?.previousElementSibling as SVGElement | null;
+      if (!strip || !live) return;
+      const reel = strip.firstElementChild as HTMLElement;
+      // Shown first: a movement that begins out of sight stays the page's own work.
+      strip.style.display = yes ? "block" : "none";
+      live.style.visibility = yes ? "hidden" : "";
+      if (yes) {
+        const ink = reel.firstElementChild!;
+        if (!ink.childElementCount) ink.innerHTML = waveStrip();
+        rideRef.current ??= reel.animate(
+          [{ transform: "translateX(0px)", easing: `steps(${STILLS})` }, { transform: `translateX(${STILLS * -38}px)` }],
+          { duration: (STILLS * 1000) / 30, iterations: Infinity },
+        );
+        rideRef.current.play();
+        rideRef.current.currentTime = ((s.phase % LAP) / WAVE_SPEED) * 1000;
+      } else if (rideRef.current) {
+        s.phase = (Number(rideRef.current.currentTime) / 1000) * WAVE_SPEED;
+        s.lastTime = performance.now();
+        rideRef.current.pause();
       }
-      const last = pts[pts.length - 1];
-      d += ` L ${last[0].toFixed(2)} ${last[1].toFixed(2)}`;
-      return d;
     };
 
     const CX = 19;
@@ -102,7 +161,7 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
     ];
 
     const tick = (now: number) => {
-      const dt = Math.min(0.04, Math.max(0.004, (now - s.lastTime) / 1000));
+      const dt = Math.min(0.06, Math.max(0.004, (now - s.lastTime) / 1000));
       s.lastTime = now;
       s.recoilAge += dt;
 
@@ -164,7 +223,7 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
 
       // Advance wave phase whenever wave has visible amplitude
       if (s.curl < 0.94) {
-        const waveSpeed = s.paused && s.hovered ? 5.6 : 5.0;
+        const waveSpeed = s.paused && s.hovered ? 5.6 : WAVE_SPEED;
         s.phase += dt * waveSpeed;
       }
 
@@ -205,14 +264,13 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
           CY +
           envL *
             (waveAmp *
-              (Math.sin(u * 5.8 - t * 1.95) * 5.2 + Math.cos(u * 10.5 + t * 1.35) * 1.6) +
+              ripple(u, t) +
               fusionRipple * Math.sin(u * Math.PI * 1.5 + t * 3.5));
         const wyR =
           CY +
           envR *
             (waveAmp *
-              (Math.sin((2 - u) * 5.8 - t * 1.95) * 5.2 +
-                Math.cos((2 - u) * 10.5 + t * 1.35) * 1.6) +
+              ripple(2 - u, t) +
               fusionRipple * Math.sin((2 - u) * Math.PI * 1.5 + t * 3.5));
 
         // Upright vertical pause bars (left at x=14.4, right at x=23.6; y: 7.4 -> 20.6)
@@ -241,8 +299,8 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
         rightPts.push([xR, yR]);
       }
 
-      if (leftRef.current) leftRef.current.setAttribute("d", buildSmoothPath(leftPts));
-      if (rightRef.current) rightRef.current.setAttribute("d", buildSmoothPath(rightPts));
+      put(leftRef.current, "d", smoothPath(leftPts));
+      put(rightRef.current, "d", smoothPath(rightPts));
 
       // Concave liquid cell-bridge connecting the two halves while split < SNAP_AT
       if (bridgeRef.current) {
@@ -265,11 +323,11 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
             `Q ${midX.toFixed(2)} ${(midY + halfThickMid).toFixed(2)} ${tipL[0].toFixed(2)} ${(tipL[1] + halfThickEnd).toFixed(2)}`,
             "Z",
           ].join(" ");
-          bridgeRef.current.setAttribute("d", neckPath);
-          bridgeRef.current.setAttribute("opacity", Math.min(1, 0.35 + neckFrac * 1.6).toFixed(2));
+          put(bridgeRef.current, "d", neckPath);
+          put(bridgeRef.current, "opacity", Math.min(1, 0.35 + neckFrac * 1.6).toFixed(2));
         } else {
-          bridgeRef.current.setAttribute("d", "");
-          bridgeRef.current.setAttribute("opacity", "0");
+          put(bridgeRef.current, "d", "");
+          put(bridgeRef.current, "opacity", "0");
         }
       }
 
@@ -280,11 +338,11 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
           const p = age / 0.46;
           const easeOut = 1 - Math.pow(1 - p, 3);
           const radius = 1.6 + easeOut * 10.6;
-          shockRef.current.setAttribute("r", radius.toFixed(2));
-          shockRef.current.setAttribute("opacity", ((1 - p) * 0.9).toFixed(2));
-          shockRef.current.setAttribute("stroke-width", (1.75 * (1 - p * 0.65)).toFixed(2));
+          put(shockRef.current, "r", radius.toFixed(2));
+          put(shockRef.current, "opacity", ((1 - p) * 0.9).toFixed(2));
+          put(shockRef.current, "stroke-width", (1.75 * (1 - p * 0.65)).toFixed(2));
         } else {
-          shockRef.current.setAttribute("opacity", "0");
+          put(shockRef.current, "opacity", "0");
         }
       }
 
@@ -300,12 +358,12 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
           const dx = CX + vx * ease * 7.2;
           const dy = CY + vy * ease * 6.0 + p * p * 1.6;
           const r = baseR * (1 - p * 0.88);
-          el.setAttribute("cx", dx.toFixed(2));
-          el.setAttribute("cy", dy.toFixed(2));
-          el.setAttribute("r", Math.max(0.1, r).toFixed(2));
-          el.setAttribute("opacity", ((1 - p) * 0.96).toFixed(2));
+          put(el, "cx", dx.toFixed(2));
+          put(el, "cy", dy.toFixed(2));
+          put(el, "r", Math.max(0.1, r).toFixed(2));
+          put(el, "opacity", ((1 - p) * 0.96).toFixed(2));
         } else {
-          el.setAttribute("opacity", "0");
+          put(el, "opacity", "0");
         }
       }
 
@@ -316,13 +374,16 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
         Math.abs(targetSplit - s.split) > 0.0008 ||
         Math.abs(s.recoil) > 0.002 ||
         s.recoilAge < 0.55;
-      if (stillAnimating) {
-        raf = requestAnimationFrame(tick);
-      }
+      const waveOnly = !s.paused && !s.hovered && !s.curl && !s.split && !s.recoil && s.recoilAge >= 0.55;
+      if (waveOnly) rest ??= onBeat(tick, alone);
+      else if (stillAnimating) raf = requestAnimationFrame(tick);
     };
 
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      rest?.();
+    };
   }, [paused, hovered]);
 
   return (
@@ -358,6 +419,11 @@ function WaveToPauseIcon({ paused, hovered }: { paused: boolean; hovered: boolea
           strokeLinejoin="round"
         />
       </svg>
+      <span ref={stripRef} className="delta-wave-strip">
+        <span>
+          <svg viewBox="0 0 2204 28" fill="none" stroke="currentColor" strokeWidth="2.45" strokeLinecap="round" strokeLinejoin="round" />
+        </span>
+      </span>
     </span>
   );
 }
@@ -416,14 +482,15 @@ export default function DeltaNavbar({
     const computeShift = () => {
       const slot = logoSlotRef.current;
       const wave = wavePillRef.current;
-      if (!slot || !wave) return;
-      const waveRect = wave.getBoundingClientRect();
-      if (waveRect.width < 10) {
+      const left = leftSlotRef.current;
+      if (!slot || !wave || !left) return;
+      if (wave.offsetWidth < 10) {
         setLogoShiftX(0);
         return;
       }
       const slotRect = slot.getBoundingClientRect();
-      const targetCenterX = waveRect.right + 10 + slotRect.width / 2;
+      // Where the pill comes to rest: it may still be sliding in.
+      const targetCenterX = left.getBoundingClientRect().left + wave.offsetWidth + 10 + slotRect.width / 2;
       const currentCenterX = slotRect.left + slotRect.width / 2;
       setLogoShiftX(Math.round(targetCenterX - currentCenterX));
     };
@@ -689,11 +756,6 @@ export default function DeltaNavbar({
       surf.h.set(nextH);
     };
 
-    // Writing a value the browser already has would still make it lay the bar out again.
-    const put = (el: Element | null, name: string, value: string) => {
-      if (el && el.getAttribute(name) !== value) el.setAttribute(name, value);
-    };
-
     const updateWing = (
       localP: number,
       backEl: SVGPathElement | null,
@@ -721,7 +783,7 @@ export default function DeltaNavbar({
         put(slashEl, "opacity", "0");
         put(drop1El, "opacity", "0");
         put(drop2El, "opacity", "0");
-        if (submergedEl) submergedEl.style.clipPath = "inset(0 100% 0 0)";
+        putStyle(submergedEl, "clipPath", "inset(0 100% 0 0)");
         return;
       }
       if (clamped >= 0.999) {
@@ -736,7 +798,7 @@ export default function DeltaNavbar({
         put(slashEl, "opacity", "0");
         put(drop1El, "opacity", "0");
         put(drop2El, "opacity", "0");
-        if (submergedEl) submergedEl.style.clipPath = "inset(0 0% 0 0)";
+        putStyle(submergedEl, "clipPath", "inset(0 0% 0 0)");
         return;
       }
 
@@ -848,14 +910,14 @@ export default function DeltaNavbar({
 
       if (submergedEl) {
         if (activeEnergy < 0.03) {
-          submergedEl.style.clipPath = `inset(0 ${(100 - baseX).toFixed(2)}% 0 0)`;
+          putStyle(submergedEl, "clipPath", `inset(0 ${(100 - baseX).toFixed(2)}% 0 0)`);
         } else {
           const poly = [
             "0% 0%",
             ...frontPts.map(([px, py]) => `${px.toFixed(1)}% ${((py / 46) * 100).toFixed(0)}%`),
             "0% 100%",
           ].join(", ");
-          submergedEl.style.clipPath = `polygon(${poly})`;
+          putStyle(submergedEl, "clipPath", `polygon(${poly})`);
         }
       }
     };
@@ -950,7 +1012,7 @@ export default function DeltaNavbar({
         const idleMs = now - lastScrollTime;
         if (idleMs > 450 && Math.abs(vel) < 0.004) {
           calmFactor = Math.max(0, calmFactor * Math.exp(-2.8 * dt));
-          if (calmFactor < 0.005) calmFactor = 0;
+          if (calmFactor < 0.02) calmFactor = 0;
         }
         phase += dt * (2.4 + surge * 5.2) * Math.max(0.12, calmFactor);
       }
@@ -964,7 +1026,7 @@ export default function DeltaNavbar({
       if (logoBuoyRef.current) {
         const passingCenter = fill >= 0.88 && fill <= 1.24;
         if (reduced || !passingCenter || activeEnergy < 0.02) {
-          logoBuoyRef.current.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+          putStyle(logoBuoyRef.current, "transform", "translate3d(0, 0, 0) rotate(0deg)");
         } else {
           // Smooth bell curve peaking right as fluid bridges left -> logo -> right
           const leftEntry = Math.min(1, (fill - 0.88) / 0.12);
@@ -974,13 +1036,13 @@ export default function DeltaNavbar({
           const bx = Math.sin(phase * 1.25) * 2.0 * bobStrength;
           const by = Math.cos(phase * 1.7) * -3.0 * bobStrength;
           const rot = Math.sin(phase * 1.4) * 3.8 * bobStrength;
-          logoBuoyRef.current.style.transform = `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+          putStyle(logoBuoyRef.current, "transform", `translate3d(${bx.toFixed(2)}px, ${by.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`);
         }
       }
 
       const settled = calmFactor === 0 &&
-        Math.abs(target - fill) < .00001 &&
-        Math.abs(vel) < .00001 &&
+        Math.abs(target - fill) < .0003 &&
+        Math.abs(vel) < .0003 &&
         surf.h.every(h => h === 0);
       rafId = settled ? 0 : requestAnimationFrame(tick);
     };
@@ -1001,7 +1063,7 @@ export default function DeltaNavbar({
       }
       drawPipe(0);
       if (logoBuoyRef.current) {
-        logoBuoyRef.current.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+        putStyle(logoBuoyRef.current, "transform", "translate3d(0, 0, 0) rotate(0deg)");
       }
     };
 

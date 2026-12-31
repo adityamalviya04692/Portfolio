@@ -17,6 +17,7 @@
  */
 
 import map from "../data/deskWays.json";
+import { strike } from "./beat";
 
 type Pose = "seat" | "desk" | "out" | "board"; // "board": on his feet, about to reach for the resume
 // The poses each clip leads from and to, in download order, which follows the order he needs them in.
@@ -379,6 +380,8 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
   let tall = 0;
   let beat: (moment: number, pace: number) => void = () => {};
   let watch: (clip: Clip, moment: number) => void = () => {};
+  let awake = false;
+  let dozing = 0;
   let frame = 0;
   let last = 0;
   let stale = true; // something other than the film changed
@@ -501,6 +504,7 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
       if (reel.gone) return;
       reel.fresh = true;
       if (picture) reel.shown = picture.mediaTime;
+      if (picture && reel !== next) rouse();
       if ("requestVideoFrameCallback" in video) looking = video.requestVideoFrameCallback(step);
     };
     step();
@@ -738,9 +742,30 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
+  // Between two pictures of him there is nothing to draw, so the browser rests: the next picture wakes him, or the
+  // timer if none comes. Only while something moves in between, or a join is close, does every frame count.
+  const rouse = () => {
+    if (!awake) return;
+    window.clearTimeout(dozing);
+    dozing = 0;
+    frame ||= requestAnimationFrame(tick);
+  };
+  const joining = () => {
+    if (!on || off || on.video.ended) return Boolean(off);
+    const at = on.video.currentTime;
+    return on.end - at < 0.8 || Boolean(way && way.at - at < 0.3) || Boolean(wish?.soon);
+  };
   const tick = (now: number) => {
-    frame = requestAnimationFrame(tick);
-    if (gl.isContextLost()) return;
+    frame = 0;
+    if (!gl.isContextLost()) {
+      const was = lit;
+      const swinging = show(now);
+      if (swinging || lit !== was || joining() || !("requestVideoFrameCallback" in HTMLVideoElement.prototype)) return rouse();
+    }
+    dozing = window.setTimeout(rouse, 60);
+  };
+  /** Draws him if there is anything new to see, and tells whether something is moving between his pictures. */
+  const show = (now: number) => {
     const seconds = Math.min(0.05, Math.max(0, now - last) / 1000);
     last = now;
     if (next?.ready) patience = 2000;
@@ -752,7 +777,8 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
     hasten(seconds);
     // A phone may pause him by itself, while another app is in front for example.
     if (on && on.video.paused && !on.video.ended && !on.asked) run(on);
-    if (swing(seconds)) stale = true;
+    const swinging = swing(seconds);
+    if (swinging) stale = true;
     tall = Math.max(0, Math.min(1, tall + (errand || on?.clip === "resume" ? 3 : -3) * seconds));
     if (off) {
       joined = Math.min(1, joined + seconds / span);
@@ -772,12 +798,14 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
       stale = true;
     }
     const { dusk, lamp } = light();
-    if (!stale && lit === `${dusk} ${lamp}`) return;
+    if (!stale && lit === `${dusk} ${lamp}`) return swinging;
     lit = `${dusk} ${lamp}`;
     stale = false;
     draw(dusk, lamp);
     if (on) watch(on.clip, on.drawn);
     if (on?.clip === "resume" && !errand) beat(on.drawn, pace); // not while he is still busy with an earlier one
+    strike(now);
+    return swinging;
   };
 
   const download = async (clip: Clip) => {
@@ -858,21 +886,27 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
     },
     nudge(part: Nudge) {
       springs[part].v += { head: 95, hand: -110, foot: -130 }[part];
+      rouse();
     },
     /** Stops everything while nobody can see him. */
     sleep() {
+      awake = false;
+      window.clearTimeout(dozing);
       cancelAnimationFrame(frame);
       frame = 0;
       for (const reel of [on, off]) reel?.video.pause();
     },
     wake() {
-      if (frame) return;
+      if (awake) return;
+      awake = true;
       size();
       for (const reel of [on, off]) if (reel && !reel.video.ended) run(reel);
-      frame = requestAnimationFrame(tick);
+      rouse();
     },
     destroy() {
       abort.abort();
+      awake = false;
+      window.clearTimeout(dozing);
       cancelAnimationFrame(frame);
       resized.disconnect();
       TAPS.forEach((tap) => document.removeEventListener(tap, onTap, { capture: true }));

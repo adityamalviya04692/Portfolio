@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useMotionPreference } from "./MotionSystem";
+import { onBeat } from "./beat";
 import "./LiquidSectionWave.css";
 
 interface LiquidSectionWaveProps {
@@ -228,6 +229,7 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
 
     let inView = false;
     let rafId = 0;
+    let rest: (() => void) | null = null; // the settled water breathes at an easy pace
     let lastTime = performance.now();
     let lastScrollY = window.scrollY;
     let phase = seed * 1.7;
@@ -268,7 +270,8 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000));
+      rafId = 0;
+      const dt = Math.min(0.045, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
 
       const { targetSurge, targetPeakX } = computeScrollTargets();
@@ -299,17 +302,30 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
 
       writeWaveFrame(surge, peakX, slosh, waveEnergy, phase);
 
-      if (inView && !document.hidden) {
+      if (!inView || document.hidden) return;
+      const settled = !waveEnergy && Math.abs(surgeVel) < 0.01 && Math.abs(sloshVel) < 0.01 &&
+        Math.abs(targetSurge - surge) < 0.004 && Math.abs(targetPeakX - peakX) < 0.004;
+      if (settled) rest ??= onBeat(tick);
+      else {
+        rest?.();
+        rest = null;
         rafId = requestAnimationFrame(tick);
-      } else {
-        rafId = 0;
       }
     };
 
     const startLoop = () => {
       if (rafId || !inView || document.hidden) return;
-      lastTime = performance.now();
+      if (rest) {
+        rest();
+        rest = null;
+      } else lastTime = performance.now();
       rafId = requestAnimationFrame(tick);
+    };
+    const stopLoop = () => {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      rest?.();
+      rest = null;
     };
 
     const onScroll = () => {
@@ -342,22 +358,15 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
           surgeVel = 0;
           lastScrollY = window.scrollY;
           startLoop();
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        } else stopLoop();
       },
-      { rootMargin: "240px 0px" }
+      { rootMargin: "60px 0px" }
     );
     io.observe(hostEl);
 
     const onVis = () => {
-      if (document.hidden && rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      } else if (!document.hidden && inView) {
-        startLoop();
-      }
+      if (document.hidden) stopLoop();
+      else startLoop();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -372,7 +381,7 @@ function LiquidSectionWave({ edge, seed = 0 }: LiquidSectionWaveProps) {
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVis);
-      if (rafId) cancelAnimationFrame(rafId);
+      stopLoop();
     };
   }, [edge, seed, reduced]);
 

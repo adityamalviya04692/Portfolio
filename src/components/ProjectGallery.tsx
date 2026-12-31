@@ -226,6 +226,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
   });
 
   const [orbitSvg, setOrbitSvg] = useState({ radius: 1700, cy: 1950 });
+  const wakeRef = useRef(() => {});
   const hiddenRef = useRef({ index: -1, amount: 0, target: 0, keepHidden: false });
 
   const applyVisuals = useCallback(
@@ -340,7 +341,11 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
   // Main animation & physics loop
   useEffect(() => {
     let rafId = 0;
+    let near = false;
     let lastTime = performance.now();
+    const moving = () =>
+      physRef.current.mode === "coasting" || physRef.current.mode === "snapping" ||
+      Math.abs(hiddenRef.current.target - hiddenRef.current.amount) > 0.001;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
@@ -397,16 +402,22 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         applyVisuals(p.progress);
       }
 
-      rafId = requestAnimationFrame(tick);
+      rafId = moving() ? requestAnimationFrame(tick) : 0;
     };
-
-    applyVisuals(physRef.current.progress);
-    // The deck rests while it is out of sight.
-    const sight = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(rafId);
-      if (!entry.isIntersecting) return;
+    // The deck rests while it is out of sight, and while its cards are where they belong.
+    const wake = () => {
+      if (rafId || !near || !moving()) return;
       lastTime = performance.now();
       rafId = requestAnimationFrame(tick);
+    };
+    wakeRef.current = wake;
+
+    applyVisuals(physRef.current.progress);
+    const sight = new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      wake();
     }, { rootMargin: "200px 0px" });
     if (stageRef.current) sight.observe(stageRef.current);
     return () => {
@@ -452,6 +463,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
       const impulse = Math.max(-4.8, Math.min(4.8, (scrollVelPx / 1600) * 1.35));
       p.velocity = Math.max(-5.5, Math.min(5.5, p.velocity * 0.5 + impulse));
       p.mode = "coasting";
+      wakeRef.current();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -484,6 +496,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         }
       }
       applyVisuals(physRef.current.progress);
+      wakeRef.current();
     };
     stage.addEventListener("radial-deck-compact", onCompact);
     return () => stage.removeEventListener("radial-deck-compact", onCompact);
@@ -501,6 +514,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         applyVisuals(p.progress);
       } else {
         p.mode = "snapping";
+        wakeRef.current();
       }
     },
     [applyVisuals, reduced],
@@ -550,6 +564,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         p.snapTarget = Math.round(p.progress);
         p.pointerId = -1;
         setIsDraggingUI(false);
+        wakeRef.current();
         return;
       }
       p.hasMoved = true;
@@ -623,6 +638,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
       p.snapTarget = target;
       p.mode = "snapping";
     }
+    wakeRef.current();
   };
 
   // Horizontal trackpad / shift-wheel support without hijacking vertical page scroll
@@ -641,6 +657,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     p.wheelTimer = window.setTimeout(() => {
       p.snapTarget = Math.round(p.progress);
       p.mode = "snapping";
+      wakeRef.current();
     }, 110);
   };
 

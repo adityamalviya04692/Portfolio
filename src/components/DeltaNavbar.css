@@ -231,7 +231,7 @@ html[data-theme="dark"] .delta-loader-fill {
 
 /* --- Main Split-Wing Header (Bright Frosted Ivory in Light Theme) --- */
 .delta-header {
-  --delta-glass-bg: rgba(248, 244, 236, 0.86);
+  --delta-glass-bg: rgba(248, 244, 236, 0.96); /* solid enough to need no blur behind it, which would be redone for every picture of the page */
   --delta-glass-border: rgba(41, 40, 32, 0.12);
   --delta-glass-hover-border: rgba(41, 40, 32, 0.24);
   --delta-glass-text: #292820;
@@ -272,7 +272,7 @@ html[data-theme="dark"] .delta-loader-fill {
 
 /* Stay bright & crisp over blue sections in Light Theme */
 .delta-header.on-blue {
-  --delta-glass-bg: rgba(248, 244, 236, 0.92);
+  --delta-glass-bg: rgba(248, 244, 236, 0.96);
   --delta-glass-border: rgba(255, 255, 255, 0.55);
   --delta-glass-shadow: 0 12px 32px rgba(7, 20, 56, 0.24);
   --delta-active-bg: #ed8838;
@@ -282,7 +282,7 @@ html[data-theme="dark"] .delta-loader-fill {
 /* Dark Theme: Deep Obsidian Frosted Glass across all pills, wings, theme & wave buttons */
 html[data-theme="dark"] .delta-header,
 html[data-theme="dark"] .delta-header.on-blue {
-  --delta-glass-bg: rgba(16, 21, 38, 0.84);
+  --delta-glass-bg: rgba(16, 21, 38, 0.95);
   --delta-glass-border: rgba(255, 255, 255, 0.14);
   --delta-glass-hover-border: rgba(255, 255, 255, 0.28);
   --delta-glass-text: #f4efe4;
@@ -375,8 +375,6 @@ html[data-motion="off"] .delta-header [data-card-dodge="true"] {
   border: 1px solid var(--delta-glass-border);
   background: var(--delta-glass-bg);
   color: var(--delta-glass-text);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--delta-glass-shadow);
   display: inline-flex;
   align-items: center;
@@ -448,6 +446,22 @@ html[data-motion="off"] .delta-header .delta-wave-pill.is-bouncing {
   place-items: center;
 }
 
+.delta-wave-strip {
+  display: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.delta-wave-strip > span,
+.delta-wave-strip svg {
+  display: block;
+  width: 2204px;
+  height: 28px;
+}
+.delta-wave-strip > span {
+  will-change: transform;
+}
+
 html .delta-header .delta-cell-svg,
 html[data-motion="off"] .delta-header .delta-cell-svg {
   width: 38px;
@@ -474,8 +488,6 @@ html[data-motion="off"] .delta-header .delta-wave-pill .delta-click-burst {
   border-radius: 999px;
   border: 1px solid var(--delta-glass-border);
   background: var(--delta-glass-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--delta-glass-shadow);
   display: grid;
   place-items: center;
@@ -682,8 +694,6 @@ html[data-theme="dark"] .delta-header nav.delta-center-assembly {
   gap: 2px;
   background: var(--delta-glass-bg);
   border: 1px solid var(--delta-glass-border);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--delta-glass-shadow);
   transition:
     background-color 0.35s ease,
@@ -850,8 +860,6 @@ html[data-theme="dark"] .delta-header nav.delta-center-assembly {
   border: 1px solid var(--delta-glass-border);
   background: var(--delta-glass-bg);
   color: var(--delta-glass-text);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 10px 24px rgba(15, 14, 11, 0.22);
   font-family: "Space Mono", monospace;
   font-size: 10px;

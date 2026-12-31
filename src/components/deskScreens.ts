@@ -1,3 +1,4 @@
+import { onBeat } from "./beat";
 import type { Clip } from "./deskFilm";
 
 /*
@@ -826,13 +827,16 @@ export function createDeskScreens(canvas: HTMLCanvasElement) {
   };
 
   let frame = 0;
+  let calm: (() => void) | null = null;
   let last = 0;
   let since = 0; // seconds since the last picture of him, one picture at most
   let pause = 0; // ms to the next key when nobody is there to press it
   const loop = (now: number) => {
-    frame = requestAnimationFrame(loop);
+    // Every picture while a page turns; otherwise along with the rest of the desk (beat.ts).
     const moving = left.turn < 1 || right.turn < 1 || pointer.shown > 0 || pointer.wanted || shellWanted !== shell > 0.99;
-    if (now - last < (moving ? 12 : 28)) return; // every picture while a page turns, about 30 a second otherwise
+    cancelAnimationFrame(frame);
+    frame = moving ? requestAnimationFrame(loop) : 0;
+    if (now - last < 12) return;
     const dt = Math.min(now - last, 100);
     last = now;
     clock += dt;
@@ -880,9 +884,11 @@ export function createDeskScreens(canvas: HTMLCanvasElement) {
 
   return {
     start() {
-      if (!frame) frame = requestAnimationFrame(loop);
+      calm ??= onBeat(loop);
     },
     stop() {
+      calm?.();
+      calm = null;
       cancelAnimationFrame(frame);
       frame = 0;
     },

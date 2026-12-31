@@ -109,7 +109,8 @@ async function picture(url: string, signal: AbortSignal) {
 const spare = () => new Promise<void>((go) => { if ("requestIdleCallback" in window) requestIdleCallback(() => go(), { timeout: 400 }); else setTimeout(go, 24); });
 
 export type City = {
-  draw(now: number, state: { dark: boolean; iris: number; mouseX: number; mouseY: number }): void;
+  /** easy: nobody is scrolling, so it is drawn at a slower pace on purpose. */
+  draw(now: number, state: { dark: boolean; iris: number; mouseX: number; mouseY: number; easy?: boolean }): void;
   /** Fetches the picture for a theme ahead of its first use. */
   load(dark: boolean): Promise<void>;
   dispose(): void;
@@ -194,11 +195,11 @@ export async function createCity(canvas: HTMLCanvasElement, base: string, dark: 
   return {
     load,
     dispose() { fit.disconnect(); for (const t of textures) gl.deleteTexture(t); },
-    draw(now, { dark: wantDark, iris, mouseX, mouseY }) {
+    draw(now, { dark: wantDark, iris, mouseX, mouseY, easy }) {
       if (!W || !H || gl.isContextLost()) return;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       // A machine that cannot keep up gets a softer picture instead of a stutter.
-      if (last && now - last < 200) { slow = slow * 0.96 + (now - last) * 0.04; if (slow > 27 && sharp > 1) { sharp = 1; slow = 0; } }
+      if (!easy && last && now - last < 200) { slow = slow * 0.96 + (now - last) * 0.04; if (slow > 27 && sharp > 1) { sharp = 1; slow = 0; } }
       last = now;
       const dpr = Math.min(sharp, window.devicePixelRatio || 1), w = Math.round(W * dpr), h = Math.round(H * dpr);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

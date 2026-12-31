@@ -1,3 +1,4 @@
+import { mindAnimations } from "./beat";
 import type { Clip, DeskFilm } from "./deskFilm";
 
 /*
@@ -72,6 +73,7 @@ export function directDesk(
   const onClip = (clip: Clip) => {
     doing = clip;
     root.dataset.act = clip;
+    mindAnimations(); // some small movements stop for it
     if (errand) return; // the note speaks of that
     if (clip === "leave") tell("away");
     if (clip === "back") tell(greeting);

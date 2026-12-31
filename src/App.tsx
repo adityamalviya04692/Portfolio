@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type RefObject } from "react";
-import { AnimatePresence, cancelFrame, frame, motion } from "framer-motion";
-import Lenis from "lenis";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowDown,
@@ -37,6 +36,7 @@ import "./components/FreelanceSavviaDraft.css";
 import { completePrewarmTask } from "./components/PrewarmManager";
 import ScrollPinnedStats from "./components/ScrollPinnedStats";
 import LiquidSectionWave from "./components/LiquidSectionWave";
+import { PageScroll } from "./components/pageScroll";
 import { SectionWatermarkCards, VaultSticker } from "./components/VaultSectionBadge";
 import {
   Accordion,
@@ -503,30 +503,19 @@ function Portfolio() {
     [caseOpen, setCaseOpen] = useState(false),
     [readerOpen, setReaderOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const lenisRef = useRef<Lenis | null>(null);
+  const lenisRef = useRef<PageScroll | null>(null);
   const canReturn = introPhase === "complete" && currentPage === "home" && transitionPhase === "idle" && !caseOpen && !videoProject && !readerOpen;
   const returnHome = useFooterReturn(lenisRef, canReturn, reduced);
 
-  // Unified smooth-scroll authority via Lenis synced to Framer Motion's frame clock
   useEffect(() => {
     if (reduced) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
     }
-    const lenis = new Lenis({
-      lerp: 0.11,
-      smoothWheel: true,
-      autoRaf: false,
-      respectReducedMotion: false,
-    });
+    const lenis = new PageScroll();
     lenisRef.current = lenis;
-    const onMotionFrame = ({ timestamp }: { timestamp: number }) => {
-      lenis.raf(timestamp);
-    };
-    frame.update(onMotionFrame, true);
     return () => {
-      cancelFrame(onMotionFrame);
       lenis.destroy();
       lenisRef.current = null;
     };
