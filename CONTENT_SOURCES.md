@@ -45,6 +45,8 @@
 - Moriveda is freelance, May–June 2026, sole engineer/designer/integrator. LinkedIn verifies 21 days, first paid order 17 June 2026, eight frontend pages, four integrations, and seven-table schema. No company ownership is claimed.
 - DP-900 and DP-700 retained, as are education and languages.
 
+- SecondGuess (January 2027) is a personal project about a made-up snack company; all demo sales, planners and products are simulated. Figures come from its README, backtest and tests: 1,303 scored changes (741 worse, 562 better), and six fresh checks where the advice beat the planners and the system. Keep the caveats that simply halving every change did about as well, that the 2026 result came after two method changes, and that the Power BI project has not been opened in Power BI. Name no employer.
+
 ## Live artwork provenance
 
 Original images placed above the Moriveda project title (not generated substitutes):

@@ -35,6 +35,23 @@ function modIndex(index: number, count: number): number {
 
 function ProjectLogo({ id }: { id: string }) {
   switch (id) {
+    case "secondguess":
+      // Actual SecondGuess biscuit with a bite taken out
+      return (
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <mask id="secondguess-bite">
+            <path fill="#fff" d="M0 0h36v36H0z" />
+            <circle cx="28.5" cy="7.5" r="7.5" fill="#000" />
+          </mask>
+          <g mask="url(#secondguess-bite)">
+            <circle cx="18" cy="18" r="13.4" fill="currentColor" />
+            <circle cx="18" cy="18" r="14" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeDasharray=".1 5.4" />
+            <circle cx="18" cy="18" r="10" stroke="var(--rc-mark-accent, currentColor)" strokeWidth="1.5" />
+            <path d="M13.5 14.5h.01M22 21.5h.01M14 22h.01M18 18h.01M21 13.5h.01" stroke="var(--rc-mark-accent, currentColor)" strokeWidth="3" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+
     case "behaviorlab":
       // Actual Behavior Lab "b↗" mark (transparent, no backdrop)
       return (

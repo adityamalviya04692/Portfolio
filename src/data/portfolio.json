@@ -162,6 +162,43 @@
   ],
   "projects": [
     {
+      "id": "secondguess",
+      "title": "SecondGuess",
+      "subtitle": "A referee for hand-changed sales forecasts",
+      "cardSummary": "See whether changing a forecast by hand helped, and get advice before the next change.",
+      "category": "Supply Chain · Forecast Analytics",
+      "description": "A demand-planning demo for a made-up Indian snack company. It scores 1,303 forecast changes against simulated sales, then advises on the next one: keep it, trim it or drop it. Visitors can explore a full-window report in the style of Power BI, download it as a real Power BI project, or check their own file in the browser.",
+      "problem": "Planners often change the system's sales forecast by hand, but it is easy never to check whether those changes helped. The same habits then repeat every month.",
+      "approach": "I built the simulated sales and seasonal forecasts in Python, and one set of SQL measures that runs in both the tests and the browser. The advice learns only from a planner's own past changes. In tests on three new made-up companies it beat the planners and the system each time, and did about as well as simply halving every change.",
+      "stack": [
+        "Python",
+        "SQL",
+        "DuckDB-WASM",
+        "React",
+        "TypeScript",
+        "Power BI",
+        "DAX"
+      ],
+      "metrics": [
+        {
+          "value": "1,303",
+          "label": "Forecast changes scored (simulated)"
+        },
+        {
+          "value": "6 of 6",
+          "label": "New simulated checks where advice beat the planners"
+        }
+      ],
+      "year": "Jan 2027",
+      "link": "https://adityamalviya04692.github.io/Project-SecondGuess/",
+      "github": "https://github.com/adityamalviya04692/Project-SecondGuess",
+      "image": "assets/projects/secondguess.webp",
+      "imageAlt": "SecondGuess: a biscuit and a wrapped sweet walk along holding signs with the system's forecast and the planner's forecast",
+      "presentation": "documents/secondguess-case-study.pptx",
+      "document": "documents/secondguess-case-study.pdf",
+      "highlight": true
+    },
+    {
       "id": "behaviorlab",
       "title": "behaviorlab",
       "subtitle": "Corporate-event actions, inspectable client insights",
