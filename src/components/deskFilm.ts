@@ -7,6 +7,9 @@
  * - Every clip starts and ends in one of two poses: "seat" (facing the visitor) or "desk" (hands on
  *   the keyboard). The next clip is decoded ahead of time and starts just before the current one
  *   ends, so his movement carries on across the join. With nothing to do he idles, or types on.
+ * - The clips hold 60 pictures a second, one for each that a common screen shows. They were filmed at 24, which
+ *   such a screen can only show for two and three of its pictures in turn; what lies between was calculated.
+ *   While the page itself is moved, and on a computer that cannot keep up, he makes do with every second one.
  * - The canvas has the screen's own resolution. It reaches past the left edge of the illustration,
  *   so he can cross the whole page.
  * - Phones load no picture until a clip is played, so there every clip is started early and held on
@@ -17,7 +20,7 @@
  */
 
 import map from "../data/deskWays.json";
-import { strike } from "./beat";
+import { hushed, strike } from "./beat";
 
 type Pose = "seat" | "desk" | "out" | "board"; // "board": on his feet, about to reach for the resume
 // The poses each clip leads from and to, in download order, which follows the order he needs them in.
@@ -43,6 +46,7 @@ const CLIPS = {
 export type Clip = keyof typeof CLIPS;
 export type Nudge = "head" | "hand" | "foot";
 
+const RATE = 60; // pictures a second in the clips
 const JOIN = 0.25; // seconds for which two clips overlap
 const joinOf = (clip: Clip) => (clip === "leave" ? 0.1 : JOIN); // he turns to go at once: no old face over the new
 const LEAD = 1.2; // seconds before the end of a clip at which the next one is chosen and decoded
@@ -416,6 +420,18 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
     video.preload = "auto";
     return video;
   });
+  // 30 pictures a second at an even pace look smoother than 45 at an uneven one. Every now and then he tries again.
+  let half = false;
+  let [met, missed, trial] = [0, 0, 1];
+  const keepUp = (skipped: number) => {
+    if (hushed() || skipped > 20) return; // the page is being moved, or he has just been woken
+    met++;
+    missed += skipped;
+    if (met < RATE * (half ? 15 * trial : 2)) return;
+    if (half) trial *= 2;
+    half = !half && missed > met / 4;
+    met = missed = 0;
+  };
   let early = false; // this browser loads no picture before a clip is played
   let refused: Reel[] = []; // waiting for the visitor's first tap
 
@@ -501,11 +517,17 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
       if (video.hasAttribute("src")) fail(new Error(`${clip} clip cannot be decoded`));
     };
     let looking = 0;
-    const step = (_now?: number, picture?: { mediaTime: number }) => {
+    let count = 0;
+    const step = (_now?: number, picture?: { mediaTime: number; presentedFrames: number }) => {
       if (reel.gone) return;
       reel.fresh = true;
-      if (picture) reel.shown = picture.mediaTime;
-      if (picture && reel !== next) rouse();
+      if (picture) {
+        reel.shown = picture.mediaTime;
+        if (reel === on) keepUp(picture.presentedFrames - count - 1);
+        count = picture.presentedFrames;
+        const moved = reel.shown - reel.drawn;
+        if (reel !== next && !(moved > 0 && moved < 1.5 / RATE && (half || hushed()))) rouse();
+      }
       if ("requestVideoFrameCallback" in video) looking = video.requestVideoFrameCallback(step);
     };
     step();

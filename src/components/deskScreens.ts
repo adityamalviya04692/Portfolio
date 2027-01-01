@@ -829,7 +829,7 @@ export function createDeskScreens(canvas: HTMLCanvasElement) {
   let frame = 0;
   let calm: (() => void) | null = null;
   let last = 0;
-  let since = 0; // seconds since the last picture of him, one picture at most
+  let since = 0; // seconds since the 24th of a second he is in began, one of them at most
   let pause = 0; // ms to the next key when nobody is there to press it
   const loop = (now: number) => {
     // Every picture while a page turns; otherwise along with the rest of the desk (beat.ts).
@@ -898,8 +898,8 @@ export function createDeskScreens(canvas: HTMLCanvasElement) {
     },
     /** The film shows this moment of a clip, in seconds. */
     watch(clip: Clip, at: number) {
-      since = 0;
       watch(clip, at);
+      since = Math.max(0, at - picture / 24); // the film shows more pictures a second than its keys are counted in
     },
     /** There is no film of him: the monitors go on by themselves. */
     leave() {
