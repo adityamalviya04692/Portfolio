@@ -1,21 +1,21 @@
 WEBVTT
 
 1
-00:00:00.400 --> 00:00:06.600
-This is FlowForge, a visual E T L workstation that runs in your browser.
+00:00:00.000 --> 00:00:02.500
+Meet FlowForge. Connect your data.
 
 2
-00:00:07.200 --> 00:00:19.400
-It boots like a nineteen-eighties terminal, then draws a real pipeline: three thousand two hundred orders, deduplicated, filtered, and rolled up into ninety-two days of revenue.
+00:00:02.780 --> 00:00:04.350
+Build a visual pipeline.
 
 3
-00:00:20.000 --> 00:00:28.500
-In the workstation, every step runs on DuckDB in your browser, and shows its rows and schema as you build.
+00:00:04.680 --> 00:00:06.650
+Filter, join, and aggregate.
 
 4
-00:00:29.100 --> 00:00:38.967
-Select a step to see exactly what it produces, then export the whole pipeline as SQL, Pie Spark, or a d b t project.
+00:00:07.020 --> 00:00:11.300
+Preview the results. Export SQL, PySpark, or dbt.
 
 5
-00:00:39.567 --> 00:00:46.300
-That's FlowForge, built by Aditya Malviya. Try it live, at the link below.
+00:00:11.680 --> 00:00:13.950
+Turn transformations into readable code.
