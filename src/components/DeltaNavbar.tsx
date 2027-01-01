@@ -1231,7 +1231,8 @@ export default function DeltaNavbar({
     window.addEventListener("keyup", scheduleCheck, { passive: true });
     const stageEl = document.querySelector<HTMLElement>("#projects .radial-carousel-stage");
     const onStagePointerMove = () => {
-      if (stageEl?.classList.contains("is-dragging")) scheduleCheck();
+      // Like the scroll steps: measured before the cards move on, not after, when it would take a layout of its own.
+      if (deckNear && stageEl?.classList.contains("is-dragging")) checkOverlap();
     };
     stageEl?.addEventListener("pointermove", onStagePointerMove, { passive: true });
     stageEl?.addEventListener("radial-deck-compact", scheduleCheck);

@@ -50,12 +50,8 @@ function getCardPose(card: HTMLElement) {
   const transformEl = radialCard ?? card;
   const style = getComputedStyle(transformEl).transform;
   const matrix = new DOMMatrix(style === "none" ? undefined : style);
-  const angle = radialCard?.dataset.angle != null
-    ? (Number(radialCard.dataset.angle) * Math.PI) / 180
-    : Math.atan2(matrix.b, matrix.a);
-  const scale = radialCard?.dataset.scale != null
-    ? Number(radialCard.dataset.scale) || 1
-    : Math.hypot(matrix.a, matrix.b) || 1;
+  const angle = Math.atan2(matrix.b, matrix.a);
+  const scale = Math.hypot(matrix.a, matrix.b) || 1;
   return { angle, scale, radialCard };
 }
 

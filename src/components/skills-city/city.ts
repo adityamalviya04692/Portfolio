@@ -124,7 +124,8 @@ export async function createCity(canvas: HTMLCanvasElement, base: string, dark: 
     picture(`${base}city-map.webp`, signal).then(step),
     fetch(`${base}city-movers.bin`, { signal }).then((r) => { if (!r.ok) throw new Error(`city-movers.bin: ${r.status}`); return r.arrayBuffer(); }).then(step),
   ]);
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "low-power" })!;
+  // Without a graphics chip the processor would have to draw all this and the page would stutter: then the still picture is better.
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: true })!;
   if (!gl) throw new Error("WebGL 2 is not available");
 
   const program = (vert: string, frag: string) => {

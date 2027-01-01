@@ -300,7 +300,8 @@ const lookup = (table: [number, number][], x: number) => {
 export type DeskFilm = NonNullable<ReturnType<typeof createDeskFilm>>;
 
 export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, light }: Options) {
-  const gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "low-power" });
+  // Not on a computer without a graphics chip: there the still desk scrolls smoothly and a film would not.
+  const gl = canvas.getContext("webgl", { antialias: false, depth: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
 
   const program = gl.createProgram()!;
@@ -683,8 +684,8 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
   };
 
   const size = () => {
-    const box = canvas.getBoundingClientRect();
-    const width = Math.round(Math.min(box.width * window.devicePixelRatio, FILM_BOX.w * SHARPEST));
+    // Its own width, whatever the card it is on is doing.
+    const width = Math.round(Math.min(canvas.clientWidth * window.devicePixelRatio, FILM_BOX.w * SHARPEST));
     const height = Math.round((width / FILM_BOX.w) * FILM_BOX.h);
     if (!width || (canvas.width === width && canvas.height === height)) return;
     canvas.width = width;
@@ -899,7 +900,6 @@ export function createDeskFilm(canvas: HTMLCanvasElement, { urlOf, waysUrl, ligh
     wake() {
       if (awake) return;
       awake = true;
-      size();
       for (const reel of [on, off]) if (reel && !reel.video.ended) run(reel);
       rouse();
     },

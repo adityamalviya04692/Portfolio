@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type RefObject } from "react";
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -37,6 +38,7 @@ import { completePrewarmTask } from "./components/PrewarmManager";
 import ScrollPinnedStats from "./components/ScrollPinnedStats";
 import LiquidSectionWave from "./components/LiquidSectionWave";
 import { PageScroll } from "./components/pageScroll";
+import { hush, hushed } from "./components/beat";
 import { SectionWatermarkCards, VaultSticker } from "./components/VaultSectionBadge";
 import {
   Accordion,
@@ -253,6 +255,8 @@ function Portfolio() {
   const homeScrollRef = useRef(0);
   const contentScrollRef = useRef(0);
   const pendingSectionRef = useRef<string | null>(null);
+  const homePaneRef = useRef<HTMLDivElement>(null);
+  const contentPaneRef = useRef<HTMLDivElement>(null);
 
   // Normalize legacy #section, #/content, %23section, or trailing-slash URLs to clean paths on initial load.
   useEffect(() => {
@@ -265,34 +269,38 @@ function Portfolio() {
     }
   }, []);
 
-  // Preload the Content route chunk in idle time after the intro settles so desktop switches start instantaneously
+  // The content page is built ahead of its first visit, a little at a time while nothing moves, and waits beside
+  // this one without being drawn. Built at the click it would hold up the very slide that brings it in.
+  const [contentKey, setContentKey] = useState(0);
+  const contentFreshRef = useRef(false);
   useEffect(() => {
-    if (introPhase !== "complete" || linkedInPageLoaded) return;
-    let cancelled = false;
-    const win = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
+    if (introPhase !== "complete" || currentPage !== "home" || transitionPhase !== "idle" || contentFreshRef.current) return;
+    let timer = 0;
+    let live = true;
+    const build = () => {
+      if (!live) return;
+      if (hushed() || document.hidden) {
+        timer = window.setTimeout(build, 900);
+        return;
+      }
+      contentFreshRef.current = true;
+      startTransition(() => {
+        setContentKey((key) => key + 1);
+        setContentMounted(true);
+      });
     };
-    const preload = () => {
-      if (!cancelled) void loadLinkedInPostsPage().catch(() => {});
-    };
-    if (typeof win.requestIdleCallback === "function") {
-      const id = win.requestIdleCallback(preload, { timeout: 1200 });
-      return () => {
-        cancelled = true;
-        win.cancelIdleCallback?.(id);
-      };
-    }
-    const id = window.setTimeout(preload, 250);
+    const visited = homeScrollRef.current || contentKey > 1;
+    timer = window.setTimeout(() => void loadLinkedInPostsPage().then(build, () => {}), visited ? 2500 : 600);
     return () => {
-      cancelled = true;
-      window.clearTimeout(id);
+      live = false;
+      window.clearTimeout(timer);
     };
-  }, [introPhase]);
+  }, [introPhase, currentPage, transitionPhase]);
 
   const commitToContent = (nextUrl?: string) => {
     if (currentPageRef.current !== "linkedin") {
       homeScrollRef.current = window.scrollY;
+      contentFreshRef.current = false;
       setContentMounted(true);
       setTransitionPhase(reducedRef.current ? "idle" : "to-content");
       lenisRef.current?.scrollTo(0, { immediate: true });
@@ -333,7 +341,6 @@ function Portfolio() {
     if (wasOnContent) {
       if (reducedRef.current) {
         setTransitionPhase("idle");
-        setContentMounted(false);
       } else {
         contentScrollRef.current = window.scrollY;
         setTransitionPhase("to-home");
@@ -404,7 +411,6 @@ function Portfolio() {
       pendingSectionRef.current = parsed.section || "__restore__";
       if (reducedRef.current) {
         setTransitionPhase("idle");
-        setContentMounted(false);
       } else {
         contentScrollRef.current = window.scrollY;
         setTransitionPhase("to-home");
@@ -430,34 +436,47 @@ function Portfolio() {
     }
   }, [currentPage]);
 
+  // Each page slides as a window of its own, scrolled to where the page is.
+  useLayoutEffect(() => {
+    if (transitionPhase === "idle") return;
+    hush(900);
+    const home = homePaneRef.current!;
+    const pending = pendingSectionRef.current;
+    if (transitionPhase === "to-content" || pending === "__restore__") home.scrollTop = homeScrollRef.current;
+    else {
+      const target = pending && pending !== "home" ? document.getElementById(pending === "profile" ? "about" : pending) : null;
+      (target ?? home.querySelector(".hero-scroll"))?.closest("main > *")?.removeAttribute("data-away");
+      let top = 0;
+      for (let node: HTMLElement | null = target; node && node !== home; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+      home.scrollTop = target ? top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) : 0;
+    }
+    if (transitionPhase === "to-home" && contentPaneRef.current) contentPaneRef.current.scrollTop = contentScrollRef.current;
+  }, [transitionPhase]);
+
   // Cleanly finalize the 3-beat macOS desktop switch on the exact 760ms beat (zero continuity gap)
+  const sizeRef = useRef("");
   useEffect(() => {
+    const size = `${window.innerWidth} ${window.innerHeight}`;
+    if (transitionPhase === "to-content") sizeRef.current = size;
     if (transitionPhase === "idle") return;
     const timer = window.setTimeout(() => {
-      const returningHome = transitionPhase === "to-home";
-      setTransitionPhase("idle");
-      if (returningHome) {
-        setContentMounted(false);
-        const pending = pendingSectionRef.current;
-        pendingSectionRef.current = null;
-        const restoreY = pending === "__restore__" ? homeScrollRef.current : null;
-        requestAnimationFrame(() => {
-          if (restoreY !== null) {
-            lenisRef.current?.scrollTo(restoreY, { immediate: true });
-            window.scrollTo({ top: restoreY, behavior: "instant" });
-          } else if (pending && pending !== "home") {
-            const target = document.getElementById(pending === "profile" ? "about" : pending);
-            target?.scrollIntoView({ behavior: "instant", block: "start" });
-            lenisRef.current?.scrollTo(window.scrollY, { immediate: true });
-          } else if (pending === "home") {
-            lenisRef.current?.scrollTo(0, { immediate: true });
-            window.scrollTo({ top: 0, behavior: "instant" });
-          }
-          window.dispatchEvent(new Event("monitorinvalidate"));
-          window.dispatchEvent(new Event("resize"));
-          window.dispatchEvent(new Event("scroll"));
-        });
+      if (transitionPhase === "to-content") return setTransitionPhase("idle");
+      const pending = pendingSectionRef.current;
+      pendingSectionRef.current = null;
+      // The page is back in its place and scrolled there within the same picture.
+      flushSync(() => setTransitionPhase("idle"));
+      const target = pending && pending !== "home" && pending !== "__restore__"
+        ? document.getElementById(pending === "profile" ? "about" : pending)
+        : null;
+      if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
+      else window.scrollTo({ top: pending === "__restore__" ? homeScrollRef.current : 0, behavior: "instant" });
+      lenisRef.current?.scrollTo(window.scrollY, { immediate: true });
+      // Everything is as it was left, unless the window has another size by now.
+      if (sizeRef.current !== size) {
+        window.dispatchEvent(new Event("monitorinvalidate"));
+        window.dispatchEvent(new Event("resize"));
       }
+      window.dispatchEvent(new Event("scroll"));
     }, 765);
     return () => window.clearTimeout(timer);
   }, [transitionPhase]);
@@ -560,8 +579,9 @@ function Portfolio() {
   }, [currentPage]);
 
   // Endless motion rests while its part of the page is out of sight ([data-away] in index.css).
+  // On the way out and back everything stays as it is, or the page would come in empty.
   useEffect(() => {
-    if (currentPage !== "home") return;
+    if (currentPage !== "home" || transitionPhase !== "idle") return;
     const sight = new IntersectionObserver(
       (parts) => parts.forEach(({ target, isIntersecting }) => target.toggleAttribute("data-away", !isIntersecting)),
       { rootMargin: "120px 0px" },
@@ -579,7 +599,7 @@ function Portfolio() {
       sight.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, [currentPage, reduced]);
+  }, [currentPage, transitionPhase, reduced]);
 
   useEffect(() => {
     if (caseOpen) {
@@ -626,32 +646,8 @@ function Portfolio() {
       <div className={`spaces-stage ${transitionPhase !== "idle" ? "is-transitioning" : ""}`}>
         {/* Main Portfolio Space — macOS 3-finger pull-back, horizontal desktop glide, then zoom forward */}
         <div
+          ref={homePaneRef}
           className={`spaces-pane spaces-home ${transitionPhase !== "idle" ? "is-sliding" : ""} ${transitionPhase === "to-content" ? "anim-exit-left" : transitionPhase === "to-home" ? "anim-enter-from-left" : ""} ${currentPage === "linkedin" && transitionPhase === "idle" ? "is-parked" : ""}`}
-          style={
-            transitionPhase === "to-content"
-              ? ({
-                  position: "fixed",
-                  top: -homeScrollRef.current,
-                  left: 0,
-                  width: "100vw",
-                  zIndex: 4,
-                  pointerEvents: "none",
-                  transformOrigin: `50% calc(${homeScrollRef.current}px + 50vh)`,
-                  "--clip-top": `${homeScrollRef.current}px`,
-                } as CSSProperties)
-              : transitionPhase === "to-home"
-                ? ({
-                    position: "fixed",
-                    top: -(pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0),
-                    left: 0,
-                    width: "100vw",
-                    zIndex: 5,
-                    pointerEvents: "none",
-                    transformOrigin: `50% calc(${pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0}px + 50vh)`,
-                    "--clip-top": `${pendingSectionRef.current === "__restore__" ? homeScrollRef.current : 0}px`,
-                  } as CSSProperties)
-                : undefined
-          }
           aria-hidden={currentPage === "linkedin"}
         >
       <main>
@@ -1053,27 +1049,14 @@ function Portfolio() {
         {/* Content Desktop Space — macOS 3-finger pull-back, horizontal desktop glide, then zoom forward */}
         {contentMounted && (
           <div
-            key="content-space"
-            className={`spaces-pane spaces-content ${transitionPhase !== "idle" ? "is-sliding" : ""} ${transitionPhase === "to-content" ? "anim-enter-from-right" : transitionPhase === "to-home" ? "anim-exit-right" : ""}`}
-            style={
-              transitionPhase === "to-home"
-                ? ({
-                    position: "fixed",
-                    top: -contentScrollRef.current,
-                    left: 0,
-                    width: "100vw",
-                    zIndex: 6,
-                    pointerEvents: "none",
-                    transformOrigin: `50% calc(${contentScrollRef.current}px + 50vh)`,
-                    "--clip-top": `${contentScrollRef.current}px`,
-                  } as CSSProperties)
-                : transitionPhase === "to-content"
-                  ? { transformOrigin: "50% 50vh" }
-                  : undefined
-            }
+            key={`content-${contentKey}`}
+            ref={contentPaneRef}
+            className={`spaces-pane spaces-content ${transitionPhase !== "idle" ? "is-sliding" : ""} ${transitionPhase === "to-content" ? "anim-enter-from-right" : transitionPhase === "to-home" ? "anim-exit-right" : ""} ${currentPage === "home" && transitionPhase === "idle" ? "is-parked" : ""}`}
+            aria-hidden={currentPage === "home"}
           >
             <Suspense fallback={null}>
               <LinkedInPostsPage
+                active={currentPage === "linkedin"}
                 onBackToPortfolio={(sectionId) => navigatePage("home", sectionId)}
                 onReaderOpenChange={setReaderOpen}
               />

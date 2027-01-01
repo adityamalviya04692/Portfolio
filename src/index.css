@@ -1342,6 +1342,49 @@ footer > a:not(.monogram) {
 .hero-frame[data-rounded="true"] {
   border-radius: 48px;
 }
+/* The card lifts off as the page is scrolled (HeroFrame in MotionSystem.tsx). Its corners are pieces of the blue
+   behind it that grow in: rounding the card itself would have all of it painted anew at every step. */
+@supports (animation-range: exit-crossing 0% exit-crossing 100%) {
+  .hero-scroll:has(> .is-lifting) { view-timeline: --hero block; view-timeline-inset: 0; }
+  .hero-frame.is-lifting {
+    animation: hero-lift linear both;
+    animation-timeline: --hero;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+  }
+  .hero-corners { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+  .hero-corners i {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    animation: hero-corner linear both;
+    animation-timeline: --hero;
+    animation-range: exit-crossing 1% exit-crossing 9%;
+  }
+  .hero-corners i:nth-child(1) { top: -1px; left: -1px; transform-origin: 0 0; background: radial-gradient(circle at 100% 100%, transparent 47.5px, var(--section-blue) 48.5px); }
+  .hero-corners i:nth-child(2) { top: -1px; right: -1px; transform-origin: 100% 0; background: radial-gradient(circle at 0 100%, transparent 47.5px, var(--section-blue) 48.5px); }
+  .hero-corners i:nth-child(3) { bottom: -1px; left: -1px; transform-origin: 0 100%; background: radial-gradient(circle at 100% 0, transparent 47.5px, var(--section-blue) 48.5px); }
+  .hero-corners i:nth-child(4) { bottom: -1px; right: -1px; transform-origin: 100% 100%; background: radial-gradient(circle at 0 0, transparent 47.5px, var(--section-blue) 48.5px); }
+}
+/* By night the sky behind it drifts as well, on its own time. */
+@supports (animation-range: exit-crossing 0% exit-crossing 100%) {
+  html[data-theme="dark"] .hero-frame.is-lifting {
+    animation: hero-lift linear both, night-sky 90s linear infinite;
+    animation-timeline: --hero, auto;
+    animation-range: exit-crossing 0% exit-crossing 100%, normal;
+  }
+}
+@keyframes hero-lift {
+  0% { transform: none; opacity: 1; }
+  30% { opacity: 1; }
+  65% { transform: translateY(-100px) scale(0.82) rotate(-3deg); }
+  80% { opacity: 0.15; }
+  100% { transform: translateY(-100px) scale(0.82) rotate(-3deg); opacity: 0.15; }
+}
+@keyframes hero-corner {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+html[data-hero-return] .hero-corners { display: none; }
 /* Sections rarely end on a whole pixel; without this the page's cream shows between two blue ones. */
 .hero-scroll + .blue-section,
 .blue-section + .blue-section {
@@ -3822,8 +3865,8 @@ html:not([data-theme="dark"]) :is(.ld-bulb, .ld-mote),
    remembered, so the page keeps its length, and search and the Tab key still find what is in them. */
 .spaces-home main > :is(section, .hero-scroll) { contain-intrinsic-height: auto 900px; }
 .spaces-home main > :is(section, .hero-scroll)[data-away] { content-visibility: auto; }
-/* The home page waits beside the content page exactly as it was left, without costing anything there. */
-.spaces-home.is-parked > * { content-visibility: hidden; }
+/* The page that is not shown waits beside the other one exactly as it was left, without costing anything there. */
+.spaces-pane.is-parked > * { content-visibility: hidden; }
 @keyframes ld-lamp-night {
   0%, 100% { opacity: 0.8; }
   50% { opacity: 1; }
@@ -5283,128 +5326,83 @@ html[data-theme="dark"] .spaces-pane {
   background: var(--night);
 }
 
+/* While they change places each page is a window of its own, scrolled to where the page is (App.tsx). The movement
+   is transform alone: that runs beside the page's own work, which there is a lot of at that moment. */
 .spaces-pane.is-sliding {
-  will-change: transform, clip-path, border-radius;
+  position: fixed;
+  inset: 0;
+  height: 100svh;
   overflow: hidden;
-  filter: drop-shadow(0 28px 64px rgba(4, 10, 32, 0.45));
+  will-change: transform;
+}
+/* Nothing can be pressed on the way. */
+.spaces-stage.is-transitioning::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 7;
 }
 
 .spaces-pane.anim-exit-left {
-  animation: macos-space-exit-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 4;
+  animation: macos-space-exit-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards, macos-space-round 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .spaces-pane.anim-enter-from-right {
-  position: relative;
   z-index: 6;
-  height: 100svh;
-  animation: macos-space-enter-from-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  box-shadow: 0 28px 64px rgba(4, 10, 32, 0.45);
+  animation: macos-space-enter-from-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards, macos-space-square 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .spaces-pane.anim-exit-right {
-  animation: macos-space-exit-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 6;
+  animation: macos-space-exit-right 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards, macos-space-round 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .spaces-pane.anim-enter-from-left {
-  animation: macos-space-enter-from-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 5;
+  animation: macos-space-enter-from-left 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards, macos-space-square 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes macos-space-exit-left {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-    border-radius: 0px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
-  }
-  24% {
-    transform: translate3d(0, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  76% {
-    transform: translate3d(-102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  100% {
-    transform: translate3d(-102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  24% { transform: translate3d(0, 14px, 0) scale(0.9); }
+  76%, 100% { transform: translate3d(-102vw, 14px, 0) scale(0.9); }
 }
-
 @keyframes macos-space-enter-from-right {
-  0% {
-    transform: translate3d(102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-  }
-  24% {
-    transform: translate3d(102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-  }
-  76% {
-    transform: translate3d(0, 14px, 0) scale(0.9);
-    border-radius: 26px;
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    border-radius: 0px;
-  }
+  0%, 24% { transform: translate3d(102vw, 14px, 0) scale(0.9); }
+  76% { transform: translate3d(0, 14px, 0) scale(0.9); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
 }
-
 @keyframes macos-space-exit-right {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-    border-radius: 0px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
-  }
-  24% {
-    transform: translate3d(0, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  76% {
-    transform: translate3d(102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  100% {
-    transform: translate3d(102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  24% { transform: translate3d(0, 14px, 0) scale(0.9); }
+  76%, 100% { transform: translate3d(102vw, 14px, 0) scale(0.9); }
 }
-
 @keyframes macos-space-enter-from-left {
-  0% {
-    transform: translate3d(-102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  24% {
-    transform: translate3d(-102vw, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  76% {
-    transform: translate3d(0, 14px, 0) scale(0.9);
-    border-radius: 26px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 26px);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    border-radius: 0px;
-    clip-path: inset(var(--clip-top, 0px) 0px calc(100% - var(--clip-top, 0px) - 100svh) 0px round 0px);
-  }
+  0%, 24% { transform: translate3d(-102vw, 14px, 0) scale(0.9); }
+  76% { transform: translate3d(0, 14px, 0) scale(0.9); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes macos-space-round {
+  0% { border-radius: 0; }
+  24%, 100% { border-radius: 26px; }
+}
+@keyframes macos-space-square {
+  0%, 76% { border-radius: 26px; }
+  100% { border-radius: 0; }
 }
 
-.spaces-home.is-parked {
+.spaces-pane.is-parked {
   position: fixed;
   top: 0;
   left: -200vw;
-  width: 100vw;
+  width: 100%;
   height: 100svh;
   overflow: hidden;
-  visibility: hidden;
-  pointer-events: none;
+}
+@supports not (content-visibility: hidden) {
+  .spaces-pane.is-parked { visibility: hidden; }
 }
 
 .notice-ribbon {

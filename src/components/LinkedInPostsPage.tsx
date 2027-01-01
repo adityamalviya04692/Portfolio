@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { hushed } from "./beat";
 import {
   ArrowLeft,
   ArrowRight,
@@ -91,6 +92,8 @@ const VERIFIED_IMPRESSIONS: Record<string, number> = {
 };
 
 interface LinkedInPostsPageProps {
+  /** False while the page is built but not shown yet. */
+  active: boolean;
   onBackToPortfolio: (sectionId?: string) => void;
   onReaderOpenChange?: (open: boolean) => void;
 }
@@ -429,8 +432,32 @@ function ThemedDropdown({
   );
 }
 
-export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChange }: LinkedInPostsPageProps) {
+export default function LinkedInPostsPage({ active, onBackToPortfolio, onReaderOpenChange }: LinkedInPostsPageProps) {
   const { reduced } = useMotionPreference();
+  // The page is built before it is visited: what opens it waits until somebody is there to see it.
+  const opened = useRef(active);
+  if (active) opened.current = true;
+  const opens = opened.current || reduced;
+  // Built ahead it comes in two halves, the posts after the top of the page, so that neither is felt.
+  const [whole, setWhole] = useState(active);
+  useEffect(() => {
+    const timer = window.setTimeout(() => startTransition(() => setWhole(true)), 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+  // A page that is not shown gets no layout, which would leave all of it to the visit. Measuring a part has it
+  // laid out at once and kept: one part at a time, while nothing moves.
+  const page = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!whole || active) return;
+    const parts = [page.current!, ...page.current!.querySelectorAll(".li-post-card")];
+    let timer = 0;
+    const next = () => {
+      if (!hushed()) parts.shift()?.firstElementChild?.getBoundingClientRect();
+      if (parts.length) timer = window.setTimeout(next, 60);
+    };
+    timer = window.setTimeout(next, 300);
+    return () => window.clearTimeout(timer);
+  }, [whole, active]);
 
   // Single unified royal-blue side panel state
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
@@ -886,7 +913,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
     ) : null;
 
   return (
-    <main className={`li-page ${sidebarOpen ? "is-sidebar-open" : "is-sidebar-closed"}`}>
+    <main ref={page} className={`li-page ${sidebarOpen ? "is-sidebar-open" : "is-sidebar-closed"}`}>
       {/* Unified Single Royal-Blue Side Panel (works identically expanded & icon-only collapsed) */}
       <aside
         className={`li-sidebar-unified ${sidebarOpen ? "is-open" : "is-collapsed"}`}
@@ -1275,7 +1302,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
               <motion.div
                 className="li-hero-copy"
                 initial={reduced ? false : { opacity: 0, y: 28 }}
-                animate={{ opacity: 1, y: 0 }}
+                animate={opens ? { opacity: 1, y: 0 } : undefined}
                 transition={{ duration: 1.35, ease: [0.16, 1, 0.3, 1] }}
               >
                 <VaultSticker text="LINKEDIN POSTS" />
@@ -1290,7 +1317,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                     animate={
                       reduced
                         ? { y: 0, opacity: 1 }
-                        : {
+                        : opens && {
                             y: [-26, 2, -10, 1, -4, 0],
                             scaleX: [0.72, 1.28, 0.88, 1.12, 0.96, 1],
                             scaleY: [1.3, 0.72, 1.14, 0.88, 1.04, 1],
@@ -1305,7 +1332,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                 <motion.p
                   className="li-hero-lead"
                   initial={reduced ? false : { opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  animate={opens ? { opacity: 1, y: 0 } : undefined}
                   transition={{ duration: 1.2, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
                 >
                   Real-world PySpark, Azure Databricks, and lakehouse lessons I share on
@@ -1317,7 +1344,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                 <motion.div
                   className="li-hero-pills"
                   initial={reduced ? false : { opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  animate={opens ? { opacity: 1, y: 0 } : undefined}
                   transition={{ duration: 1.15, delay: 0.38, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <a
@@ -1369,7 +1396,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
               <motion.div
                 key={`sec-hdr-${activeSectionMeta.label}-${sortMode}`}
                 className="li-active-section-banner"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                initial={!opens ? false : reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
@@ -1614,7 +1641,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
             ) : (
               <motion.div
                 key={feedTransitionKey}
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
+                initial={!opens ? false : reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
                 animate={
                   leavingSavedId
                     ? reduced
@@ -1625,7 +1652,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                 transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               >
                   <div className={`li-posts-container is-${viewMode}`}>
-                    {paginatedPosts.map((post, index) => {
+                    {(whole ? paginatedPosts : []).map((post, index) => {
                       const isSaved = savedIds.includes(post.id);
                       const isExpanded = Boolean(expandedFeedIds[post.id]);
                       const isCopied = copiedId === post.id;
@@ -1636,7 +1663,7 @@ export default function LinkedInPostsPage({ onBackToPortfolio, onReaderOpenChang
                         <motion.article
                           key={post.id}
                           className={`li-post-card tone-${post.accentTone ?? "blue"} ${cardMode === "video" ? "is-playing-video" : ""}`}
-                          initial={reduced ? false : { opacity: 0, y: 20, scale: 0.98 }}
+                          initial={reduced || !opens ? false : { opacity: 0, y: 20, scale: 0.98 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           transition={
                             reduced

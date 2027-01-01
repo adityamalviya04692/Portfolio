@@ -29,6 +29,8 @@ const homeApps = [
   ["ChatGPT", "chatgpt"],
 ] as const;
 const handArt = asset("assets/linkedin-grip.webp");
+// Fetched as soon as this code is there, long before the page is opened.
+new Image().src = handArt;
 const profileLink = {
   href: profile.profileUrl,
   target: "_blank",
@@ -118,7 +120,14 @@ export default function LinkedInPhoneStage({
     const reach = host.querySelector<HTMLElement>(".lip-board")!;
     const sheet = reach.querySelector<HTMLElement>(".lip-reach")!;
     const lowerEdge = spring(current.current === "post" ? 1 : 0);
-    let travel = window.innerWidth - reach.getBoundingClientRect().left + 24;
+    const pane = host.closest<HTMLElement>(".spaces-content");
+    // From where the board lies in its page, wherever that page is at the moment.
+    const wayOut = () => {
+      let left = reach.offsetLeft;
+      for (let node: HTMLElement | null = host; node && node !== pane; node = node.offsetParent as HTMLElement | null) left += node.offsetLeft;
+      return window.innerWidth - left + 24;
+    };
+    let travel = wayOut();
     let width = surface.clientWidth,
       height = surface.clientHeight;
     if (reduced && current.current !== "post") go("profile");
@@ -134,18 +143,33 @@ export default function LinkedInPhoneStage({
       rest: (() => void) | null = null,
       visible = false;
     const reveal = spring(current.current === "enter" ? 0 : 1);
-    const pane = host.closest(".spaces-content");
+    /** Where the hand is: away from 1 (out of sight) to 0, and how far the post is opened. */
+    const pose = (away: number, focus: number, touch: number, lean: number, at: number) => {
+      const breathe = reduced ? 0 : Math.sin(at * 1.7) * (1 - focus);
+      const compact = width / height < 0.96;
+      const x =
+        width * ((compact ? 0.39 : 0.27) * (1 - focus) + 0.46 * focus) +
+        away * (width + 270);
+      const y =
+        height * (0.526 - 0.026 * focus + 0.27 * away) +
+        breathe * 4 +
+        touch * 2;
+      const scale = (height / 1090) * (1 + 0.25 * focus - 0.16 * away);
+      return `translate3d(${x - 553}px,${y - 413}px,0) perspective(1700px) rotateY(${away * 30 + lean * 3}deg) rotateX(${away * 8 + breathe}deg) rotateZ(${4.5 - focus * 2 + away * 14 + breathe * 0.55 - touch * 0.7}deg) scale(${scale})`;
+    };
+    // It comes in at the busiest moment there is, so the browser gets the whole way at once and needs nobody after that.
+    let coming: Animation | undefined;
+    const comeIn = () => {
+      const way = spring();
+      const steps = Array.from({ length: 46 }, (_, i) => ({ transform: pose(1 - way(1, i && 1 / 30, 7, 0.83), 0, 0, 0, i / 30) }));
+      coming = hand.animate(steps, { duration: 1500 });
+      coming.onfinish = () => { coming = undefined; };
+    };
     function tick(now: number) {
-      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-      if (
-        current.current === "enter" &&
-        pane?.classList.contains("anim-enter-from-right")
-      ) {
-        last = now;
-        frame = requestAnimationFrame(tick);
-        return;
-      }
+      const late = last ? (now - last) / 1000 : 0;
+      const dt = coming ? late : Math.min(0.1, late);
       last = now;
+      if (!coming && !reduced && current.current === "enter" && !time) comeIn();
       time += dt;
       elapsed.current += dt;
       const exiting = pane?.classList.contains("anim-exit-right");
@@ -194,20 +218,8 @@ export default function LinkedInPhoneStage({
       const lag = reduced ? 0 : progress - lowerEdge(progress, dt, 12, 0.32);
       const angle = 12 * Math.tanh(lag * 2.6);
       sheet.style.rotate = Math.abs(angle) < 0.01 ? "none" : `${angle}deg`;
-      const away = 1 - arrival;
-      const breathe = reduced ? 0 : Math.sin(time * 1.7) * (1 - focus);
       const lean = reduced ? 0 : tilt(pointer, dt, 8);
-      const compact = width / height < 0.96;
-      const x =
-        width * ((compact ? 0.39 : 0.27) * (1 - focus) + 0.46 * focus) +
-        away * (width + 270);
-      const y =
-        height * (0.526 - 0.026 * focus + 0.27 * away) +
-        breathe * 4 +
-        touch * 2;
-      const scale = (height / 1090) * (1 + 0.25 * focus - 0.16 * away);
-
-      hand.style.transform = `translate3d(${x - 553}px,${y - 413}px,0) perspective(1700px) rotateY(${away * 30 + lean * 3}deg) rotateX(${away * 8 + breathe}deg) rotateZ(${4.5 - focus * 2 + away * 14 + breathe * 0.55 - touch * 0.7}deg) scale(${scale})`;
+      if (!coming) hand.style.transform = pose(1 - arrival, focus, touch, lean, time);
       // Pivot at the thumb base. Lift before crossing the bezel and settle on the target.
       const lift = Math.sin(Math.PI * touch);
       joint.style.opacity = String(Math.min(1, touch * 3));
@@ -218,11 +230,11 @@ export default function LinkedInPhoneStage({
       finger.style.transform = `rotate(${-91 * touch}deg) scale(${1 + 0.055 * lift - 0.015 * touch})`;
       if (!hand.hasAttribute("data-drawn")) hand.setAttribute("data-drawn", "");
       if (!exiting) {
-        if (state === "enter" && arrival > 0.97 && elapsed.current > 1.65)
+        if (state === "enter" && arrival > 0.97 && elapsed.current > 1.1)
           go("launch");
         if (tapped && touch > 0.986 && arrival > 0.95)
           go(state === "tap" ? "post" : "loading");
-        if (state === "loading" && elapsed.current > 1.05) go("profile");
+        if (state === "loading" && elapsed.current > 0.75) go("profile");
       } else if (state !== "profile") go("profile");
       if (!visible || reduced) return;
       // Held still in the hand it only breathes, and that goes at an easy pace.
@@ -257,10 +269,12 @@ export default function LinkedInPhoneStage({
       });
     let started = reduced;
     const observer = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        // Several may come at once when the page was busy: only the last one is how things stand.
+        const entry = entries[entries.length - 1];
         if (
-          entry.intersectionRatio >= 0.45 ||
-          entry.intersectionRect.height >= window.innerHeight * 0.7
+          entry.intersectionRatio >= 0.3 ||
+          entry.intersectionRect.height >= window.innerHeight * 0.4
         )
           started = true;
         visible = entry.isIntersecting && started;
@@ -268,16 +282,12 @@ export default function LinkedInPhoneStage({
           go("profile");
         restart();
       },
-      { threshold: [0, 0.25, 0.45] },
+      { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5] },
     );
     observer.observe(host);
     redraw.current = restart;
     const resize = new ResizeObserver(() => {
-      travel =
-        window.innerWidth -
-        host.getBoundingClientRect().left -
-        reach.offsetLeft +
-        24;
+      travel = wayOut();
       width = surface.clientWidth;
       height = surface.clientHeight;
       restart();
@@ -293,6 +303,7 @@ export default function LinkedInPhoneStage({
     host.addEventListener("pointerleave", reset);
     return () => {
       cancelAnimationFrame(frame);
+      coming?.cancel();
       rest?.();
       active = false;
       observer.disconnect();

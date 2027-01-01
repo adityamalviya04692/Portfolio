@@ -99,7 +99,7 @@ export default function PortfolioCursor() {
     const onScroll = () => {
       if (!cursor) return;
       const now = performance.now();
-      if (!scrollHideTimer || (now - letGoAt > 125 && cursor.classList.contains("block-active"))) {
+      if (now - letGoAt > 125 && cursor.classList.contains("block-active")) {
         letGoAt = now;
         letGo();
       }
@@ -107,7 +107,7 @@ export default function PortfolioCursor() {
       window.clearTimeout(scrollHideTimer);
       scrollHideTimer = window.setTimeout(() => {
         scrollHideTimer = 0;
-        letGo();
+        if (cursor?.classList.contains("block-active")) letGo();
         setScrolling(false);
       }, 180);
     };

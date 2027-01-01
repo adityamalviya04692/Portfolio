@@ -575,7 +575,23 @@ export function Counter({ value }: { value: string }) {
   );
 }
 
-export function HeroFrame({ children }: { children: ReactNode }) {
+// The landing card lifts off with the scroll itself: the browser moves it beside everything the page is busy with.
+const HERO_LIFT = "ViewTimeline" in window && CSS.supports("animation-range: exit-crossing 0% exit-crossing 100%");
+
+function LiftingHeroFrame({ children }: { children: ReactNode }) {
+  const { reduced } = useMotionPreference();
+  return (
+    <div className="hero-scroll">
+      <div className={reduced ? "hero-frame" : "hero-frame is-lifting"}>
+        {children}
+        {!reduced && <div className="hero-corners" aria-hidden="true"><i /><i /><i /><i /></div>}
+      </div>
+    </div>
+  );
+}
+
+/** For browsers that cannot tie an animation to the scroll. */
+function SpringHeroFrame({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null),
     frameRef = useRef<HTMLDivElement>(null),
     { reduced } = useMotionPreference();
@@ -619,6 +635,8 @@ export function HeroFrame({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+export const HeroFrame = HERO_LIFT ? LiftingHeroFrame : SpringHeroFrame;
 
 export function AvatarPortal() {
   const ref = useRef<HTMLElement>(null),

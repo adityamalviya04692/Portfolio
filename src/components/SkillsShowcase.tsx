@@ -636,7 +636,9 @@ const SkillsShowcase = memo(function SkillsShowcase({ sectionRef }: { sectionRef
       cityHidden = fadeOutCity > 0.85;
       const looking = !cityHidden && !compact && Math.abs(mouseX - smoothMX) + Math.abs(mouseY - smoothMY) > 0.004;
       const arriving = catActiveRef.current ? orbitReveal > 0 : orbitReveal < 1;
-      const moving = settling || looking || hurried || arriving;
+      // How fast the page goes only matters to the badges. While the city just comes into the window or leaves it,
+      // the browser moves its picture, and drawing a new one each time would only hold that up.
+      const moving = settling || looking || arriving || (hurried && !arcHidden);
 
       // Phones skip the city and open straight on the skills.
       if (city && !cityHidden) city.draw(now, { dark: isDark(), iris: irisP, mouseX: compact ? 0 : smoothMX, mouseY: compact ? 0 : smoothMY, easy: !moving });

@@ -149,35 +149,24 @@ main > #contact.contact.blue-section {
   pointer-events: none;
   z-index: -1;
   transform-origin: 50% 100%;
+  --loop-scale-y: inherit;
   transform: scaleY(var(--loop-scale-y, 1)) translateZ(0);
+}
+@property --loop-scale-y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
 }
 #contact.is-pulling::before {
   will-change: transform;
 }
+/* How far each part gives way is written on the part itself (useFooterReturn.ts). */
 .liquid-seam.is-top.is-footer-stretching {
   transform-origin: 50% 100%;
-  transform: translate3d(0, var(--loop-pull, 0px), 0)
-    scaleY(calc(1 + var(--loop-stretch, 0) * 0.28));
   will-change: transform, filter;
-  filter: brightness(calc(1 + var(--loop-stretch, 0) * 0.34));
 }
 .liquid-seam.is-top.is-footer-stretching .liquid-glass-svg {
-  transform: translate3d(var(--loop-wave-shift, 0px), 0, 0) scaleX(1.06);
   will-change: transform;
-}
-#contact > .section-wrap > :nth-child(1) {
-  translate: 0 calc(var(--loop-pull, 0px) * 1.18);
-}
-#contact > .section-wrap > :nth-child(2) {
-  translate: 0 calc(var(--loop-pull, 0px) * 0.78);
-}
-#contact > .section-wrap > .availability {
-  translate: 0 calc(var(--loop-pull, 0px) * 0.30);
-}
-#contact .footer-ring-plane {
-  translate: 0 calc(var(--loop-pull, 0px) * 0.58);
-  scale: calc(1 - var(--loop-stretch, 0) * 0.032)
-    calc(1 + var(--loop-stretch, 0) * 0.16);
 }
 #contact.is-pulling > .section-wrap > *,
 #contact.is-pulling .footer-ring-plane {

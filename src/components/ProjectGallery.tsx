@@ -275,16 +275,16 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         const deg = (theta * 180) / Math.PI;
         const scale = Math.max(0.86, 1 - Math.min(absRel, 2.5) * 0.042);
         const opacity = absRel > 1.85 ? Math.max(0, 1 - (absRel - 1.85) / 0.85) : 1;
-        const zIndex = Math.round(30 - absRel * 10);
+        // The cards never lie on each other, so their order only has to be right: each change of it costs a new set of layers.
+        const zIndex = 30 - Math.round(absRel * 2);
 
         el.style.visibility = "visible";
         el.style.pointerEvents = absRel <= 1.8 ? "auto" : "none";
         el.style.zIndex = String(zIndex);
         el.style.opacity = opacity.toFixed(3);
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${deg.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
-        el.dataset.active = absRel < 0.35 ? "true" : "false";
-        el.dataset.angle = deg.toFixed(3);
-        el.dataset.scale = scale.toFixed(4);
+        const active = absRel < 0.35 ? "true" : "false";
+        if (el.dataset.active !== active) el.dataset.active = active;
       }
 
       const nearest = modIndex(Math.round(progress), count);

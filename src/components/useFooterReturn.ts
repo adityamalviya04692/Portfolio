@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type Lenis from "lenis";
 import { buildRouteUrl } from "../utils/routes";
-import { footerSplash } from "./footerSplash";
+import { footerSplash, readySplash } from "./footerSplash";
 
 export function useFooterReturn(
   lenis: RefObject<Lenis>,
@@ -16,13 +16,13 @@ export function useFooterReturn(
     const seam = footer.previousElementSibling?.classList.contains("liquid-seam")
       ? (footer.previousElementSibling as HTMLElement)
       : null;
-    const remaining = () =>
-      Math.max(
-        0,
-        Math.max(root.scrollHeight, document.body.scrollHeight) -
-          innerHeight -
-          scrollY,
-      );
+    // The length of the page is noted when it changes, not asked for at every step of a scroll.
+    let length = 0;
+    const measure = () => { length = Math.max(root.scrollHeight, document.body.scrollHeight); };
+    const grown = new ResizeObserver(measure);
+    grown.observe(document.body);
+    measure();
+    const remaining = () => Math.max(0, length - innerHeight - scrollY);
     const still = () => reduced;
     let cancel: (() => void) | null = null;
     let pull = 0,
@@ -39,15 +39,21 @@ export function useFooterReturn(
       touchY: number | null = null,
       lastWheel = 0;
 
+    // What gives way when the footer is pulled, and by how much of the pull. Written on each part itself: a variable
+    // on the footer would have the styles of everything in it worked out again at every step.
+    const ring = footer.querySelector<HTMLElement>(".footer-ring-plane");
+    const parts = Array.from(footer.querySelectorAll<HTMLElement>(":scope > .section-wrap > *"), (part, i) =>
+      [part, part.matches(".availability") ? 0.3 : [1.18, 0.78][i] ?? 0] as const).filter(([, share]) => share);
+    const glass = seam?.querySelector<SVGElement>(".liquid-glass-svg");
+    let tall = 0;
     const clearVars = () => {
-      footer.style.removeProperty("--loop-pull");
-      footer.style.removeProperty("--loop-stretch");
       footer.style.removeProperty("--loop-scale-y");
       footer.classList.remove("is-pulling");
+      for (const [part] of parts) part.style.translate = "";
+      if (ring) ring.style.translate = ring.style.scale = "";
       if (seam) {
-        seam.style.removeProperty("--loop-pull");
-        seam.style.removeProperty("--loop-stretch");
-        seam.style.removeProperty("--loop-wave-shift");
+        seam.style.transform = seam.style.filter = "";
+        if (glass) glass.style.transform = "";
         seam.classList.remove("is-footer-stretching");
       }
     };
@@ -59,17 +65,21 @@ export function useFooterReturn(
       const pullPx = -46 * shaped;
       const stretch = Math.max(0, clamped);
       const scaleY =
-        1 + Math.max(0, -pullPx) / Math.max(220, footer.offsetHeight);
+        1 + Math.max(0, -pullPx) / Math.max(220, tall);
       const waveShift = Math.sin(wavePhase) * (6 + stretch * 22);
-      footer.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
-      footer.style.setProperty("--loop-stretch", stretch.toFixed(4));
       footer.style.setProperty("--loop-scale-y", scaleY.toFixed(5));
       footer.classList.toggle("is-pulling", stretch > 0.002);
+      for (const [part, share] of parts) part.style.translate = `0 ${(pullPx * share).toFixed(2)}px`;
+      if (ring) {
+        ring.style.translate = `0 ${(pullPx * 0.58).toFixed(2)}px`;
+        ring.style.scale = `${(1 - stretch * 0.032).toFixed(5)} ${(1 + stretch * 0.16).toFixed(5)}`;
+      }
       if (seam) {
-        seam.style.setProperty("--loop-pull", `${pullPx.toFixed(2)}px`);
-        seam.style.setProperty("--loop-stretch", stretch.toFixed(4));
-        seam.style.setProperty("--loop-wave-shift", `${waveShift.toFixed(2)}px`);
-        seam.classList.toggle("is-footer-stretching", Math.abs(pullPx) > 0.2);
+        const moved = Math.abs(pullPx) > 0.2;
+        seam.classList.toggle("is-footer-stretching", moved);
+        seam.style.transform = moved ? `translate3d(0, ${pullPx.toFixed(2)}px, 0) scaleY(${(1 + stretch * 0.28).toFixed(5)})` : "";
+        seam.style.filter = moved ? `brightness(${(1 + stretch * 0.34).toFixed(4)})` : "";
+        if (glass) glass.style.transform = moved ? `translate3d(${waveShift.toFixed(2)}px, 0, 0) scaleX(1.06)` : "";
       }
     };
 
@@ -108,6 +118,7 @@ export function useFooterReturn(
 
     const wakeSpring = () => {
       if (springRaf || still() || cancel) return;
+      tall = footer.offsetHeight;
       springLast = performance.now();
       springRaf = requestAnimationFrame(stepSpring);
     };
@@ -298,10 +309,15 @@ export function useFooterReturn(
         };
         return;
       }
-      cancel = footerSplash(footer, home, () => {
-        finish();
-        focusHome();
-      });
+      cancel = footerSplash(
+        footer,
+        home,
+        () => {
+          finish();
+          focusHome();
+        },
+        () => { root.dataset.footerLoop = "true"; },
+      );
       window.clearTimeout(reset);
       window.clearTimeout(softReset);
       stopSpring();
@@ -316,7 +332,6 @@ export function useFooterReturn(
         focusHome();
         return;
       }
-      root.dataset.footerLoop = "true";
       lenis.current?.stop();
     };
     trigger.current = go;
@@ -329,7 +344,10 @@ export function useFooterReturn(
     let armed = false;
     const syncBottom = () => {
       if (remaining() <= 4) {
-        if (!atBottomSince) atBottomSince = performance.now();
+        if (!atBottomSince) {
+          atBottomSince = performance.now();
+          if (!still()) readySplash();
+        }
       } else {
         atBottomSince = 0;
         armed = false;
@@ -448,6 +466,7 @@ export function useFooterReturn(
     syncBottom();
     return () => {
       trigger.current = () => {};
+      grown.disconnect();
       releaseNow();
       finish();
       window.removeEventListener("scroll", syncBottom);
