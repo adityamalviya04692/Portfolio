@@ -1,7 +1,14 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type Lenis from "lenis";
 import { buildRouteUrl } from "../utils/routes";
+import { isTouchpad } from "./pageScroll";
 import { footerSplash, readySplash } from "./footerSplash";
+
+// How much pulling at the bottom of the page brings the visitor back to the top of it.
+const PULL = { touchpad: 220, finger: 130 }; // px
+const NOTCH = 0.4; // what one step of a mouse wheel counts, however small the system makes it: three do
+const HOLD = 900; // ms a pull that was broken off waits for more
+const ENOUGH = 0.65; // letting go of the screen from here on finishes the way
 
 export function useFooterReturn(
   lenis: RefObject<Lenis>,
@@ -37,7 +44,9 @@ export function useFooterReturn(
       reset = 0,
       softReset = 0,
       touchY: number | null = null,
-      lastWheel = 0;
+      lastWheel = 0,
+      calm = 0,
+      rise = 0;
 
     // What gives way when the footer is pulled, and by how much of the pull. Written on each part itself: a variable
     // on the footer would have the styles of everything in it worked out again at every step.
@@ -46,6 +55,13 @@ export function useFooterReturn(
       [part, part.matches(".availability") ? 0.3 : [1.18, 0.78][i] ?? 0] as const).filter(([, share]) => share);
     const glass = seam?.querySelector<SVGElement>(".liquid-glass-svg");
     let tall = 0;
+    // The ring around the round button shows how far the pull has come, and a line beside it what it is for.
+    const cue = document.querySelector<HTMLElement>(".liquid-top-travel");
+    const gauge = cue?.querySelector<SVGElement>(".liquid-top-ring circle:last-child");
+    const setPull = (v: number) => {
+      pull = v;
+      if (gauge) gauge.style.strokeDashoffset = String(1 - v);
+    };
     const clearVars = () => {
       footer.style.removeProperty("--loop-scale-y");
       footer.classList.remove("is-pulling");
@@ -126,7 +142,7 @@ export function useFooterReturn(
     const release = () => {
       window.clearTimeout(reset);
       window.clearTimeout(softReset);
-      pull = 0;
+      setPull(0);
       softEnergy = 0;
       softTarget = 0;
       if (springVal !== 0 || springVel !== 0) wakeSpring();
@@ -135,7 +151,7 @@ export function useFooterReturn(
     const releaseNow = () => {
       window.clearTimeout(reset);
       window.clearTimeout(softReset);
-      pull = 0;
+      setPull(0);
       softEnergy = 0;
       softTarget = 0;
       springVal = 0;
@@ -149,8 +165,20 @@ export function useFooterReturn(
       cancel = null;
       releaseNow();
       root.removeAttribute("data-footer-loop");
-      lenis.current?.start();
+      if (performance.now() - lastWheel < 100) coast();
+      else letGo();
       touchY = null;
+    };
+    // A hard push on a touchpad outlasts the wave: what is left of it must not carry the landing section away.
+    let coasting = 0;
+    const letGo = () => {
+      window.clearTimeout(coasting);
+      coasting = 0;
+      lenis.current?.start();
+    };
+    const coast = () => {
+      window.clearTimeout(coasting);
+      coasting = window.setTimeout(letGo, 120);
     };
     const home = () => {
       history.replaceState(null, "", buildRouteUrl(null));
@@ -335,8 +363,7 @@ export function useFooterReturn(
       lenis.current?.stop();
     };
     trigger.current = go;
-    // Soft scrolls stretch the footer elastically without launching the loop;
-    // a deliberate hard push arms and completes the landing-page transition.
+    // A scroll that arrives at the footer only stretches it; a push made there takes the visitor back to the top.
     const canPull = () =>
       !still() &&
       remaining() <= 4 &&
@@ -346,11 +373,15 @@ export function useFooterReturn(
       if (remaining() <= 4) {
         if (!atBottomSince) {
           atBottomSince = performance.now();
-          if (!still()) readySplash();
+          if (!still()) {
+            readySplash();
+            cue?.classList.add("is-end");
+          }
         }
-      } else {
+      } else if (atBottomSince) {
         atBottomSince = 0;
         armed = false;
+        cue?.classList.remove("is-end");
       }
     };
     const stretchSoft = (amount: number) => {
@@ -365,7 +396,7 @@ export function useFooterReturn(
       }, 125);
     };
     const push = (amount: number) => {
-      pull = Math.min(1, pull + Math.min(0.36, amount));
+      setPull(Math.min(1, pull + amount));
       softTarget = Math.max(softTarget, pull);
       wakeSpring();
       window.clearTimeout(reset);
@@ -375,63 +406,72 @@ export function useFooterReturn(
         reset = window.setTimeout(() => {
           armed = false;
           release();
-        }, 360);
+        }, HOLD);
+    };
+    // A touchpad goes on reporting a push for a second or more, but that only ever gets slower. When it grows, the
+    // visitor is pushing anew. A single larger one may be two reports that arrived together.
+    const pushedAnew = (delta: number) => {
+      rise = delta > calm * 1.5 + 4 ? rise + 1 : 0;
+      calm = Math.min(calm, delta);
+      return rise >= 3;
     };
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
         return;
-      if (cancel) return;
+      if (!e.deltaY) return;
       const now = performance.now(),
-        gap = now - lastWheel;
+        gap = now - lastWheel,
+        touchpad = isTouchpad(e);
       lastWheel = now;
-      if (e.deltaY <= 0 || !canPull()) {
-        if (remaining() > 4) atBottomSince = 0;
+      if (cancel) {
+        calm = e.deltaY;
+        rise = 0;
+        return;
+      }
+      if (coasting) {
+        if (e.deltaY < 0 || !touchpad || pushedAnew(e.deltaY)) letGo();
+        else coast();
+        return;
+      }
+      if (e.deltaY < 0 || !canPull()) {
         armed = false;
         if (pull || softTarget) release();
         return;
       }
-      if (!atBottomSince) atBottomSince = now;
+      syncBottom();
       const delta =
         e.deltaY *
         (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      // Fast scrolls passing into the footer must always stop there.
-      // Only a fresh push after pausing at the bottom can arm the loop.
-      const settledAtBottom = now - atBottomSince >= 420;
-      if (settledAtBottom && gap >= 180) armed = true;
-      if (!armed) {
-        stretchSoft(delta / 360);
-        return;
-      }
-      push(delta / 390);
+      // A fast scroll into the footer must always stop there. Only a push made at the bottom counts.
+      const settled = now - atBottomSince;
+      if (settled < 300) {
+        calm = delta;
+        rise = 0;
+      } else if (gap >= 200 || (!touchpad && settled >= 650)) armed = true;
+      else if (!armed) armed = touchpad && pushedAnew(delta);
+      if (!armed) stretchSoft(delta / 360);
+      else push(touchpad ? Math.min(0.12, delta / PULL.touchpad) : NOTCH);
     };
     const touchStart = (e: TouchEvent) => {
-      if (e.touches.length === 1 && canPull()) {
-        if (!atBottomSince) atBottomSince = performance.now();
-        touchY = e.touches[0].clientY;
-      } else {
-        touchY = null;
-      }
+      touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
     };
     const touchMove = (e: TouchEvent) => {
       if (touchY === null || cancel || e.touches.length !== 1) return;
       const delta = touchY - e.touches[0].clientY;
       touchY = e.touches[0].clientY;
       if (delta > 0 && canPull()) {
-        if (!atBottomSince) atBottomSince = performance.now();
-        const settledAtBottom = performance.now() - atBottomSince >= 320;
-        if (!settledAtBottom || (delta < 8 && pull < 0.08))
-          stretchSoft(delta / 160);
-        else push(delta / 190);
-      } else if (delta < 0) {
-        armed = false;
+        syncBottom();
+        if (performance.now() - atBottomSince < 250) stretchSoft(delta / 160);
+        else push(Math.min(0.25, delta / PULL.finger));
+      } else if (delta < 0 && (pull || softTarget)) {
         release();
         touchY = null;
       }
     };
-    const touchEnd = () => {
+    const touchEnd = (e: TouchEvent) => {
       touchY = null;
-      armed = false;
-      if (pull || softTarget) release();
+      if (pull >= ENOUGH && e.type === "touchend" && !cancel) go();
+      else if (pull || softTarget) release();
     };
     const key = (e: KeyboardEvent) => {
       if (!cancel) return;
@@ -469,6 +509,8 @@ export function useFooterReturn(
       grown.disconnect();
       releaseNow();
       finish();
+      if (coasting) letGo();
+      cue?.classList.remove("is-end");
       window.removeEventListener("scroll", syncBottom);
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("touchstart", touchStart);

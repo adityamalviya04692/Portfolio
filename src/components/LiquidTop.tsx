@@ -112,6 +112,12 @@ export default function LiquidTop({
   }, [reduced]);
   return (
     <div className="liquid-top-travel">
+      {/* Shown at the bottom of the page; useFooterReturn.ts fills the ring as the visitor pulls. */}
+      <span className="liquid-top-cue" aria-hidden="true">Keep scrolling for the top</span>
+      <svg className="liquid-top-ring" viewBox="0 0 58 58" aria-hidden="true">
+        <circle cx="29" cy="29" r="27" />
+        <circle cx="29" cy="29" r="27" pathLength="1" />
+      </svg>
       <button
         type="button"
         ref={button}

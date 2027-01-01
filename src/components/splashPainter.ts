@@ -14,8 +14,10 @@ export type SplashScene = {
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 const DURATION = 1650;
-const COVERED = 0.445; // the water hides the whole window from here
+const COVERED = 0.405; // the water hides the whole window from here
 const UNCOVER = 0.6; // and until just after here
+// In between the page is moved to the top, which costs the browser a picture or two on any computer. So that nobody
+// sees it, the logos have come to rest in their line by then, and only afterwards does one rush to the front.
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const unit = (t: number) => Math.max(0, Math.min(1, t));
@@ -36,7 +38,7 @@ export function splashPainter(ctx: Ctx, { w, h, ratio, base, dark, focus, marks,
   // contact section, then uncovering the real hero from the bottom edge.
   const amplitude = Math.min(96, h * 0.113, w * 0.125);
   function water(t: number, exit: boolean) {
-    const front = exit ? ease(0.63, 1, t) : ease(0, 0.425, t);
+    const front = exit ? ease(0.61, 1, t) : ease(0, 0.42, t);
     const y = mix(h + amplitude * 1.6, -amplitude * 1.6, front);
     function crest(x: number, offset: number) {
       const phase = (x / w) * 6.28 + t * 8 + offset;
@@ -177,11 +179,11 @@ export function splashPainter(ctx: Ctx, { w, h, ratio, base, dark, focus, marks,
   }
   function draw(t: number) {
     ctx.clearRect(0, 0, w, h);
-    water(t, t >= 0.605);
-    const glide = ease(0.27, 0.61, t),
-      zoom = ease(0.495, 0.84, t) ** 2;
-    const fly = ease(0.67, 0.96, t);
-    const expansion = 1 + zoom * ((w / pitch) * 1.14);
+    water(t, t >= 0.59);
+    const glide = 1 - (1 - unit((t - 0.05) / 0.57)) ** 3.4;
+    const fly = ease(0.67, 1, t);
+    // Growing by the same share from one picture to the next looks even; by the same width, it starts with a jump.
+    const expansion = (1 + (w / pitch) * 0.95) ** ease(0.485, 0.87, t);
     const lineX = w * 0.5 + pitch * 1.48 * (1 - glide);
     const lineY = h * (0.56 - 0.06 * glide);
     // The extended track is drawn behind the marks and stretches as the camera approaches.
@@ -218,8 +220,8 @@ export function splashPainter(ctx: Ctx, { w, h, ratio, base, dark, focus, marks,
     marks.forEach((m, i) => {
       const k = i - focus;
       const unfold = ease(
-        0.015 + Math.min(0.095, Math.abs(Math.max(i, lead) - focus) * 0.018),
-        0.45,
+        0.01 + Math.min(0.095, Math.abs(Math.max(i, lead) - focus) * 0.018),
+        0.41,
         t,
       );
       const x =

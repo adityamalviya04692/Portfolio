@@ -9,6 +9,12 @@ import Lenis from "lenis";
 const OPTIONS = { passive: false } as const;
 const HANDS_OFF = 900; // ms after a touchpad was used
 
+/** A wheel moves in whole notches of 120, or of 12 on a Mac; a touchpad reports exactly three times its pixels. */
+export const isTouchpad = (event: WheelEvent) => {
+  const turned = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
+  return !event.deltaMode && (turned === -3 * event.deltaY || turned % 12 !== 0);
+};
+
 export class PageScroll extends Lenis {
   private listening = false;
   private held = false;
@@ -33,10 +39,8 @@ export class PageScroll extends Lenis {
   }
 
   private look = (event: WheelEvent) => {
-    const turned = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
     if (event.ctrlKey || !event.deltaY) return;
-    // A wheel moves in whole notches of 120, or of 12 on a Mac; a touchpad reports exactly three times its pixels.
-    const smooth = !event.deltaMode && (turned === -3 * event.deltaY || turned % 12 !== 0);
+    const smooth = isTouchpad(event);
     if (smooth) this.touchpad = event.timeStamp;
     this.notched = !smooth && !this.weak && event.timeStamp - this.touchpad > HANDS_OFF;
     if (!this.notched) this.yield();
