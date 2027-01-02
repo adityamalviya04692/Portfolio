@@ -629,3 +629,15 @@ html[data-custom-pointer="on"]:has(.radial-discover-btn:hover) .portfolio-cursor
     font-size: 13px;
   }
 }
+
+.radial-theme-shelfreplay .radial-card-media {
+  background: #173d83;
+  container-type: size;
+}
+.radial-theme-shelfreplay .radial-card-media img {
+  object-fit: fill;
+  height: min(100cqw, 100%);
+}
+.radial-theme-shelfreplay .radial-card-media::after {
+  display: none;
+}

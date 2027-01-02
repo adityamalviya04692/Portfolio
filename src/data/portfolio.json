@@ -194,8 +194,8 @@
       "year": "Jan 2027",
       "link": "https://shelfreplay.onrender.com/",
       "github": "https://github.com/adityamalviya04692/Project-ShelfReplay",
-      "image": "assets/projects/shelfreplay.webp",
-      "imageAlt": "Choco Bites, the illustrated product in the Store 802 replay.",
+      "image": "assets/projects/shelfreplay.svg",
+      "imageAlt": "A four o’clock stockout, with a clock above a sales line that flattens over two empty shelf spaces.",
       "presentation": "documents/shelfreplay-case-study.pptx",
       "document": "documents/shelfreplay-case-study.pdf",
       "highlight": true
