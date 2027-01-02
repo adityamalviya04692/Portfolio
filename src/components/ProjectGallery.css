@@ -354,27 +354,27 @@ html[data-theme="dark"] .radial-orbit-hairline {
   overflow: visible;
 }
 
-/* Each logo moves once when its card reaches the middle, then rests as the real mark.
-   The short wait lets cards that only pass by stay still. */
-[data-seen] .radial-card[data-active="true"] [class^="mark-"] {
+/* Each logo moves once every time the orbit brings its card to the middle, then rests as the real mark.
+   The short wait lets the card come closer first. */
+[data-seen] .radial-card[data-play] [class^="mark-"] {
   animation: 0.8s cubic-bezier(0.77, 0, 0.175, 1) 0.12s backwards;
 }
 
-[data-seen] .radial-card[data-active="true"] .mark-bite { animation-name: mark-bite; }
-[data-seen] .radial-card[data-active="true"] .mark-one { animation-name: mark-one; animation-duration: 1.2s; }
-[data-seen] .radial-card[data-active="true"] .mark-o { animation-name: mark-o; animation-duration: 1.2s; }
-[data-seen] .radial-card[data-active="true"] .mark-arrow { animation-name: mark-arrow; }
-[data-seen] .radial-card[data-active="true"] .mark-clapper { animation-name: mark-clapper; }
-[data-seen] .radial-card[data-active="true"] .mark-lens { animation-name: mark-lens; animation-timing-function: linear; }
-[data-seen] .radial-card[data-active="true"] .mark-plus { animation-name: mark-plus; }
-[data-seen] .radial-card[data-active="true"] .mark-player { animation-name: mark-player; animation-duration: 0.45s; animation-timing-function: ease; }
-[data-seen] .radial-card[data-active="true"] .mark-baton { animation-name: mark-baton; }
-[data-seen] .radial-card[data-active="true"] .mark-flow { animation-name: mark-flow; }
-[data-seen] .radial-card[data-active="true"] .mark-forge-a { animation-name: mark-forge-a; }
-[data-seen] .radial-card[data-active="true"] .mark-forge-b { animation-name: mark-forge-b; }
-[data-seen] .radial-card[data-active="true"] .mark-prompt { animation-name: mark-prompt; }
-[data-seen] .radial-card[data-active="true"] .mark-cursor { animation-name: mark-cursor; animation-duration: 1s; }
-[data-seen] .radial-card[data-active="true"] .mark-orbit { animation-name: mark-orbit; animation-duration: 0.9s; }
+[data-seen] .radial-card[data-play] .mark-bite { animation-name: mark-bite; }
+[data-seen] .radial-card[data-play] .mark-one { animation-name: mark-one; animation-duration: 1.2s; }
+[data-seen] .radial-card[data-play] .mark-o { animation-name: mark-o; animation-duration: 1.2s; }
+[data-seen] .radial-card[data-play] .mark-arrow { animation-name: mark-arrow; }
+[data-seen] .radial-card[data-play] .mark-clapper { animation-name: mark-clapper; }
+[data-seen] .radial-card[data-play] .mark-lens { animation-name: mark-lens; animation-timing-function: linear; }
+[data-seen] .radial-card[data-play] .mark-plus { animation-name: mark-plus; }
+[data-seen] .radial-card[data-play] .mark-player { animation-name: mark-player; animation-duration: 0.45s; animation-timing-function: ease; }
+[data-seen] .radial-card[data-play] .mark-baton { animation-name: mark-baton; }
+[data-seen] .radial-card[data-play] .mark-flow { animation-name: mark-flow; }
+[data-seen] .radial-card[data-play] .mark-forge-a { animation-name: mark-forge-a; }
+[data-seen] .radial-card[data-play] .mark-forge-b { animation-name: mark-forge-b; }
+[data-seen] .radial-card[data-play] .mark-prompt { animation-name: mark-prompt; }
+[data-seen] .radial-card[data-play] .mark-cursor { animation-name: mark-cursor; animation-duration: 1s; }
+[data-seen] .radial-card[data-play] .mark-orbit { animation-name: mark-orbit; animation-duration: 0.9s; }
 
 .mark-bite { transform-origin: 28.5px 7.5px; }
 .mark-one { transform-origin: 19px 61px; }

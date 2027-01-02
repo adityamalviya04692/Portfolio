@@ -230,19 +230,20 @@ function ProjectLogo({ id }: { id: string }) {
   }
 }
 
-/* A logo moves once when its card reaches the middle (ProjectGallery.css). This plays it again. */
-function replayLogo(card: HTMLElement) {
-  const mark = card.querySelector(".radial-card-mark");
-  if (!mark || mark.getAnimations({ subtree: true }).length) return;
-  const parts = mark.querySelectorAll<SVGElement>('[class^="mark-"]');
-  parts.forEach((part) => { part.style.animationName = "none"; });
-  mark.getBoundingClientRect(); // the browser has to notice they stopped before they can start again
-  parts.forEach((part) => { part.style.animationName = ""; });
-  // Skip the wait that lets passing cards go by.
-  for (const move of mark.getAnimations({ subtree: true })) move.currentTime = 120;
-  // The NextShelf gap is empty while its card is at the side, so it has no move of its own here.
-  mark.querySelector(".shelf-gap")?.animate(
-    [{}, { transform: "translateY(-9px)", opacity: 0, offset: 0.3, easing: "cubic-bezier(0.34, 1.56, 0.5, 1)" }, {}], 800);
+/* Plays a card's logo once (ProjectGallery.css). A logo that is already moving finishes first. */
+function playLogo(card: HTMLElement | null, arriving = false) {
+  const mark = card?.querySelector(".radial-card-mark");
+  if (!card || !mark || mark.getAnimations({ subtree: true }).length) return;
+  card.dataset.play = "";
+  const moves = mark.getAnimations({ subtree: true });
+  if (!arriving) {
+    // The card is already in the middle, so there is no need to wait for it.
+    for (const move of moves) move.currentTime = 120;
+    // The NextShelf gap is empty while its card is at the side, so it only needs a move of its own here.
+    mark.querySelector(".shelf-gap")?.animate(
+      [{}, { transform: "translateY(-9px)", opacity: 0, offset: 0.3, easing: "cubic-bezier(0.34, 1.56, 0.5, 1)" }, {}], 800);
+  }
+  Promise.allSettled(moves.map((move) => move.finished)).then(() => { delete card.dataset.play; });
 }
 
 export default function ProjectGallery({ projects, onExplore }: Props) {
@@ -274,6 +275,8 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     velocity: 0,
     snapTarget: 0,
     activeIdx: 0,
+    middleIdx: -1, // the card whose logo has its turn now
+    playedIdx: -1, // the last logo played in this turn of the orbit
     pointerId: -1,
     dragStartX: 0,
     dragStartY: 0,
@@ -343,6 +346,14 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${deg.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
         const active = absRel < 0.35 ? "true" : "false";
         if (el.dataset.active !== active) el.dataset.active = active;
+        const p = physRef.current;
+        if (absRel >= 0.35) {
+          if (p.middleIdx === i) p.middleIdx = -1;
+        } else if (p.middleIdx !== i) {
+          p.middleIdx = i;
+          p.playedIdx = i;
+          if (!reduced && stageRef.current?.hasAttribute("data-seen")) playLogo(el, true);
+        }
       }
 
       const nearest = modIndex(Math.round(progress), count);
@@ -351,7 +362,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         setActiveIndex(nearest);
       }
     },
-    [count],
+    [count, reduced],
   );
 
   // Measure responsive geometry so arc curvature fits any viewport
@@ -445,6 +456,11 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
           }
         }
         applyVisuals(p.progress);
+        // A turn that came back to the same card plays its logo too.
+        if (!reduced && p.playedIdx !== p.activeIdx && Math.abs(p.snapTarget - p.progress) < 0.03) {
+          p.playedIdx = p.activeIdx;
+          playLogo(cardRefs.current[p.activeIdx]);
+        }
       }
 
       // Smoothly close/reopen the vacant card slot when the Explore dialog flips open/closed
@@ -520,6 +536,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
       const scrollVelPx = deltaY / dt;
       const impulse = Math.max(-4.8, Math.min(4.8, (scrollVelPx / 1600) * 1.35));
       p.velocity = Math.max(-5.5, Math.min(5.5, p.velocity * 0.5 + impulse));
+      p.playedIdx = -1;
       p.mode = "coasting";
       wakeRef.current();
     };
@@ -531,16 +548,18 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     };
   }, [reduced]);
 
-  // The middle logo waits until the deck can be seen, so its first move is not missed.
+  // The middle logo waits until the deck can be seen, so its move is not missed.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const sight = new IntersectionObserver((entries) => {
-      stage.toggleAttribute("data-seen", entries[entries.length - 1].isIntersecting);
+      const seen = entries[entries.length - 1].isIntersecting;
+      stage.toggleAttribute("data-seen", seen);
+      if (seen && !reduced) playLogo(cardRefs.current[physRef.current.activeIdx], true);
     }, { threshold: 0.5 });
     sight.observe(stage);
     return () => sight.disconnect();
-  }, []);
+  }, [reduced]);
 
   // Listen for project dialog open/close to close and reopen the flipped card's slot
   useEffect(() => {
@@ -576,6 +595,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
       const p = physRef.current;
       const base = p.mode === "snapping" ? p.snapTarget : Math.round(p.progress);
       p.snapTarget = base + delta;
+      p.playedIdx = -1;
       if (reduced) {
         p.progress = p.snapTarget;
         p.velocity = 0;
@@ -637,6 +657,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
         return;
       }
       p.hasMoved = true;
+      p.playedIdx = -1;
     }
 
     const dragUnitPx = Math.max(240, geomRef.current.arcSpacing * 0.92);
@@ -717,6 +738,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     }
     const p = physRef.current;
     const dragUnitPx = Math.max(260, geomRef.current.arcSpacing);
+    p.playedIdx = -1;
     p.progress += event.deltaX / dragUnitPx;
     p.velocity = 0;
     p.mode = "idle";
@@ -822,7 +844,7 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
                 className={`radial-card radial-theme-${project.id}`}
                 data-active={isActive ? "true" : "false"}
                 onPointerEnter={(event) => {
-                  if (isActive && !reduced && event.pointerType === "mouse") replayLogo(event.currentTarget);
+                  if (isActive && !reduced && event.pointerType === "mouse") playLogo(event.currentTarget);
                 }}
                 aria-label={`${index + 1} of ${count}: ${project.title}`}
               >
