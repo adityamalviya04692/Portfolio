@@ -162,6 +162,44 @@
   ],
   "projects": [
     {
+      "id": "shelfreplay",
+      "title": "ShelfReplay",
+      "subtitle": "Did the discount fail, or did the shelf run empty?",
+      "cardSummary": "Replay a promotion up to the hour the shelf ran empty.",
+      "category": "Retail Analytics · Data Engineering",
+      "description": "Store 802 discounted a product by 26.7%. Sales finished 13% below a typical Monday. At 4 pm, when the store ran out, sales were 122.2% ahead of their usual pace. ShelfReplay lets you drag the timeline back and see when the story changed.",
+      "problem": "A daily report treats six hours without stock as six hours of weak sales. That can make a promising promotion look like a poor offer. The comparison only makes sense if the product was available for the same hours.",
+      "approach": "I used PySpark and Delta Lake to process 4.85 million daily records from FreshRetailNet-50K. I matched each promotion to earlier, fully stocked days at the same store and checked the results independently with DuckDB. The React app and FastAPI service let you inspect those matches, test restock assumptions and run SQL in a Databricks-style demo. The simulator estimates possible sales. It cannot establish what shoppers would have bought.",
+      "stack": [
+        "PySpark",
+        "Delta Lake",
+        "Python",
+        "SQL",
+        "DuckDB",
+        "FastAPI",
+        "React",
+        "Databricks notebooks"
+      ],
+      "metrics": [
+        {
+          "value": "3,331",
+          "label": "Promotions with comparable days"
+        },
+        {
+          "value": "343",
+          "label": "Ahead at stockout, behind at closing"
+        }
+      ],
+      "year": "Jan 2027",
+      "link": "https://shelfreplay.onrender.com/",
+      "github": "https://github.com/adityamalviya04692/Project-ShelfReplay",
+      "image": "assets/projects/shelfreplay.webp",
+      "imageAlt": "ShelfReplay shows a 26.7% discount on Choco Bites and six hours out of stock.",
+      "presentation": "documents/shelfreplay-case-study.pptx",
+      "document": "documents/shelfreplay-case-study.pdf",
+      "highlight": true
+    },
+    {
       "id": "nextshelf",
       "title": "NextShelf",
       "subtitle": "Lost sale, or a switch to the next product?",

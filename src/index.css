@@ -5431,3 +5431,5 @@ html[data-theme="dark"] .spaces-pane {
     padding-top: 54px;
   }
 }
+
+.showcase-shelfreplay { --thumbnail-bg: #103c94; --project-accent: #ffe18a; --project-on-accent: #103c94; }

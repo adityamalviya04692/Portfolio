@@ -35,6 +35,13 @@ function modIndex(index: number, count: number): number {
 
 function ProjectLogo({ id }: { id: string }) {
   switch (id) {
+    case "shelfreplay":
+      return (
+        <svg width="40" height="40" viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
+          <path d="M0 0h44l-9 9H0zM0 15h28l-9 9H0zM35 15h9v9H26zM0 40l9-10h35v10z" />
+        </svg>
+      );
+
     case "nextshelf":
       // Actual NextShelf mark: two products on a shelf with a gap between them
       return (

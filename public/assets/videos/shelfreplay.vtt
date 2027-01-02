@@ -1,0 +1,53 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:05.277
+Shelf Replay. Did the discount work? A 26.7% discount looked like a
+
+00:00:05.277 --> 00:00:10.553
+failure at closing time. But the shelf had been empty since four
+
+00:00:10.553 --> 00:00:11.872
+in the afternoon.
+
+00:00:11.872 --> 00:00:16.661
+Store 802 sold less than on a typical Monday. The daily total
+
+00:00:16.661 --> 00:00:21.051
+includes six hours when shoppers could no longer buy the product.
+
+00:00:21.051 --> 00:00:25.726
+Drag the timeline back to the last in-stock hour. By four, sales
+
+00:00:25.726 --> 00:00:30.011
+were more than double the usual amount for those same hours.
+
+00:00:30.011 --> 00:00:34.416
+Open the investigation to see the same product at the same store
+
+00:00:34.416 --> 00:00:38.453
+on four earlier Mondays. Each day had stock and no discount.
+
+00:00:38.453 --> 00:00:43.100
+The simulator uses hourly averages to estimate what extra stock might have
+
+00:00:43.100 --> 00:00:47.746
+meant. It cannot tell us how many shoppers would have bought the
+
+00:00:47.746 --> 00:00:48.133
+product.
+
+00:00:48.133 --> 00:00:52.895
+PySpark turns Fresh Retail Net data into Delta tables. Run a SQL
+
+00:00:52.895 --> 00:00:57.656
+notebook in the demo or download the kit to try the pipeline
+
+00:00:57.656 --> 00:00:58.450
+in Databricks.
+
+00:00:58.450 --> 00:01:04.167
+In 343 selected cases, sales were ahead at stockout and behind at
+
+00:01:04.167 --> 00:01:09.407
+closing. Check the source totals in ShelfReplay before judging a promotion.
+
