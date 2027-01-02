@@ -360,6 +360,8 @@ html[data-theme="dark"] .radial-orbit-hairline {
   animation: 0.8s cubic-bezier(0.77, 0, 0.175, 1) 0.12s backwards;
 }
 
+[data-seen] .radial-card[data-play] .mark-replay-a { animation-name: mark-replay-a; animation-duration: 1.1s; }
+[data-seen] .radial-card[data-play] .mark-replay-b { animation-name: mark-replay-b; animation-duration: 1.1s; }
 [data-seen] .radial-card[data-play] .mark-bite { animation-name: mark-bite; }
 [data-seen] .radial-card[data-play] .mark-one { animation-name: mark-one; animation-duration: 1.2s; }
 [data-seen] .radial-card[data-play] .mark-o { animation-name: mark-o; animation-duration: 1.2s; }
@@ -384,6 +386,15 @@ html[data-theme="dark"] .radial-orbit-hairline {
 .mark-flow { transform-origin: 18px 22px; }
 .mark-orbit { transform-origin: 18px 18px; }
 
+/* The ShelfReplay shelf winds back to full, then breaks open where the stock ran out */
+@keyframes mark-replay-a {
+  30%, 50% { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  68% { transform: translateX(-3px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+}
+@keyframes mark-replay-b {
+  30%, 50% { transform: translateX(-7.8px); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  68% { transform: translateX(5px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+}
 @keyframes mark-bite {
   35%, 50% { transform: scale(0.01); }
   75% { transform: scale(1.15); }

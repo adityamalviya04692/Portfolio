@@ -38,7 +38,9 @@ function ProjectLogo({ id }: { id: string }) {
     case "shelfreplay":
       return (
         <svg width="40" height="40" viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
-          <path d="M0 0h44l-9 9H0zM0 15h28l-9 9H0zM35 15h9v9H26zM0 40l9-10h35v10z" />
+          <path d="M0 0h44l-9 9H0zM0 40l9-10h35v10z" />
+          <path className="mark-replay-a" d="M0 15h28l-9 9H0z" />
+          <path className="mark-replay-b" d="M35 15h9v9H26z" />
         </svg>
       );
 
