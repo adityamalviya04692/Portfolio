@@ -35,6 +35,27 @@ function modIndex(index: number, count: number): number {
 
 function ProjectLogo({ id }: { id: string }) {
   switch (id) {
+    case "offby":
+      // Actual OffBy turtle, Chip. His head is its own layer, so it can slide out of the shell.
+      return (
+        <span className="chip-mark">
+          <svg width="58" height="30" viewBox="20 32 334 174" fill="none" aria-hidden="true">
+            <g fill="#86dd5c" stroke="var(--rc-mark-accent, currentColor)" strokeWidth="9" strokeLinejoin="round">
+              <path d="M232 124Q258 128 268 104Q272 90 284 82L314 100Q304 150 264 159L232 158Z" />
+              <path d="M271 74Q270 42 304 39Q341 37 349 66Q353 85 338 93Q317 103 292 98Q271 93 271 74Z" />
+            </g>
+            <circle cx="317" cy="63" r="7" fill="var(--rc-mark-accent, currentColor)" />
+          </svg>
+          <svg width="58" height="30" viewBox="20 32 334 174" fill="none" aria-hidden="true">
+            <g stroke="var(--rc-mark-accent, currentColor)" strokeWidth="9" strokeLinejoin="round">
+              <path fill="#86dd5c" d="M62 132Q36 132 25 150Q44 158 62 151ZM76 136 74 187Q73 201 87 201L109 202Q119 201 116 190L109 136ZM202 136 200 187Q199 201 213 201L235 202Q245 201 242 190L235 136Z" />
+              <path fill="currentColor" d="M61 93Q63 71 85 70L229 66Q250 66 253 88L260 139Q261 156 244 156L72 159Q53 159 54 141Z" />
+              <rect x="106" y="92" width="106" height="44" rx="9" fill="#fff" strokeWidth="7" />
+            </g>
+          </svg>
+        </span>
+      );
+
     case "secondguess":
       // Actual SecondGuess biscuit with a bite taken out
       return (

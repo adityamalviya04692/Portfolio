@@ -162,6 +162,44 @@
   ],
   "projects": [
     {
+      "id": "offby",
+      "title": "OffBy",
+      "subtitle": "Finds why a KPI changed on its way to Databricks",
+      "cardSummary": "Find out why a number changed when its report moved from Power BI to Databricks.",
+      "category": "Data Migration · KPI Testing",
+      "description": "When a report moves from Power BI to Databricks, some numbers stop matching. OffBy finds the smallest place where they differ, then tries nine known fixes, alone and in pairs. The fix that makes every number match is the proof. Visitors can follow twelve KPIs, plant a fault of their own, or compare two CSV files for clues. The company and its numbers are made up.",
+      "problem": "Comparing two reports shows that a KPI differs, but not why. Someone still has to read both definitions and guess, and a wrong guess can look right in the total while the detail stays broken.",
+      "approach": "Each KPI is worked out twice in the browser, from its Power BI formula and from its Databricks metric view, and compared by month, region and product group. In 290 tests it never blamed the wrong thing, but it missed 28 of 30 known causes that were written in an unusual way. The 19 metric views give the same 11,429 numbers in Apache Spark 4.3. They have not been run on Databricks, and the Power BI project has not been opened in Power BI Desktop.",
+      "stack": [
+        "TypeScript",
+        "React",
+        "SQL",
+        "DAX",
+        "DuckDB-WASM",
+        "Metric views",
+        "Python",
+        "Apache Spark"
+      ],
+      "metrics": [
+        {
+          "value": "0 of 290",
+          "label": "Tests where it blamed the wrong thing"
+        },
+        {
+          "value": "28 of 30",
+          "label": "Known causes missed when written in an unusual way"
+        }
+      ],
+      "year": "Jan 2027",
+      "link": "https://adityamalviya04692.github.io/Project-OffBy/",
+      "github": "https://github.com/adityamalviya04692/Project-OffBy",
+      "image": "assets/projects/offby.webp",
+      "imageAlt": "OffBy: Chip, a turtle with a computer chip for a shell, carries numbers from a Power BI report showing 168 to a Databricks database showing 208",
+      "presentation": "documents/offby-case-study.pptx",
+      "document": "documents/offby-case-study.pdf",
+      "highlight": true
+    },
+    {
       "id": "secondguess",
       "title": "SecondGuess",
       "subtitle": "A referee for hand-changed sales forecasts",

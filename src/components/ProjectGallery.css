@@ -145,6 +145,20 @@ html[data-theme="dark"] .radial-orbit-hairline {
 }
 
 /* Per-project themes matched to each project's real brand identity */
+.radial-theme-offby {
+  --rc-bg: #ffc72c;
+  --rc-fg: #0f1a3a;
+  --rc-muted: rgba(15, 26, 58, 0.88);
+  --rc-pill-bg: #0f1a3a;
+  --rc-pill-fg: #ffffff;
+  --rc-mark: #2f6df0;
+  --rc-mark-accent: #0f1a3a;
+  --rc-border: rgba(15, 26, 58, 0.16);
+  --rc-btn-bg: #0f1a3a;
+  --rc-btn-fg: #ffffff;
+  --rc-frame-border: rgba(15, 26, 58, 0.24);
+}
+
 .radial-theme-secondguess {
   --rc-bg: #d4143f;
   --rc-fg: #ffffff;
@@ -309,6 +323,25 @@ html[data-theme="dark"] .radial-orbit-hairline {
 .radial-card-mark svg {
   width: auto;
   height: 30px;
+}
+
+/* Chip looks out of his shell when his card reaches the middle */
+.radial-card-mark .chip-mark {
+  display: grid;
+}
+
+.chip-mark svg {
+  grid-area: 1 / 1;
+}
+
+.chip-mark svg:first-child {
+  transform: translateX(-26%);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.5, 1);
+}
+
+.radial-card[data-active="true"] .chip-mark svg:first-child,
+.project-flip-ghost .chip-mark svg:first-child {
+  transform: none;
 }
 
 /* Title & summary */

@@ -1,0 +1,85 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:01.870
+This is OffBy.
+
+2
+00:00:01.870 --> 00:00:05.970
+When a report moves from Power BI to Databricks, some numbers stop matching.
+
+3
+00:00:05.970 --> 00:00:07.109
+This finds out why.
+
+4
+00:00:07.767 --> 00:00:13.423
+Here, 168 stores became 208. Same KPI, two answers.
+
+5
+00:00:14.067 --> 00:00:18.407
+So Chip the turtle tries nine known fixes, one at a time, then in pairs.
+
+6
+00:00:18.407 --> 00:00:20.629
+The fix that closes the gap is the proof.
+
+7
+00:00:21.283 --> 00:00:25.683
+This one had two causes: small letters in store codes, and a lost filter.
+
+8
+00:00:25.683 --> 00:00:27.601
+He shows you the lines to change.
+
+9
+00:00:28.250 --> 00:00:30.190
+Twelve KPIs made the move.
+
+10
+00:00:30.190 --> 00:00:33.223
+Four match, seven are proved, and one stays unexplained.
+
+11
+00:00:34.267 --> 00:00:35.567
+Now break one yourself.
+
+12
+00:00:35.567 --> 00:00:39.464
+Plant a fault he was never taught, and he says he can’t explain it.
+
+13
+00:00:41.917 --> 00:00:45.077
+Or compare two files of your own, without them leaving your browser.
+
+14
+00:00:45.077 --> 00:00:47.093
+That gives clues, not proof.
+
+15
+00:00:47.750 --> 00:00:51.330
+In 290 tests, he never blamed the wrong thing.
+
+16
+00:00:51.330 --> 00:00:56.478
+But when a known mistake was written in an unusual way, he missed 28 of 30.
+
+17
+00:00:57.133 --> 00:01:01.593
+You can download the Power BI project and the Databricks script.
+
+18
+00:01:01.593 --> 00:01:05.125
+Neither has been tried in the real tools yet, and the site says so.
+
+19
+00:01:05.783 --> 00:01:08.283
+The company and its numbers are made up.
+
+20
+00:01:08.283 --> 00:01:10.703
+That’s OffBy, built by Aditya Malviya.
+
+21
+00:01:10.703 --> 00:01:12.335
+Try it live, at the link below.
