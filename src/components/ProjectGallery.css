@@ -146,17 +146,17 @@ html[data-theme="dark"] .radial-orbit-hairline {
 
 /* Per-project themes matched to each project's real brand identity */
 .radial-theme-secondguess {
-  --rc-bg: #f9d3d9;
-  --rc-fg: #3f0a1c;
-  --rc-muted: rgba(63, 10, 28, 0.8);
-  --rc-pill-bg: rgba(63, 10, 28, 0.1);
+  --rc-bg: #d4143f;
+  --rc-fg: #ffffff;
+  --rc-muted: rgba(255, 255, 255, 0.94);
+  --rc-pill-bg: #f9d3d9;
   --rc-pill-fg: #3f0a1c;
-  --rc-mark: #e0a252;
-  --rc-mark-accent: #a8641f;
-  --rc-border: rgba(63, 10, 28, 0.14);
+  --rc-mark: #f9d3d9;
+  --rc-mark-accent: #d4143f;
+  --rc-border: rgba(255, 255, 255, 0.2);
   --rc-btn-bg: #3f0a1c;
   --rc-btn-fg: #ffffff;
-  --rc-frame-border: rgba(63, 10, 28, 0.18);
+  --rc-frame-border: rgba(63, 10, 28, 0.28);
 }
 
 .radial-theme-behaviorlab {
