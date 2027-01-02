@@ -5432,4 +5432,4 @@ html[data-theme="dark"] .spaces-pane {
   }
 }
 
-.showcase-shelfreplay { --thumbnail-bg: #103c94; --project-accent: #ffe18a; --project-on-accent: #103c94; }
+.showcase-shelfreplay { --thumbnail-bg: #ffe18a; --project-accent: #103c94; --project-on-accent: #fff8e5; }

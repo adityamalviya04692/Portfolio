@@ -47,7 +47,7 @@
     <path d="M-52 -25 A58 58 0 1 1 -39 43" stroke="#113468" stroke-width="6" stroke-linecap="round"/>
     <path d="M-65 -39 -56 -8 -33 -31Z" fill="#113468"/>
   </g>
-  <path fill="#173d83" d="M0 241H320V320H0Z"/>
+  <path fill="#fff8e5" d="M0 241H320V320H0Z"/>
   <use href="#pack" x="-17" y="171" color="#ff6742"/>
   <use href="#pack" x="33" y="171" color="#ffcb38"/>
   <use href="#pack" x="83" y="171" color="#77cdb0"/>

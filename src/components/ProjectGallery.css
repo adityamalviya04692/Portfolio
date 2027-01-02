@@ -146,17 +146,17 @@ html[data-theme="dark"] .radial-orbit-hairline {
 
 /* Per-project themes matched to each project's real brand identity */
 .radial-theme-shelfreplay {
-  --rc-bg: #103c94;
-  --rc-fg: #fff;
-  --rc-muted: #e2ebff;
-  --rc-pill-bg: #ffe18a;
-  --rc-pill-fg: #103c94;
-  --rc-mark: #ffe18a;
-  --rc-mark-accent: #fff;
-  --rc-border: #ffffff38;
-  --rc-btn-bg: #ffe18a;
-  --rc-btn-fg: #103c94;
-  --rc-frame-border: #ffffff50;
+  --rc-bg: #ffe18a;
+  --rc-fg: #103c94;
+  --rc-muted: #183b7c;
+  --rc-pill-bg: #103c94;
+  --rc-pill-fg: #fff8e5;
+  --rc-mark: #103c94;
+  --rc-mark-accent: #103c94;
+  --rc-border: #103c9430;
+  --rc-btn-bg: #103c94;
+  --rc-btn-fg: #fff8e5;
+  --rc-frame-border: #103c9440;
 }
 
 .radial-theme-nextshelf {
@@ -642,7 +642,7 @@ html[data-custom-pointer="on"]:has(.radial-discover-btn:hover) .portfolio-cursor
 }
 
 .radial-theme-shelfreplay .radial-card-media {
-  background: #173d83;
+  background: #fff8e5;
   container-type: size;
 }
 .radial-theme-shelfreplay .radial-card-media img {
