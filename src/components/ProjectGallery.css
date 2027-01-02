@@ -145,6 +145,20 @@ html[data-theme="dark"] .radial-orbit-hairline {
 }
 
 /* Per-project themes matched to each project's real brand identity */
+.radial-theme-nextshelf {
+  --rc-bg: #d79bf5;
+  --rc-fg: #25112f;
+  --rc-muted: rgba(37, 17, 47, 0.9);
+  --rc-pill-bg: #25112f;
+  --rc-pill-fg: #ffffff;
+  --rc-mark: #25112f;
+  --rc-mark-accent: #25112f;
+  --rc-border: rgba(37, 17, 47, 0.16);
+  --rc-btn-bg: #25112f;
+  --rc-btn-fg: #ffffff;
+  --rc-frame-border: rgba(37, 17, 47, 0.24);
+}
+
 .radial-theme-offby {
   --rc-bg: #ffc72c;
   --rc-fg: #0f1a3a;
@@ -323,6 +337,19 @@ html[data-theme="dark"] .radial-orbit-hairline {
 .radial-card-mark svg {
   width: auto;
   height: 30px;
+}
+
+/* The NextShelf gap fills when its card reaches the middle */
+.shelf-gap {
+  transform: translateY(-9px);
+  opacity: 0;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.5, 1), opacity 0.2s;
+}
+
+.radial-card[data-active="true"] .shelf-gap,
+.project-flip-ghost .shelf-gap {
+  transform: none;
+  opacity: 1;
 }
 
 /* Chip looks out of his shell when his card reaches the middle */

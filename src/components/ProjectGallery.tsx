@@ -35,6 +35,16 @@ function modIndex(index: number, count: number): number {
 
 function ProjectLogo({ id }: { id: string }) {
   switch (id) {
+    case "nextshelf":
+      // Actual NextShelf mark: two products on a shelf with a gap between them
+      return (
+        <svg width="44" height="36" viewBox="6 10 52 44" fill="none" aria-hidden="true">
+          <path fill="currentColor" d="M10 12h12v30H10zM42 12h12v30H42zM6 46h52v7H6z" />
+          <path stroke="currentColor" strokeWidth="3" strokeDasharray="5 4" d="M27 14h10v26H27z" />
+          <path className="shelf-gap" fill="#12915a" d="M26 12h12v30H26z" />
+        </svg>
+      );
+
     case "offby":
       // Actual OffBy turtle, Chip. His head is its own layer, so it can slide out of the shell.
       return (

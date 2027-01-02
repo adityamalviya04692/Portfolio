@@ -162,6 +162,41 @@
   ],
   "projects": [
     {
+      "id": "nextshelf",
+      "title": "NextShelf",
+      "subtitle": "Lost sale, or a switch to the next product?",
+      "cardSummary": "When a shelf runs empty, find out who switched and what was missed.",
+      "category": "Retail Analytics · PySpark",
+      "description": "When a shelf is empty, the till writes zero. It can’t say whether shoppers left or bought something similar. NextShelf tells the two apart using 90 days of real grocery sales from 898 shops. Visitors can follow one real shelf, compare product families, empty a shelf at any hour from 10 am to 5 pm, and see the attempts to break the result.",
+      "problem": "A zero on an empty shelf hides two different things. Treat every gap as a lost sale and the cost looks too high. Treat it as no demand and it disappears.",
+      "approach": "PySpark guesses what each product would usually sell in each shop at each hour, then checks whether similar products jump after a run-out more than unrelated ones in the same shop. They sold 11.4% more, and picked up about 17% of the missed units while they were on the shelf. A week kept aside passed all six checks set beforehand. For 63% of missed units the data can’t tell, because it holds only some of each shop’s products, and the site says so.",
+      "stack": [
+        "PySpark",
+        "Python",
+        "TypeScript",
+        "React",
+        "Playwright"
+      ],
+      "metrics": [
+        {
+          "value": "+11.4%",
+          "label": "Extra sales of similar products after a run-out"
+        },
+        {
+          "value": "63%",
+          "label": "Missed units where the data can’t tell"
+        }
+      ],
+      "year": "Jan 2027",
+      "link": "https://adityamalviya04692.github.io/Project-NextShelf/",
+      "github": "https://github.com/adityamalviya04692/Project-NextShelf",
+      "image": "assets/projects/nextshelf.webp",
+      "imageAlt": "NextShelf: a shelf that turns like a drum. Product 70 on the left has run out, and product 191 beside it is still full",
+      "presentation": "documents/nextshelf-case-study.pptx",
+      "document": "documents/nextshelf-case-study.pdf",
+      "highlight": true
+    },
+    {
       "id": "offby",
       "title": "OffBy",
       "subtitle": "Finds why a KPI changed on its way to Databricks",

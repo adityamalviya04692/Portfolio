@@ -784,7 +784,7 @@ function Portfolio() {
                 <VaultSticker text="PERSONAL PROJECTS" />
                 <h2 id="projects-heading"><RippleWords text="Built to explore" suffix={<span className="orange">.</span>} /></h2>
               </div>
-              <p>Tools I built to explore reel-first search, orchestration, <br />document AI, data quality, pipeline design, Spark diagnostics, SQL, sales forecasts and KPI migration.</p>
+              <p>Tools I built to explore reel-first search, orchestration, document AI, <br />data quality, pipelines, Spark diagnostics, SQL, forecasts, KPI migration and empty shelves.</p>
             </Reveal>
             <ProjectGallery projects={skillProjects} onExplore={exploreProject} />
           </div>
