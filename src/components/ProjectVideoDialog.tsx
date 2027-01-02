@@ -20,6 +20,7 @@ export type ProjectDetails = {
   metrics?: { value: string; label: string }[];
   link: string;
   github?: string;
+  workspace?: string;
   image?: string;
   imageAlt?: string;
   document?: string;
@@ -242,6 +243,7 @@ export default function ProjectVideoDialog({ project, details, autoPlay = true, 
               <div className="tags">{details.stack.map((item) => <span key={item}>{item}</span>)}</div>
               <div className="showcase-links">
                 <a className="showcase-primary" href={details.link} target="_blank" rel="noreferrer">Open app <ArrowUpRight size={16} /></a>
+                {details.workspace && <a href={details.workspace} target="_blank" rel="noreferrer">SQL workspace <ArrowUpRight size={14} /></a>}
                 {details.github && <a href={details.github} target="_blank" rel="noreferrer"><Github size={16} /> Code <ArrowUpRight size={14} /></a>}
                 {details.document && <a href={asset(details.document)} target="_blank" rel="noreferrer"><FileText size={16} /> Case study <span>PDF</span></a>}
                 {details.presentation && <a href={asset(details.presentation)} download><Download size={16} /> Slides <span>PPTX</span></a>}

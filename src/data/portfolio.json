@@ -163,6 +163,7 @@
   "projects": [
     {
       "id": "shelfreplay",
+      "workspace": "https://shelfreplay.onrender.com/studio/#notebook",
       "title": "ShelfReplay",
       "subtitle": "Did the discount fail, or did the shelf run empty?",
       "cardSummary": "Replay a promotion up to the hour the shelf ran empty.",
@@ -194,7 +195,7 @@
       "link": "https://shelfreplay.onrender.com/",
       "github": "https://github.com/adityamalviya04692/Project-ShelfReplay",
       "image": "assets/projects/shelfreplay.webp",
-      "imageAlt": "ShelfReplay shows a 26.7% discount on Choco Bites and six hours out of stock.",
+      "imageAlt": "Choco Bites, the illustrated product in the Store 802 replay.",
       "presentation": "documents/shelfreplay-case-study.pptx",
       "document": "documents/shelfreplay-case-study.pdf",
       "highlight": true
