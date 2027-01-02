@@ -337,6 +337,100 @@ html[data-theme="dark"] .radial-orbit-hairline {
 .radial-card-mark svg {
   width: auto;
   height: 30px;
+  overflow: visible;
+}
+
+/* Each logo moves once when its card reaches the middle, then rests as the real mark.
+   The short wait lets cards that only pass by stay still. */
+[data-seen] .radial-card[data-active="true"] [class^="mark-"] {
+  animation: 0.8s cubic-bezier(0.77, 0, 0.175, 1) 0.12s backwards;
+}
+
+[data-seen] .radial-card[data-active="true"] .mark-bite { animation-name: mark-bite; }
+[data-seen] .radial-card[data-active="true"] .mark-one { animation-name: mark-one; animation-duration: 1.2s; }
+[data-seen] .radial-card[data-active="true"] .mark-o { animation-name: mark-o; animation-duration: 1.2s; }
+[data-seen] .radial-card[data-active="true"] .mark-arrow { animation-name: mark-arrow; }
+[data-seen] .radial-card[data-active="true"] .mark-clapper { animation-name: mark-clapper; }
+[data-seen] .radial-card[data-active="true"] .mark-lens { animation-name: mark-lens; animation-timing-function: linear; }
+[data-seen] .radial-card[data-active="true"] .mark-plus { animation-name: mark-plus; }
+[data-seen] .radial-card[data-active="true"] .mark-player { animation-name: mark-player; animation-duration: 0.45s; animation-timing-function: ease; }
+[data-seen] .radial-card[data-active="true"] .mark-baton { animation-name: mark-baton; }
+[data-seen] .radial-card[data-active="true"] .mark-flow { animation-name: mark-flow; }
+[data-seen] .radial-card[data-active="true"] .mark-forge-a { animation-name: mark-forge-a; }
+[data-seen] .radial-card[data-active="true"] .mark-forge-b { animation-name: mark-forge-b; }
+[data-seen] .radial-card[data-active="true"] .mark-prompt { animation-name: mark-prompt; }
+[data-seen] .radial-card[data-active="true"] .mark-cursor { animation-name: mark-cursor; animation-duration: 1s; }
+[data-seen] .radial-card[data-active="true"] .mark-orbit { animation-name: mark-orbit; animation-duration: 0.9s; }
+
+.mark-bite { transform-origin: 28.5px 7.5px; }
+.mark-one { transform-origin: 19px 61px; }
+.mark-clapper { transform-origin: 6.5px 10px; }
+.mark-plus { transform-origin: 15.5px 15.5px; }
+.mark-baton { transform-origin: 30.7px 12.3px; }
+.mark-flow { transform-origin: 18px 22px; }
+.mark-orbit { transform-origin: 18px 18px; }
+
+@keyframes mark-bite {
+  35%, 50% { transform: scale(0.01); }
+  75% { transform: scale(1.15); }
+}
+/* The 1 and the o come apart, then the o slides home and knocks the 1, and they read as a b */
+@keyframes mark-one {
+  0% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  24%, 38% { transform: translateY(-9px); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  50%, 56% { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  67% { transform: rotate(-10deg); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  84%, to { transform: none; }
+}
+@keyframes mark-o {
+  0% { animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  24%, 38% { transform: translateX(17px); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
+  56% { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  66% { transform: translateX(3px); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  78%, to { transform: none; }
+}
+@keyframes mark-arrow {
+  40% { transform: translate(6px, -9.6px); opacity: 0; }
+  41% { transform: translate(-6px, 9.6px); opacity: 0; }
+}
+@keyframes mark-clapper {
+  45% { transform: rotate(-22deg); animation-timing-function: cubic-bezier(0.34, 1.56, 0.5, 1); }
+}
+@keyframes mark-lens {
+  25% { transform: translate(3px, -2px); }
+  50% { transform: translate(0, -4px); }
+  75% { transform: translate(-3px, -2px); }
+}
+@keyframes mark-plus {
+  to { transform: rotate(90deg); }
+}
+@keyframes mark-player {
+  40% { opacity: 0.15; }
+}
+@keyframes mark-baton {
+  35% { transform: scale(0.7); }
+  70% { transform: scale(1.18); }
+}
+@keyframes mark-flow {
+  35% { transform: scaleX(0.01); }
+}
+@keyframes mark-forge-a {
+  40% { transform: translate(-5px, 0); }
+}
+@keyframes mark-forge-b {
+  40% { transform: translate(5px, 0); }
+}
+@keyframes mark-prompt {
+  40% { transform: translateX(3px); }
+}
+@keyframes mark-cursor {
+  0%, 24% { opacity: 1; }
+  25%, 49% { opacity: 0; }
+  50%, 74% { opacity: 1; }
+  75%, 99% { opacity: 0; }
+}
+@keyframes mark-orbit {
+  to { transform: rotate(360deg); }
 }
 
 /* The NextShelf gap fills when its card reaches the middle */
@@ -346,29 +440,10 @@ html[data-theme="dark"] .radial-orbit-hairline {
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.5, 1), opacity 0.2s;
 }
 
-.radial-card[data-active="true"] .shelf-gap,
+[data-seen] .radial-card[data-active="true"] .shelf-gap,
 .project-flip-ghost .shelf-gap {
   transform: none;
   opacity: 1;
-}
-
-/* Chip looks out of his shell when his card reaches the middle */
-.radial-card-mark .chip-mark {
-  display: grid;
-}
-
-.chip-mark svg {
-  grid-area: 1 / 1;
-}
-
-.chip-mark svg:first-child {
-  transform: translateX(-26%);
-  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.5, 1);
-}
-
-.radial-card[data-active="true"] .chip-mark svg:first-child,
-.project-flip-ghost .chip-mark svg:first-child {
-  transform: none;
 }
 
 /* Title & summary */

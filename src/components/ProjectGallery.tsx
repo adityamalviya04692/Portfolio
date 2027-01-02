@@ -46,24 +46,15 @@ function ProjectLogo({ id }: { id: string }) {
       );
 
     case "offby":
-      // Actual OffBy turtle, Chip. His head is its own layer, so it can slide out of the shell.
+      // Actual OffBy "b": a 1 and an o. They come apart, then click together.
       return (
-        <span className="chip-mark">
-          <svg width="58" height="30" viewBox="20 32 334 174" fill="none" aria-hidden="true">
-            <g fill="#86dd5c" stroke="var(--rc-mark-accent, currentColor)" strokeWidth="9" strokeLinejoin="round">
-              <path d="M232 124Q258 128 268 104Q272 90 284 82L314 100Q304 150 264 159L232 158Z" />
-              <path d="M271 74Q270 42 304 39Q341 37 349 66Q353 85 338 93Q317 103 292 98Q271 93 271 74Z" />
-            </g>
-            <circle cx="317" cy="63" r="7" fill="var(--rc-mark-accent, currentColor)" />
-          </svg>
-          <svg width="58" height="30" viewBox="20 32 334 174" fill="none" aria-hidden="true">
-            <g stroke="var(--rc-mark-accent, currentColor)" strokeWidth="9" strokeLinejoin="round">
-              <path fill="#86dd5c" d="M62 132Q36 132 25 150Q44 158 62 151ZM76 136 74 187Q73 201 87 201L109 202Q119 201 116 190L109 136ZM202 136 200 187Q199 201 213 201L235 202Q245 201 242 190L235 136Z" />
-              <path fill="currentColor" d="M61 93Q63 71 85 70L229 66Q250 66 253 88L260 139Q261 156 244 156L72 159Q53 159 54 141Z" />
-              <rect x="106" y="92" width="106" height="44" rx="9" fill="#fff" strokeWidth="7" />
-            </g>
-          </svg>
-        </span>
+        <svg width="24" height="30" viewBox="11 2 50 60" fill="none" aria-hidden="true">
+          <clipPath id="offby-o"><path d="M33.5 0h60v64h-60z" /></clipPath>
+          <path className="mark-one" fill="currentColor" d="M19 3h12v58H19V15.5l-7 3.5V7.5Z" />
+          <g clipPath="url(#offby-o)">
+            <circle className="mark-o" cx="41" cy="43" r="13.25" stroke="var(--rc-mark-accent, currentColor)" strokeWidth="10.5" />
+          </g>
+        </svg>
       );
 
     case "secondguess":
@@ -72,7 +63,7 @@ function ProjectLogo({ id }: { id: string }) {
         <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <mask id="secondguess-bite">
             <path fill="#fff" d="M0 0h36v36H0z" />
-            <circle cx="28.5" cy="7.5" r="7.5" fill="#000" />
+            <circle className="mark-bite" cx="28.5" cy="7.5" r="7.5" fill="#000" />
           </mask>
           <g mask="url(#secondguess-bite)">
             <circle cx="18" cy="18" r="13.4" fill="currentColor" />
@@ -95,6 +86,7 @@ function ProjectLogo({ id }: { id: string }) {
             strokeLinejoin="round"
           />
           <path
+            className="mark-arrow"
             d="M23.5 27L35.5 8M35.5 8H26.2M35.5 8V17.3"
             stroke="currentColor"
             strokeWidth="3.1"
@@ -109,11 +101,8 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
           <path
-            d="M8.5 4.5H17.2L19.6 10H6.5C6.5 6.8 7.2 4.5 8.5 4.5Z"
-            fill="currentColor"
-          />
-          <path
-            d="M21.2 4.5H29.5C30.8 4.5 31.5 6.8 31.5 10H23.6L21.2 4.5Z"
+            className="mark-clapper"
+            d="M8.5 4.5H17.2L19.6 10H6.5C6.5 6.8 7.2 4.5 8.5 4.5ZM21.2 4.5H29.5C30.8 4.5 31.5 6.8 31.5 10H23.6L21.2 4.5Z"
             fill="currentColor"
           />
           <path
@@ -128,7 +117,7 @@ function ProjectLogo({ id }: { id: string }) {
     case "datalens":
       // Actual DataLens magnifying glass with inner plus mark
       return (
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <svg className="mark-lens" width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <circle
             cx="15.5"
             cy="15.5"
@@ -137,6 +126,7 @@ function ProjectLogo({ id }: { id: string }) {
             strokeWidth="3.2"
           />
           <path
+            className="mark-plus"
             d="M15.5 10.8V20.2M10.8 15.5H20.2"
             stroke="var(--rc-mark-accent, currentColor)"
             strokeWidth="2.8"
@@ -156,22 +146,17 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <g fill="currentColor">
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(22.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(90 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(112.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(135 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(157.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(180 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(202.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(225 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(247.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(270 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(292.5 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(315 20 20)" />
-            <path d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z" transform="rotate(337.5 20 20)" />
+            {[90, 112.5, 135, 157.5, 180, 202.5, 225, 247.5, 270, 292.5, 315, 337.5, 0, 22.5].map((turn, i) => (
+              <path
+                key={turn}
+                className="mark-player"
+                style={{ animationDelay: `${120 + i * 35}ms` }}
+                d="M15.5 3.7 Q18 3 20 3 L22 12 Q20.5 12.5 19 12.5Z"
+                transform={`rotate(${turn} 20 20)`}
+              />
+            ))}
           </g>
-          <circle cx="30.7" cy="12.3" r="4.25" fill="var(--rc-mark-accent, #ffad29)" />
+          <circle className="mark-baton" cx="30.7" cy="12.3" r="4.25" fill="var(--rc-mark-accent, #ffad29)" />
         </svg>
       );
 
@@ -180,7 +165,7 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="36" height="36" viewBox="0 0 48 48" fill="none" aria-hidden="true">
           <path fill="currentColor" d="M9 40V8h17a14 14 0 1 1 0 28h-5v-6h5a8 8 0 1 0 0-16H15v20z" />
-          <path fill="currentColor" d="M18 28V17h8a5 5 0 1 1 0 10h-8z" />
+          <path className="mark-flow" fill="currentColor" d="M18 28V17h8a5 5 0 1 1 0 10h-8z" />
         </svg>
       );
 
@@ -189,8 +174,8 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="36" height="36" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <g transform="translate(1.15 1.6) scale(.9)">
-            <path fill="currentColor" d="M2 26 7 6H19L16 11H11L10.25 14H16L13 19H9L7.25 26Z" />
-            <path fill="var(--rc-mark-accent, currentColor)" d="M14 26 17 14 21.8 6H31L28 11H23L22.25 14H28L25 19H21L19.25 26Z" />
+            <path className="mark-forge-a" fill="currentColor" d="M2 26 7 6H19L16 11H11L10.25 14H16L13 19H9L7.25 26Z" />
+            <path className="mark-forge-b" fill="var(--rc-mark-accent, currentColor)" d="M14 26 17 14 21.8 6H31L28 11H23L22.25 14H28L25 19H21L19.25 26Z" />
           </g>
         </svg>
       );
@@ -200,6 +185,7 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="38" height="34" viewBox="0 0 38 34" fill="none" aria-hidden="true">
           <path
+            className="mark-prompt"
             d="M6 8L17.5 17L6 26"
             stroke="currentColor"
             strokeWidth="3.6"
@@ -207,6 +193,7 @@ function ProjectLogo({ id }: { id: string }) {
             strokeLinejoin="round"
           />
           <path
+            className="mark-cursor"
             d="M19.5 26H32"
             stroke="currentColor"
             strokeWidth="3.6"
@@ -220,6 +207,7 @@ function ProjectLogo({ id }: { id: string }) {
       return (
         <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <path
+            className="mark-orbit"
             d="M27.8 11.4A11.8 11.8 0 1 0 27.8 24.6"
             stroke="currentColor"
             strokeWidth="3.6"
@@ -233,6 +221,21 @@ function ProjectLogo({ id }: { id: string }) {
     default:
       return null;
   }
+}
+
+/* A logo moves once when its card reaches the middle (ProjectGallery.css). This plays it again. */
+function replayLogo(card: HTMLElement) {
+  const mark = card.querySelector(".radial-card-mark");
+  if (!mark || mark.getAnimations({ subtree: true }).length) return;
+  const parts = mark.querySelectorAll<SVGElement>('[class^="mark-"]');
+  parts.forEach((part) => { part.style.animationName = "none"; });
+  mark.getBoundingClientRect(); // the browser has to notice they stopped before they can start again
+  parts.forEach((part) => { part.style.animationName = ""; });
+  // Skip the wait that lets passing cards go by.
+  for (const move of mark.getAnimations({ subtree: true })) move.currentTime = 120;
+  // The NextShelf gap is empty while its card is at the side, so it has no move of its own here.
+  mark.querySelector(".shelf-gap")?.animate(
+    [{}, { transform: "translateY(-9px)", opacity: 0, offset: 0.3, easing: "cubic-bezier(0.34, 1.56, 0.5, 1)" }, {}], 800);
 }
 
 export default function ProjectGallery({ projects, onExplore }: Props) {
@@ -521,6 +524,17 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
     };
   }, [reduced]);
 
+  // The middle logo waits until the deck can be seen, so its first move is not missed.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const sight = new IntersectionObserver((entries) => {
+      stage.toggleAttribute("data-seen", entries[entries.length - 1].isIntersecting);
+    }, { threshold: 0.5 });
+    sight.observe(stage);
+    return () => sight.disconnect();
+  }, []);
+
   // Listen for project dialog open/close to close and reopen the flipped card's slot
   useEffect(() => {
     const stage = stageRef.current;
@@ -800,6 +814,9 @@ export default function ProjectGallery({ projects, onExplore }: Props) {
                 }}
                 className={`radial-card radial-theme-${project.id}`}
                 data-active={isActive ? "true" : "false"}
+                onPointerEnter={(event) => {
+                  if (isActive && !reduced && event.pointerType === "mouse") replayLogo(event.currentTarget);
+                }}
                 aria-label={`${index + 1} of ${count}: ${project.title}`}
               >
                 <div
